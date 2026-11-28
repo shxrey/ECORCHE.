@@ -2,9 +2,17 @@ import { expect, type Page } from '@playwright/test';
 
 type LogEntry = { w?: string; r?: string; rir?: string; pr?: boolean };
 
-/** An app page has booted: the frame's training store is up (TrainingRuntime). */
+/**
+ * An app page has booted: the frame's training store is up (TrainingRuntime),
+ * and so is the page inside the frame. The frame can be live a moment
+ * before the page is (the page's script arrives separately), so on Train and
+ * Week this also waits for "Week N of 6", which is drawn only once the page
+ * is live (with the saved ticks, and its buttons working).
+ */
 export async function appReady(page: Page) {
-  await page.waitForFunction(() => '__training' in window);
+  await page.waitForFunction(
+    () => '__training' in window && [...document.querySelectorAll('#mesocycleBanner, #weekBanner')].every((banner) => banner.textContent !== ''),
+  );
 }
 
 /** The long page has booted: it writes the shown day into the address once it's live. */
