@@ -137,7 +137,8 @@ export function LoginForm() {
             Sign <span className="accent">In</span>
           </h1>
           <p className="section-subtitle">
-            Sign in to start training. Every set, PR and note syncs between your phone at the gym and your laptop. No password: we email you a code.
+            Back up your training and carry it between your phone at the gym and your laptop. Everything you&apos;ve logged on this device comes with you.
+            No password: we email you a code.
           </p>
           <form className="auth-form" onSubmit={sendCode}>
             <label className="auth-label" htmlFor="email">

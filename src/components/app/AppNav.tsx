@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useMemo, type ComponentType } from 'react';
 import { syncLabel, useAccountName } from '@/components/auth/account';
+import { SignInLink } from '@/components/auth/SignInLink';
 import { DocumentLink } from '@/components/DocumentLink';
 import { FEEDBACK_HREF } from '@/lib/feedback';
-import { loginUrl } from '@/lib/app/routes';
 import type { AuthState } from '@/lib/supabase/useUser';
 import { useSyncState } from '@/lib/sync/status';
 import { useTraining } from '@/lib/training/client';
@@ -23,6 +23,9 @@ const PAGES: { href: string; label: string; Icon: ComponentType }[] = [
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+/** Said on the You tab and the sidebar's foot to a visitor whose log is only in this browser. */
+const LOCAL_ONLY = 'Saved in this browser only: sign in to back it up and sync it';
+
 /**
  * The app's menu: a sidebar on a wide screen (logo, the five pages, this
  * week's sets, the account) and a tab bar at the bottom on a phone (the five
@@ -35,6 +38,9 @@ export function AppNav({ pathname, auth }: { pathname: string; auth: AuthState }
   const signedIn = hydrated && auth.status === 'signed-in';
   // Visitors who aren't signed in get the long page, which explains the program; lifters get Train.
   const brandToFrontDoor = hydrated && auth.status === 'signed-out';
+  // A visitor who has logged something sees a ring on You until it's backed up (an account).
+  const hasLog = useTraining((s) => Object.keys(s.doneMap).length > 0 || Object.keys(s.logMap).length > 0);
+  const localOnly = brandToFrontDoor && hasLog;
 
   return (
     <nav className="app-nav" aria-label="Main">
@@ -48,25 +54,28 @@ export function AppNav({ pathname, auth }: { pathname: string; auth: AuthState }
         </Link>
       )}
       <ul className="app-nav-list">
-        {PAGES.map(({ href, label, Icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="app-nav-link"
-              aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-              data-sync={href === '/you' && signedIn ? sync.status : undefined}
-              title={href === '/you' && signedIn ? syncLabel(sync) : undefined}
-            >
-              <Icon />
-              <span className="app-nav-label">{label}</span>
-              {href === '/you' && signedIn ? <span className="dot" aria-hidden="true" /> : null}
-            </Link>
-          </li>
-        ))}
+        {PAGES.map(({ href, label, Icon }) => {
+          const you = href === '/you';
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                className="app-nav-link"
+                aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+                data-sync={you && signedIn ? sync.status : you && localOnly ? 'local' : undefined}
+                title={you && signedIn ? syncLabel(sync) : you && localOnly ? LOCAL_ONLY : undefined}
+              >
+                <Icon />
+                <span className="app-nav-label">{label}</span>
+                {you && (signedIn || localOnly) ? <span className="dot" aria-hidden="true" /> : null}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       <WeekMeter />
       <div className="app-nav-foot">
-        <AccountChip auth={auth} pathname={pathname} />
+        <AccountChip auth={auth} />
         {/* Details are filled in on click by FeedbackLinks. */}
         <a href={FEEDBACK_HREF} className="app-nav-feedback" data-feedback="">
           Send feedback
@@ -97,8 +106,12 @@ function WeekMeter() {
   );
 }
 
-/** The account at the foot of the sidebar: the lifter's name and sync dot, or "Sign in". */
-function AccountChip({ auth, pathname }: { auth: AuthState; pathname: string }) {
+/**
+ * The account at the foot of the sidebar: the lifter's name and sync dot,
+ * or, for a visitor who isn't signed in, where their log is kept and the
+ * way to sign in.
+ */
+function AccountChip({ auth }: { auth: AuthState }) {
   const hydrated = useHydrated();
   const sync = useSyncState();
   const name = useAccountName(auth);
@@ -113,9 +126,13 @@ function AccountChip({ auth, pathname }: { auth: AuthState; pathname: string }) 
   }
   if (auth.status === 'signed-out') {
     return (
-      <DocumentLink href={loginUrl(pathname)} className="nav-account cta app-account">
-        Sign in
-      </DocumentLink>
+      <div className="app-guest">
+        <p className="app-guest-state" title={LOCAL_ONLY}>
+          <span className="dot" aria-hidden="true" />
+          Guest · saved in this browser
+        </p>
+        <SignInLink className="nav-account cta app-account">Sign in to sync</SignInLink>
+      </div>
     );
   }
   return null; // accounts switched off, or still finding out

@@ -1,5 +1,6 @@
 import { DocumentLink } from '@/components/DocumentLink';
 import { Accent, SectionIntro } from '@/components/sections/SectionIntro';
+import { loginUrl } from '@/lib/app/routes';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 /** The training week, in the order it's trained (the Standards section's order). */
@@ -13,11 +14,11 @@ const WEEK: { name: string; color: string }[] = [
 ];
 
 /**
- * Where the long page's tracker was: the way into the app. Logging needs an
- * account (decided 28 Nov 2026), so "Start training" goes to Train, and the
- * server sends anyone who isn't signed in to the sign-in page first, then on
- * to Train (src/proxy.ts). Keeps the tracker's id, so old "/#tracker" links
- * still land here.
+ * Where the long page's tracker was: the way into the app. "Start training"
+ * opens Train for everyone, no account needed (the log is saved in the
+ * browser, as on the original site); signing in is offered alongside, for
+ * backing it up and syncing it between devices. Keeps the tracker's id, so
+ * old "/#tracker" links still land here.
  */
 export function StartTraining() {
   return (
@@ -38,16 +39,23 @@ export function StartTraining() {
             <span className="n">07</span>Rest
           </li>
         </ol>
-        <DocumentLink href="/train" className="auth-btn auth-btn-link start-training-btn">
-          Start training
-        </DocumentLink>
+        <div className="start-training-actions">
+          <DocumentLink href="/train" className="auth-btn auth-btn-link start-training-btn">
+            Start training
+          </DocumentLink>
+          {isSupabaseConfigured ? (
+            <DocumentLink href={loginUrl('/train')} className="start-training-signin">
+              or sign in to sync
+            </DocumentLink>
+          ) : null}
+        </div>
         {isSupabaseConfigured ? (
           <p className="start-training-note">
-            Free. Sign in with your email: no password, we send you a code. Your workouts sync between your phone at the gym and your laptop. Already
-            logged sets on this device? They&apos;re kept, and upload to your account when you sign in.
+            Free, and no account needed: your log is saved in this browser. Sign in whenever you like (no password, we email you a code) to back it up and
+            carry it between your phone at the gym and your laptop. Everything you&apos;ve logged comes with you.
           </p>
         ) : (
-          <p className="start-training-note">Your progress is saved on this device.</p>
+          <p className="start-training-note">Free, and no account needed: your progress is saved in this browser.</p>
         )}
       </div>
     </section>

@@ -1,5 +1,5 @@
 /**
- * The front door and the sign-in gates (src/proxy.ts), run for real with
+ * The front door (src/proxy.ts), run for real with
  * a stand-in Supabase project (npm run test:unit): a session cookie signed
  * with a key made here, and that key served where Supabase publishes its
  * keys. No network, no real database.
@@ -91,44 +91,37 @@ describe('the front door', () => {
     const badSignature = sign('sha256', Buffer.from(`${header}.${payload}`), { key: otherKey, dsaEncoding: 'ieee-p1363' });
     const forged = sessionCookie(`${header}.${payload}.${b64url(badSignature)}`);
     assert.deepEqual(await visit('/', forged), { status: 200, location: null });
-    assert.deepEqual(await visit('/train', forged), { status: 307, location: '/login?next=%2Ftrain' });
-    assert.deepEqual(await visit('/train', `${COOKIE}=base64-${b64url('{"access_token":"x.y.z"}')}`), { status: 307, location: '/login?next=%2Ftrain' });
+    assert.deepEqual(await visit('/', `${COOKIE}=base64-${b64url('{"access_token":"x.y.z"}')}`), { status: 200, location: null });
   });
 });
 
-describe('pages that need an account', () => {
+describe('every page is open to everyone', () => {
+  // Without an account the log is saved in the browser, as the original
+  // site did; signing in adds cloud sync (decided 29 Nov 2026).
   for (const page of ['/train', '/week', '/you']) {
-    it(`${page} sends visitors who aren't signed in to sign in, then back`, async () => {
-      assert.deepEqual(await visit(page), { status: 307, location: `/login?next=${encodeURIComponent(page)}` });
-    });
-    it(`${page} opens for a signed-in lifter`, async () => {
+    it(`${page} opens without signing in, and for a signed-in lifter`, async () => {
+      assert.deepEqual(await visit(page), { status: 200, location: null });
+      assert.deepEqual(await visit(`${page}?from=mail`), { status: 200, location: null });
       assert.deepEqual(await visit(page, sessionCookie()), { status: 200, location: null });
     });
   }
 
-  it('keeps the query, but not Next.js\'s own page-fetch parameter', async () => {
-    assert.equal((await visit('/week?from=mail&_rsc=abc123')).location, `/login?next=${encodeURIComponent('/week?from=mail')}`);
-  });
-
-  it('Program, Learn, sign-in and the legal pages stay open to everyone', async () => {
+  it('so do Program, Learn, sign-in and the legal pages', async () => {
     for (const page of ['/program', '/learn', '/learn/volume', '/login', '/privacy', '/terms']) {
       assert.deepEqual(await visit(page), { status: 200, location: null }, page);
     }
-  });
-
-  it('a signed-in lifter can still read Program and Learn', async () => {
     assert.deepEqual(await visit('/learn/tempo', sessionCookie()), { status: 200, location: null });
   });
 
-  it('lets the page decide when Supabase is out of reach, rather than signing anyone out', async () => {
+  it('shows the long page when Supabase is out of reach, rather than guessing', async () => {
     supabaseReachable = false;
     try {
       // A fresh key id, so the check can't use the keys fetched earlier.
       const [h, p, s] = accessToken().split('.');
       const header = b64url(JSON.stringify({ ...JSON.parse(Buffer.from(h, 'base64url').toString()), kid: 'another-key' }));
       const cookie = sessionCookie(`${header}.${p}.${s}`);
-      assert.deepEqual(await visit('/train', cookie), { status: 200, location: null });
       assert.deepEqual(await visit('/', cookie), { status: 200, location: null });
+      assert.deepEqual(await visit('/train', cookie), { status: 200, location: null });
     } finally {
       supabaseReachable = true;
     }

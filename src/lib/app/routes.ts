@@ -1,24 +1,18 @@
 /**
- * Where each visitor may go (src/proxy.ts sends them; the app frame checks
- * again in the browser):
+ * Where each visitor goes (src/proxy.ts sends them):
  * - "/" is the long page, the front door for everyone who isn't signed in;
  *   signed-in lifters go straight to Train.
- * - Train, Week and You need an account (logging a workout needs one:
- *   decided 28 Nov 2026). Program and Learn are public.
+ * - Every page is open to everyone. Without an account, the log is saved in
+ *   this browser, as the original site did; an account backs it up and
+ *   syncs it between devices (decided 29 Nov 2026, replacing the 28 Nov
+ *   sign-in gate). The app pages remind visitors of that now and then
+ *   (src/components/app/AccountNudge.tsx).
  *
  * Pure functions, so they're tested without a browser (routes.test.ts).
  */
 
-/** The app pages that need an account. */
-export const ACCOUNT_PAGES = ['/train', '/week', '/you'] as const;
-
 /** Where a signed-in lifter lands: "/" and the sign-in page both send them here. */
 export const HOME_FOR_LIFTERS = '/train';
-
-/** True for "/train", "/week", "/you" (and anything under them). */
-export function needsAccount(pathname: string): boolean {
-  return ACCOUNT_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
-}
 
 const SAME_SITE = 'https://same-site.invalid';
 

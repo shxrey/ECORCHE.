@@ -23,8 +23,8 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
  * The long page: the front door for everyone who isn't signed in (signed-in
  * lifters are sent on to Train by src/proxy.ts). It explains the program in
  * the original order and look. Its tracker became "Start training", and its
- * workout is there to read: logging happens on Train, which needs an account
- * (decided 28 Nov 2026), so there's one tracker to build and test.
+ * workout is there to read: logging happens on Train, open to everyone with
+ * or without an account, so there's one tracker to build and test.
  */
 export default function Home() {
   return (

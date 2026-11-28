@@ -5,6 +5,7 @@
  * import); this is the browser side: downloads, the file picker, the
  * "Are you sure?" step and the toasts.
  */
+import { nudge } from '@/components/app/nudge';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
 import { exercises } from '@/content/program';
 import { createSignal } from '@/lib/signal';
@@ -40,12 +41,14 @@ function download(text: string, type: string, name: string) {
 /** "Export Backup": a .json file of everything, which Import Backup reads back. */
 export function exportBackup(): void {
   download(backupText(), 'application/json', backupFileName(dateKey()));
+  nudge('backup', { file: 'backup' });
 }
 
 /** "Export CSV": every logged set, one row each, weights in the shown unit. */
 export function exportCsv(): void {
   const { logMap, prefs } = trainingStore().getState();
   download(logToCsv(logMap, prefs.unit), 'text/csv', csvFileName(dateKey()));
+  nudge('backup', { file: 'csv' });
 }
 
 // ---------- Auto-Backup ----------
@@ -114,7 +117,9 @@ export async function toggleAutoBackup(): Promise<void> {
   stopWatching = trainingStore().subscribe(scheduleWrite);
   autoBackupOn.set(true);
   await writeAutoBackup();
-  if (handle) showToast('Auto-backup enabled for this session.');
+  if (!handle) return;
+  showToast('Auto-backup enabled for this session.');
+  nudge('backup', { file: 'auto' });
 }
 
 // ---------- Import Backup ----------
@@ -147,5 +152,6 @@ export async function importBackupFile(file: File | undefined): Promise<void> {
   askToConfirm(result.summary, () => {
     trainingStore().importBackup(result.contents);
     showToast('Progress imported successfully.');
+    nudge('import');
   });
 }

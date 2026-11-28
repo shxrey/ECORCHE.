@@ -1,19 +1,7 @@
-/** Who may open which page, and where old links go (npm run test:unit). The server side: src/proxy.test.ts. */
+/** Sign-in return addresses, and where old links go (npm run test:unit). The front door: src/proxy.test.ts. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { legacyAnchorTarget, loginUrl, needsAccount, safeNext } from './routes';
-
-describe('pages that need an account', () => {
-  it('are Train, Week and You', () => {
-    for (const path of ['/train', '/week', '/you', '/you/anything']) assert.equal(needsAccount(path), true, path);
-  });
-
-  it('are not the long page, Program, Learn or the sign-in and legal pages', () => {
-    for (const path of ['/', '/program', '/learn', '/learn/volume', '/login', '/privacy', '/terms', '/trainer', '/weekly']) {
-      assert.equal(needsAccount(path), false, path);
-    }
-  });
-});
+import { legacyAnchorTarget, loginUrl, safeNext } from './routes';
 
 describe('the address to return to after signing in', () => {
   it('keeps same-site addresses, with their query and hash', () => {
