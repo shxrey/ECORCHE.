@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { Overlays } from '@/components/overlays/Overlays';
-import { reveal } from '@/components/shell/reveal';
 import { CloudSync } from '@/components/sync/CloudSync';
 import { TrainingRuntime } from '@/components/training/TrainingRuntime';
 import { WorkoutRuntime } from '@/components/training/WorkoutRuntime';
@@ -56,7 +55,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         </footer>
       </main>
       <Overlays standardsHref="/program#standards" />
-      <FrameEffects pathname={pathname} />
+      <FrameEffects />
       <TrainingRuntime />
       <WorkoutRuntime />
       <CloudSync />
@@ -66,20 +65,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
 /**
  * Page-wide behaviour, drawing nothing: the colour theme follows the
- * training day being shown (body[data-group], as on the long page), and
- * each page's sections fade in as they scroll into view.
+ * training day being shown (body[data-group], as on the long page). Each
+ * page starts its own scroll fade-in (RevealOnMount).
  */
-function FrameEffects({ pathname }: { pathname: string }) {
+function FrameEffects() {
   const { group } = useView();
 
   useEffect(() => {
     document.body.dataset.group = group;
   }, [group]);
-
-  // Each page brings its own sections: watch the new ones.
-  useEffect(() => {
-    reveal.watchAll();
-  }, [pathname]);
 
   return null;
 }
