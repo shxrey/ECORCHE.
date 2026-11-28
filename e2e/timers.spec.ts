@@ -73,17 +73,18 @@ test.describe('Workout Mode and gym settings', () => {
     await expect(button).toHaveText('Start Workout');
   });
 
-  test('Workout Mode folds away the rest of the page and keeps the session bar up', async ({ page }) => {
+  test('Workout Mode folds away the menu and the session strip and keeps the session bar up', async ({ page }) => {
     await openApp(page);
     await page.locator('#legsA .progress-kiosk-btn').click();
-    await expect(page.locator('.hero')).toBeHidden();
-    await expect(page.locator('#tracker')).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+    await expect(page.locator('.session-strip')).toBeHidden();
     await expect(page.locator('#sessionMinibar')).toHaveClass(/visible/);
     await expect(page.locator('#kioskMinibarBtn')).toHaveText('Finish Workout');
 
     await page.locator('#kioskMinibarBtn').click();
     await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
-    await expect(page.locator('.hero')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.locator('.session-strip')).toBeVisible();
     await expect(page.locator('#legsA .progress-kiosk-btn')).toHaveText('Start Workout');
   });
 

@@ -1,10 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Behaviour tests (npm run test:e2e): pin down what the protocol page does today,
- * so each step of the React rebuild (docs/react-rebuild-plan.md) can prove it
- * still does the same. They run against a fresh production build on 127.0.0.1,
- * so they're always signed out and never touch anyone's account.
+ * Behaviour tests (npm run test:e2e): what the long page and the app pages do.
+ * They run against a fresh production build on 127.0.0.1, built without the
+ * Supabase settings (even when .env.local has them), so there are no accounts:
+ * nothing touches anyone's account, and Train, Week and You open without
+ * signing in, as they do in local development without keys. The sign-in gates
+ * themselves are tested in src/proxy.test.ts.
  */
 const PORT = 3100;
 
@@ -25,6 +27,8 @@ export default defineConfig({
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
+    // Set but empty: Next.js then ignores the values in .env.local (accounts off).
+    env: { NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' },
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

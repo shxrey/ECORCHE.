@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp } from './helpers';
+import { openHome } from './helpers';
 
 /** The reading sections around the workout: what a visitor can do with them. */
 test.describe('reading sections', () => {
@@ -12,14 +12,14 @@ test.describe('reading sections', () => {
       }
     });
     page.on('pageerror', (e) => errors.push(e.message));
-    await openApp(page);
+    await openHome(page);
     for (const id of ['#protocol', '#volume', '#anatomy', '#sources']) await page.locator(id).scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     expect(errors).toEqual([]);
   });
 
   test('Anatomy tabs show one day at a time, Legs first', async ({ page }) => {
-    await openApp(page);
+    await openHome(page);
     const tabs = page.locator('#anatomyTabs');
     const panel = (g: string) => page.locator(`.anatomy-panel[data-group="${g}"]`);
     await expect(panel('legs')).toBeVisible();
@@ -35,7 +35,7 @@ test.describe('reading sections', () => {
   });
 
   test('Sources: 4 core studies, then tabs; long lists show 3 until "Show more"', async ({ page }) => {
-    await openApp(page);
+    await openHome(page);
     await expect(page.locator('#sources > .source-card')).toHaveCount(4);
     const tabs = page.locator('#sourcesTabs');
     const panel = (g: string) => page.locator(`.sources-group-panel[data-group="${g}"]`);
@@ -58,7 +58,7 @@ test.describe('reading sections', () => {
   });
 
   test('Volume bars grow to their share once scrolled into view', async ({ page }) => {
-    await openApp(page);
+    await openHome(page);
     const fill = page.locator('.volume-card[data-muscle="Chest"] .volume-fill');
     await fill.scrollIntoViewIfNeeded();
     // 18 of 24 sets: scaleX(0.75), as a transform matrix once the 1.1 s transition ends.
@@ -66,7 +66,7 @@ test.describe('reading sections', () => {
   });
 
   test("tapping a Volume card highlights it and the shown day's exercises for that muscle", async ({ page }) => {
-    await openApp(page, '#legsA');
+    await openHome(page, '#legsA');
     const quads = page.locator('.volume-card[data-muscle="Quads"]');
     await quads.click();
     await expect(quads).toHaveClass(/pulse-highlight/);
@@ -79,7 +79,7 @@ test.describe('reading sections', () => {
   });
 
   test('the footer links to privacy, terms, contact and feedback', async ({ page }) => {
-    await openApp(page);
+    await openHome(page);
     const footer = page.locator('footer.site-footer');
     await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     await expect(footer.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');

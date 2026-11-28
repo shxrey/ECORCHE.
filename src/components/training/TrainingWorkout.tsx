@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
-import { reveal } from '@/components/shell/reveal';
 import { displayName } from '@/content/names';
 import { days, exerciseByKey } from '@/content/program';
 import type { Day } from '@/content/types';
@@ -10,6 +9,7 @@ import { trainingStore, useTraining } from '@/lib/training/client';
 import { dayProgress, setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
 import { useView } from '@/lib/view';
+import { replayEntrance } from './cardBody';
 import { TrainingExerciseCard } from './TrainingExerciseCard';
 import { inWorkoutMode, subscribeWorkoutMode, toggleWorkoutMode, useWorkoutMode } from './workout';
 
@@ -48,16 +48,7 @@ function TrainingDay({ day }: { day: Day }) {
   useEffect(() => {
     if (!hydrated || !shown) return;
     const t = setTimeout(() => {
-      const el = root.current;
-      if (!el) return;
-      el.querySelectorAll('.reveal').forEach((r) => reveal.replay(r));
-      const cards = el.querySelectorAll<HTMLElement>('.exercise-card');
-      cards.forEach((c) => (c.style.animation = 'none'));
-      void el.offsetWidth; // one reflow for the whole day, so the animations restart
-      cards.forEach((c, i) => {
-        c.style.animation = 'fadeUp 0.5s ease forwards';
-        c.style.animationDelay = `${i * 0.06}s`;
-      });
+      if (root.current) replayEntrance(root.current);
     }, 40);
     return () => clearTimeout(t);
   }, [hydrated, shown]);
