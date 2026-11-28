@@ -130,6 +130,29 @@
 /* Workout Mode: only the session bar and the workout stay. */
 .app-frame[data-focus] .session-strip { display: none; }
 
+/* A part of a page in another group's colours than the shown training day
+   (Program's day tabs): the same switch as body[data-group] in base.css. */
+[data-accent="push"] { --accent: var(--flame); --accent-bright: var(--flame-bright); --accent-dim: var(--flame-dim); --accent-glow: var(--flame-glow); }
+[data-accent="pull"] { --accent: var(--moss); --accent-bright: var(--moss-bright); --accent-dim: var(--moss-dim); --accent-glow: var(--moss-glow); }
+[data-accent="legs"] { --accent: var(--frost); --accent-bright: var(--frost-bright); --accent-dim: var(--frost-dim); --accent-glow: var(--frost-glow); }
+
+/* Links inside a lead paragraph ("Why this tempo"). */
+.app-main .section-subtitle a { color: var(--accent-bright); text-underline-offset: 3px; }
+
+/* ===== PROGRAM ===== */
+/* Six day tabs in the hero's pill style; three by two on a phone. */
+.program-day-tabs { display: flex; flex-wrap: wrap; margin-bottom: 26px; }
+.program-day-tabs .group-tab { padding: 10px 18px; }
+@media (max-width: 640px) {
+  .program-day-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 22px; width: 100%; }
+  .program-day-tabs .group-tab { padding: 10px 4px; }
+}
+.program-day-intro { margin-bottom: 24px; }
+.program-day-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3.4vw, 40px); line-height: 1; color: var(--ink); }
+.program-day-title .accent { color: var(--accent); }
+.program-day-facts { margin-top: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-bright); }
+.program-day-text { margin-top: 10px; max-width: 680px; font-size: 14.5px; color: var(--ink-muted); }
+
 /* ===== YOU ===== */
 /* Each group is a tracker panel: the card, the border, the big radius. */
 .you-page { max-width: 880px; }
