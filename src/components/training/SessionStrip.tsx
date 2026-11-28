@@ -72,10 +72,8 @@ let celebrated = false;
  */
 export function SessionStrip() {
   const hydrated = useHydrated();
-  const week = useTraining((s) => s.prefs.mesocycleWeek);
   const doneMap = useTraining((s) => s.doneMap);
   const fraction = useMemo(() => weekProgress(doneMap).fraction, [doneMap]);
-  const banner = trainingWeekBanner(week);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -90,10 +88,20 @@ export function SessionStrip() {
 
   return (
     <section className="session-strip" id="sessions" aria-label="This week's sessions">
-      <div className={hydrated && banner.deload ? 'mesocycle-banner deload' : 'mesocycle-banner'} id="mesocycleBanner">
-        {hydrated ? banner.text : null}
-      </div>
+      <TrainingWeekBanner />
       <SessionCards onPick={(group, day) => viewStore.show(group, day)} />
     </section>
+  );
+}
+
+/** "Week 2 of 6", or the deload warning in week 6 (Train and Week). Filled in once the page is live. */
+export function TrainingWeekBanner() {
+  const hydrated = useHydrated();
+  const week = useTraining((s) => s.prefs.mesocycleWeek);
+  const banner = trainingWeekBanner(week);
+  return (
+    <div className={hydrated && banner.deload ? 'mesocycle-banner deload' : 'mesocycle-banner'} id="mesocycleBanner">
+      {hydrated ? banner.text : null}
+    </div>
   );
 }

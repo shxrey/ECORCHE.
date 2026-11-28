@@ -202,6 +202,44 @@
   .learn-next-card { padding: 18px 18px; }
 }
 
+/* ===== WEEK ===== */
+.week-page { max-width: 980px; }
+.week-page .mesocycle-banner { margin: 0 0 16px; }
+.week-summary { margin-bottom: 24px; }
+.week-summary .tracker-top { margin-bottom: 8px; }
+.week-summary .tracker-info h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+.week-summary .tracker-reset-all { justify-content: flex-start; }
+@media (max-width: 768px) { .week-summary { padding: 24px 20px; } }
+
+/* Sets by muscle (src/components/training/MuscleWeek.tsx): a row per muscle,
+   in the Volume section's colours. */
+.muscle-week { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 28px 32px; }
+.muscle-week h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+.muscle-week-lead { font-size: 13px; color: var(--ink-muted); margin-bottom: 18px; }
+.muscle-week-list { list-style: none; display: flex; flex-direction: column; }
+.muscle-week-row {
+  display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 64px; align-items: center; gap: 16px;
+  padding: 11px 0; border-top: 1px solid var(--border);
+}
+.muscle-week-row:first-child { border-top: none; }
+.muscle-week-name { display: flex; flex-direction: column; font-size: 14px; font-weight: 700; color: var(--ink); }
+.muscle-week-last { font-size: 11.5px; font-weight: 500; color: var(--ink-dim); }
+.muscle-week-bar { display: block; height: 8px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+.muscle-week-bar > span { display: block; height: 100%; border-radius: 6px; transform-origin: left; transition: transform 0.6s var(--ease-out-expo); }
+.muscle-week-count { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; white-space: nowrap; }
+.muscle-week-count > span { color: var(--ink-dim); font-weight: 500; }
+.muscle-week-row.complete .muscle-week-count { color: var(--accent-bright); }
+.muscle-week-note { margin-top: 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-dim); max-width: 680px; }
+.muscle-week-note a { color: var(--ink-muted); text-underline-offset: 3px; }
+.muscle-week-note a:hover { color: var(--accent-bright); }
+@media (max-width: 768px) {
+  .muscle-week { padding: 22px 16px; border-radius: 20px; }
+  .muscle-week-row { grid-template-columns: minmax(0, 1fr) 56px; grid-template-areas: "name count" "bar bar"; gap: 6px 12px; }
+  .muscle-week-name { grid-area: name; }
+  .muscle-week-bar { grid-area: bar; }
+  .muscle-week-count { grid-area: count; }
+}
+
 /* ===== YOU ===== */
 /* Each group is a tracker panel: the card, the border, the big radius. */
 .you-page { max-width: 880px; }

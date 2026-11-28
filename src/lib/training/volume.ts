@@ -46,6 +46,18 @@ export function exercisesFor(muscle: string): Exercise[] | null {
   return rule ? exercises.filter((ex) => trains(ex, rule)) : null;
 }
 
+/**
+ * Every set the week plans for exercises that train `muscle`: what
+ * completedSetsFor reaches when the whole week is ticked. It can be more
+ * than the Volume card's number, which counts direct sets only (biceps
+ * there leave out the pulldowns, forearms the hammer-grip curls).
+ */
+export function plannedSetsFor(muscle: string): number | null {
+  const list = exercisesFor(muscle);
+  if (!list) return null;
+  return list.reduce((n, ex) => n + ex.setDots.length, 0);
+}
+
 /** Ticked sets this training week across every exercise that trains `muscle`. */
 export function completedSetsFor(muscle: string, done: DoneMap): number | null {
   const list = exercisesFor(muscle);

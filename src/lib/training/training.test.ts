@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { exercises } from '@/content/program';
+import { volumeCards } from '@/content/volume';
 import { applyBackup, buildBackup, cleanLogMap, hasUnsafeKeys, importSummary, readBackup } from './backup';
 import { csvCell, logToCsv } from './csv';
 import { dateKey, daysBetween, formatRecency } from './dates';
@@ -17,7 +18,7 @@ import { compareToLastTime, currentEstimate, estimate1RM, isPersonalRecord, load
 import { emptyTrainingState } from './store';
 import type { ExerciseLog, LogMap } from './types';
 import { formatEstimate, inputToKg, toUnit, weightBoxToKg, weightToInput } from './units';
-import { completedSetsFor, exercisesFor, lastTrainedDate, volumeLine } from './volume';
+import { completedSetsFor, exercisesFor, lastTrainedDate, plannedSetsFor, volumeLine } from './volume';
 
 const EXERCISES = new Set(exercises.map((e) => e.key));
 
@@ -241,6 +242,17 @@ describe('volume', () => {
     assert.equal(volumeLine('Quads', done, log, '2026-11-24'), '2 logged so far · last trained 2 days ago');
     assert.equal(volumeLine('Calves', {}, {}, '2026-11-24'), '0 logged so far');
     assert.equal(volumeLine('Neck', {}, {}, '2026-11-24'), null);
+  });
+  test("the week's planned sets per muscle (Week's bars) are what a fully ticked week reaches", () => {
+    const everySet = Object.fromEntries(exercises.flatMap((e) => e.setDots.map((d) => [`${e.key}-set${d.idx}`, true])));
+    for (const card of volumeCards) {
+      assert.equal(completedSetsFor(card.muscle, everySet), plannedSetsFor(card.muscle), card.muscle);
+      assert.equal(completedSetsFor(card.muscle, {}), 0, card.muscle);
+    }
+    // Most match the Volume page's direct-set counts; biceps and forearms also count the sets that work them on the side.
+    const differ = volumeCards.filter((c) => plannedSetsFor(c.muscle) !== c.sets).map((c) => `${c.muscle} ${c.sets}→${plannedSetsFor(c.muscle)}`);
+    assert.deepEqual(differ, ['Biceps 12→19', 'Forearms 6→9']);
+    assert.equal(plannedSetsFor('Neck'), null);
   });
 });
 

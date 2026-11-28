@@ -97,6 +97,7 @@ test.describe('backups and exports', () => {
     await openApp(page);
     await dot(page, 'legs-a1', 1).click();
     await dot(page, 'legs-a1', 2).click();
+    await goTo(page, 'Week');
     await page.getByRole('button', { name: 'View History' }).click();
     await expect(page.locator('#historyModalOverlay')).toHaveClass(/open/);
     await expect(page.locator('#histThisWeek')).toContainText('2');
@@ -110,6 +111,7 @@ test.describe('backups and exports', () => {
     await page.clock.setFixedTime(new Date(2026, 10, 29, 15, 0)); // Sunday
     await openApp(page);
     await dot(page, 'legs-a1', 1).click();
+    await goTo(page, 'Week');
     await page.getByRole('button', { name: 'View History' }).click();
     await expect(page.locator('#histThisWeek')).toHaveText('1');
   });
@@ -119,6 +121,7 @@ test.describe('backups and exports', () => {
     await openApp(page);
     await dot(page, 'legs-a1', 1).click();
     await dot(page, 'legs-a1', 2).click();
+    await goTo(page, 'Week');
     const dialog = page.locator('#historyModalOverlay');
     const bars = page.locator('#historySparkline .hs-bar');
 
