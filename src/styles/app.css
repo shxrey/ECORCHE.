@@ -1,0 +1,116 @@
+/* The app pages (src/app/(app)/): their shared frame (src/components/app/),
+   a sidebar on a wide screen and a tab bar at the bottom of a phone, and how
+   the long page's pieces sit inside it. Built only from the design tokens
+   (src/styles/protocol/tokens.css), so it reads as the same system: Anton
+   titles, mono labels, the group accent's glow. Loaded by the app pages'
+   layout only, after protocol.css and overrides.css. */
+
+.app-frame { --tabbar-h: 64px; min-height: 100vh; min-height: 100dvh; }
+
+/* "Skip to content": off-screen until a keyboard user tabs to it. */
+.app-skip {
+  position: fixed; left: 12px; top: -64px; z-index: 600;
+  padding: 10px 16px; border-radius: var(--radius-md);
+  background: var(--bg-card); border: 1px solid var(--accent); color: var(--ink);
+  font-size: 13px; font-weight: 700; text-decoration: none;
+  transition: top 0.2s var(--ease-smooth);
+}
+.app-skip:focus { top: 12px; }
+
+.app-main { min-width: 0; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+
+/* ===== MENU: TAB BAR (phones, small tablets) ===== */
+.app-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 120;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(10,11,8,0.88) 0%, rgba(10,11,8,0.96) 100%);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.app-nav-list { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 560px; margin: 0 auto; }
+.app-nav-link {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 52px; padding: 6px 2px; border-radius: var(--radius-md);
+  color: var(--ink-dim); text-decoration: none;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  transition: color 0.2s, background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-nav-link:hover { color: var(--ink); }
+.app-nav-link[aria-current='page'] { color: var(--accent-bright); background: var(--accent-glow); }
+.app-nav-link[aria-current='page'] svg { filter: drop-shadow(0 0 6px var(--accent)); }
+/* Sync status on the You tab: the same dot as the account pill (auth.css animates it). */
+.app-nav-link .dot {
+  position: absolute; top: 7px; left: calc(50% + 7px);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent);
+}
+.app-brand, .app-meter, .app-nav-foot { display: none; }
+
+/* ===== MENU: SIDEBAR (wide screens) ===== */
+@media (min-width: 1024px) {
+  .app-frame { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  .app-main { padding-bottom: 0; }
+  .app-nav {
+    position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 26px;
+    padding: 26px 16px 22px;
+    background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
+    border-top: 0; border-right: 1px solid var(--border);
+    box-shadow: none; backdrop-filter: none;
+  }
+  .app-brand { display: block; padding: 0 12px; text-decoration: none; }
+  .app-nav-list { display: flex; flex-direction: column; gap: 4px; max-width: none; margin: 0; }
+  .app-nav-link {
+    flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 10px 12px;
+    font-family: var(--font-body); font-size: 14px; letter-spacing: 0.02em; text-transform: none; color: var(--ink-muted);
+  }
+  .app-nav-link[aria-current='page'] { box-shadow: inset 2px 0 0 var(--accent); }
+  .app-nav-link .dot { position: static; margin-left: auto; }
+
+  .app-meter {
+    display: flex; flex-direction: column; gap: 7px; padding: 14px 14px 16px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    color: var(--ink); text-decoration: none; transition: border-color 0.2s;
+  }
+  .app-meter:hover { border-color: var(--border-strong); }
+  .app-nav-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: auto; padding: 0 6px; }
+  .app-frame[data-focus] { grid-template-columns: minmax(0, 1fr); }
+}
+.app-meter-label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
+.app-meter-num { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--ink); }
+.app-meter-num span { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; color: var(--ink-muted); }
+.app-meter-bar { display: block; height: 6px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.app-meter-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transform-origin: left; transition: transform 0.6s ease; }
+.app-account { max-width: 100%; }
+.app-nav-feedback {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-dim); text-decoration: none;
+}
+.app-nav-feedback:hover, .app-nav-feedback:focus-visible { color: var(--accent-bright); }
+
+/* Workout Mode on Train: the menu and the page footer fold away, like the long page's nav did. */
+.app-frame[data-focus] .app-nav, .app-frame[data-focus] .app-footer { display: none; }
+.app-frame[data-focus] .app-main { padding-bottom: 0; }
+
+/* ===== PAGES ===== */
+.app-main .section { padding: 44px clamp(20px, 4vw, 48px) 40px; }
+.app-page-header .section-title { font-size: clamp(34px, 4.2vw, 50px); }
+.app-page-header .section-subtitle { margin-bottom: 32px; }
+@media (max-width: 768px) {
+  .app-main .section { padding: 28px 16px 24px; }
+  .app-page-header .section-subtitle { margin-bottom: 24px; font-size: 15px; }
+}
+
+.app-footer { max-width: 1200px; margin: 0 auto; padding: 28px 16px 36px; text-align: center; border-top: 1px solid var(--border); }
+.app-footer .auth-legal { margin-top: 0; }
+.app-footer-sign { margin-top: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-dim); }
+
+/* ===== FLOATING TIMERS, TOASTS AND "?" ABOVE THE TAB BAR ===== */
+@media (max-width: 1023px) {
+  .app-frame:not([data-focus]) .rest-timer { bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom)); }
+  .app-frame:not([data-focus]) .toast-stack { bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+  .app-frame:not([data-focus]) .standards-fab { bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom)); }
+  /* Hidden timers slide all the way below the tab bar, not just behind it. */
+  .app-frame .rest-timer:not(.visible) { transform: translateY(calc(100% + var(--tabbar-h) + 48px)); }
+}

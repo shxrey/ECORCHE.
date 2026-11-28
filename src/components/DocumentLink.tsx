@@ -1,11 +1,11 @@
 import type { AnchorHTMLAttributes } from 'react';
 
 /**
- * A plain link that always does a full page load, used between the site's
- * pages (protocol, account, sign-in, legal). It was required while the
- * original app's script ran the protocol page: that could only boot once per
- * document. Since Phase 4 nothing needs it; switching these to next/link
- * (client-side navigation) is possible, as a change tested on its own.
+ * A plain link that always does a full page load. Use it for links that
+ * leave the app pages' frame: the long page, sign-in, the legal pages.
+ * Between the app pages themselves (Train, Week, Program, Learn, You) use
+ * next/link instead: a client-side move keeps the frame, and the rest timer,
+ * tempo pacer and Workout Mode in it, running.
  */
 export function DocumentLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   return <a {...props} />;
