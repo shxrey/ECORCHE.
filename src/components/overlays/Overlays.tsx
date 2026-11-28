@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { closeHistory, useHistoryOpen } from '@/components/training/dataTools';
 import { adjustRest, finishWorkoutMode, formatClock, hideRest, inWorkoutMode, stopTempo, TEMPO_PHASES, useRest, useTempo } from '@/components/training/workout';
@@ -20,6 +21,8 @@ const VISUALLY_HIDDEN = {
   border: '0',
 } as const;
 
+const STANDARDS_LINK_STYLE = { display: 'inline-block', marginTop: '8px', color: 'var(--accent-bright)', fontSize: '13px', fontWeight: '600' } as const;
+
 /** Closes a dialog when its dimmed backdrop (not the box) is clicked. */
 const onBackdrop = (close: () => void) => (e: MouseEvent) => {
   if (e.target === e.currentTarget) close();
@@ -36,8 +39,12 @@ const CloseIcon = ({ size }: { size: number }) => (
  * tempo pacer, toasts, the screen-reader announcer, the "?" quick reference,
  * session history and the "Are you sure?" dialog.
  *
+ * The app pages draw it once, in their shared frame, so the rest timer and
+ * the tempo pacer stay up while the lifter switches pages. There the quick
+ * reference's "full Standards" link goes to Program (`standardsHref`);
+ * on the long page it scrolls to the section below.
  */
-export function Overlays() {
+export function Overlays({ standardsHref = '#standards' }: { standardsHref?: string }) {
   const toasts = useToasts();
   const announcement = useAnnouncement();
   const confirmation = useConfirmation();
@@ -156,13 +163,16 @@ export function Overlays() {
             <h4>Deload — Every 6th Week</h4>
             <p>Cut volume ~60% (drop 1-2 sets/exercise), stay 3+ RIR, skip all FAILURE/PEAK sets.</p>
           </div>
-          <a
-            href="#standards"
-            onClick={() => setHelpOpen(false)}
-            style={{ display: 'inline-block', marginTop: '8px', color: 'var(--accent-bright)', fontSize: '13px', fontWeight: '600' }}
-          >
-            Jump to full Standards section →
-          </a>
+          {standardsHref.startsWith('/') ? (
+            // Between app pages: a client-side move, so the timers keep running.
+            <Link href={standardsHref} onClick={() => setHelpOpen(false)} style={STANDARDS_LINK_STYLE}>
+              Jump to full Standards section →
+            </Link>
+          ) : (
+            <a href={standardsHref} onClick={() => setHelpOpen(false)} style={STANDARDS_LINK_STYLE}>
+              Jump to full Standards section →
+            </a>
+          )}
         </div>
       </div>
 
