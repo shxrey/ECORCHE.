@@ -205,7 +205,8 @@ function DeleteAccount({ disabled, onBusy }: { disabled: boolean; onBusy: (busy:
     // The account is gone on the server; drop this browser's session and its copy of the data too.
     await supabase.auth.signOut({ scope: 'local' });
     forgetDeviceProgress();
-    window.location.replace('/login?deleted=1');
+    // Back to the long page, which says so (AccountDeletedNote).
+    window.location.replace('/?deleted=1');
   }
 
   return (
