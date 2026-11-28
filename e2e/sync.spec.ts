@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dateKey, dot, expand, openApp, weightBox } from './helpers';
+import { dateKey, dot, expand, goTo, openApp, weightBox } from './helpers';
 
 /*
  * What cloud sync relies on (src/lib/sync, through trainingStoreBridge): the
@@ -39,8 +39,9 @@ test.describe('what sync relies on', () => {
     }, today);
     await expect(dot(page, 'legs-a2', 1)).toHaveClass(/done/);
     await expect(page.locator('#mesocycleBanner')).toHaveText('Week 3 of 6');
-    await expect(page.locator('.unit-toggle [data-unit="lb"]')).toHaveAttribute('aria-pressed', 'true');
     await expand(page, 'legs-a1');
     await expect(weightBox(page, 'legs-a1', 1)).toHaveValue('198.4');
+    await goTo(page, 'You');
+    await expect(page.locator('.unit-toggle [data-unit="lb"]')).toHaveAttribute('aria-pressed', 'true');
   });
 });

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { exercises } from '../src/content/program';
 import { applyBackup, readBackup } from '../src/lib/training/backup';
 import type { TrainingState } from '../src/lib/training/types';
-import { confirmDialog, dateKey, dot, expand, openApp, seed, weightBox } from './helpers';
+import { confirmDialog, dateKey, dot, expand, goTo, openApp, openPage, seed, weightBox } from './helpers';
 import { NOW, randomData, TODAY } from './random-data';
 
 const yesterday = dateKey(-1);
@@ -27,7 +27,7 @@ for (const file of backupFiles) {
     const { seed: existing, state } = randomData(7, 'kg'); // progress already on the device: replaced or kept
     await page.clock.setFixedTime(NOW);
     await seed(page, existing);
-    await openApp(page);
+    await openPage(page, '/you');
     await page.locator('#importFileInput').setInputFiles(file.path);
     await confirmDialog(page);
     await expect(page.locator('#toastStack')).toContainText('Progress imported successfully.');
@@ -46,6 +46,7 @@ test.describe('backups and exports', () => {
     await seed(page, { logMap: { 'legs-a1': { [yesterday]: { 1: { w: '100', r: '8', rir: '1' } } } } });
     await openApp(page);
     await dot(page, 'legs-a2', 1).click();
+    await goTo(page, 'You');
 
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export Backup' }).click()]);
     expect(download.suggestedFilename()).toBe(`ecorche-backup-${dateKey(0)}.json`);
@@ -61,10 +62,11 @@ test.describe('backups and exports', () => {
 
     // A brand-new browser (another phone): import the file.
     const fresh = await browser.newPage();
-    await openApp(fresh);
+    await openPage(fresh, '/you');
     await fresh.locator('#importFileInput').setInputFiles(file);
     await confirmDialog(fresh);
     await expect(fresh.locator('#toastStack')).toContainText('Progress imported successfully.');
+    await goTo(fresh, 'Train');
     await expect(dot(fresh, 'legs-a2', 1)).toHaveClass(/done/);
     await expand(fresh, 'legs-a1');
     await expect(weightBox(fresh, 'legs-a1', 1)).toHaveValue('100');
@@ -74,14 +76,16 @@ test.describe('backups and exports', () => {
   test('a file that is not a backup is refused and changes nothing', async ({ page }) => {
     await openApp(page);
     await dot(page, 'legs-a1', 1).click();
+    await goTo(page, 'You');
     await page.locator('#importFileInput').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
     await expect(page.locator('#toastStack')).toContainText(/not look like|could not import/i);
+    await goTo(page, 'Train');
     await expect(dot(page, 'legs-a1', 1)).toHaveClass(/done/);
   });
 
   test('Export CSV has a header and one row per logged set', async ({ page }) => {
     await seed(page, { logMap: { 'legs-a1': { [yesterday]: { 1: { w: '100', r: '8', rir: '1' }, 2: { w: '102.5', r: '6', rir: '' } } } } });
-    await openApp(page);
+    await openPage(page, '/you');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
     expect(download.suggestedFilename()).toBe(`ecorche-log-${dateKey(0)}.csv`);
     const lines = readFileSync(await download.path(), 'utf8').split('\r\n');
@@ -141,6 +145,7 @@ test.describe('backups and exports', () => {
   test('cancelling an import changes nothing', async ({ page }) => {
     await openApp(page);
     await dot(page, 'legs-a1', 1).click();
+    await goTo(page, 'You');
     const other = { app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: { 'push-a1-set1': true } };
     await page.locator('#importFileInput').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
     const dialog = page.locator('#confirmModalOverlay');
@@ -148,12 +153,13 @@ test.describe('backups and exports', () => {
     await expect(page.locator('#confirmModalMessage')).toHaveText(/^This backup contains 1 completed set\. Importing will replace/);
     await dialog.locator('.confirm-modal-actions').getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).not.toHaveClass(/open/);
+    await goTo(page, 'Train');
     await expect(dot(page, 'legs-a1', 1)).toHaveClass(/done/);
     await expect(dot(page, 'push-a1', 1)).not.toHaveClass(/done/);
   });
 
   test('a file over 5 MB is refused', async ({ page }) => {
-    await openApp(page);
+    await openPage(page, '/you');
     await page.locator('#importFileInput').setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.alloc(5 * 1024 * 1024 + 1, 32) });
     await expect(page.locator('#toastStack')).toContainText('That file is too large to be a valid backup.');
     await expect(page.locator('#confirmModalOverlay')).not.toHaveClass(/open/);
@@ -188,10 +194,10 @@ const backupWrites = (page: Page) =>
   page.evaluate(() => (window as unknown as { __backupWrites: string[] }).__backupWrites.map((t) => JSON.parse(t) as { app: string; doneMap: Record<string, boolean> }));
 
 test.describe('auto-backup', () => {
-  test('writes the chosen file at once and 5 seconds after a change, until turned off', async ({ page }) => {
+  test('writes the chosen file at once and 5 seconds after a change, while the lifter trains, until turned off', async ({ page }) => {
     await fakeSaveDialog(page);
     await page.clock.install();
-    await openApp(page);
+    await openPage(page, '/you');
     const button = page.locator('#autoBackupBtn');
 
     await button.click();
@@ -203,6 +209,7 @@ test.describe('auto-backup', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({ app: 'hypertrophy-blueprint', doneMap: {} });
 
+    await goTo(page, 'Train');
     await dot(page, 'legs-a1', 1).click();
     await dot(page, 'legs-a1', 2).click();
     await page.clock.runFor(6000);
@@ -210,10 +217,12 @@ test.describe('auto-backup', () => {
     writes = await backupWrites(page);
     expect(writes[1].doneMap).toEqual({ 'legs-a1-set1': true, 'legs-a1-set2': true });
 
+    await goTo(page, 'You');
     await button.click();
     await expect(button).toHaveText('Enable Auto-Backup');
     await expect(button).not.toHaveClass(/active-toggle/);
     await expect(page.locator('#toastStack')).toContainText('Auto-backup turned off.');
+    await goTo(page, 'Train');
     await dot(page, 'legs-a1', 3).click();
     await page.clock.runFor(6000);
     expect(await backupWrites(page)).toHaveLength(2);
@@ -221,7 +230,7 @@ test.describe('auto-backup', () => {
 
   test('a browser without the save dialog is told so, and nothing turns on', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }));
-    await openApp(page);
+    await openPage(page, '/you');
     await page.locator('#autoBackupBtn').click();
     await expect(page.locator('#toastStack')).toContainText('Auto-backup needs a browser with File System Access support');
     await expect(page.locator('#autoBackupBtn')).toHaveText('Enable Auto-Backup');

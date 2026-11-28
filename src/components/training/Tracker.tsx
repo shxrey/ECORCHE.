@@ -10,7 +10,9 @@ import { viewStore } from '@/lib/view';
 import type { DayLetter, Group } from '@/content/types';
 import { fireConfetti } from './confetti';
 import { SessionCards } from './SessionStrip';
-import { exportBackup, exportCsv, importBackupFile, openHistory, stopAutoBackup, toggleAutoBackup, useAutoBackupOn } from './dataTools';
+import { BackupButtons } from './BackupButtons';
+import { openHistory } from './dataTools';
+import { TrainingSettings } from './TrainingSettings';
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
 const IDLE_TEXT = 'Zero sets logged this week. The bar is waiting.';
@@ -28,17 +30,10 @@ export function Tracker() {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
   const week = useTraining((s) => s.prefs.mesocycleWeek);
-  const unit = useTraining((s) => s.prefs.unit);
-  const autoRest = useTraining((s) => s.prefs.autoRest);
   const progress = useMemo(() => weekProgress(doneMap), [doneMap]);
   const banner = trainingWeekBanner(week);
-  const autoBackupOn = useAutoBackupOn();
   const [celebrating, setCelebrating] = useState(false);
   const celebrated = useRef(false);
-  const importInput = useRef<HTMLInputElement>(null);
-
-  // Auto-backup is for this visit: leaving the page turns it off.
-  useEffect(() => stopAutoBackup, []);
 
   // A completed week: confetti, and the heading says so for 6 seconds.
   useEffect(() => {
@@ -52,12 +47,6 @@ export function Tracker() {
     }
     if (progress.fraction < 1) celebrated.current = false;
   }, [hydrated, progress.fraction]);
-
-  const setUnit = (next: 'kg' | 'lb') => {
-    if (next === unit) return;
-    trainingStore().setPrefs({ unit: next });
-    showToast(`Weights now in ${next === 'lb' ? 'pounds (lb)' : 'kilograms (kg)'}. Your logged history is unchanged.`);
-  };
 
   const resetWeek = () =>
     askToConfirm('Reset ALL progress across every session this week? This can be undone for a few seconds after.', () => {
@@ -80,25 +69,7 @@ export function Tracker() {
       </div>
 
       <div className="tracker-panel reveal">
-        <div className="tracker-settings-row">
-          <div className="unit-toggle" role="group" aria-label="Weight unit">
-            <span className="unit-toggle-label" aria-hidden="true">
-              Units
-            </span>
-            {(['kg', 'lb'] as const).map((u) => (
-              <button key={u} type="button" className={u === unit ? 'active' : undefined} data-unit={u} aria-pressed={u === unit} onClick={() => setUnit(u)}>
-                {u}
-              </button>
-            ))}
-          </div>
-          <label className="auto-rest-toggle">
-            <input type="checkbox" id="autoRestToggle" checked={autoRest} onChange={(e) => trainingStore().setPrefs({ autoRest: e.target.checked })} />
-            <span className="auto-rest-switch" aria-hidden="true" />{' '}
-            <span className="auto-rest-label">
-              <span className="arl-title">Auto-Rest</span> <span className="arl-sub">Start rest timer when a set is marked done</span>
-            </span>
-          </label>
-        </div>
+        <TrainingSettings />
 
         <div className="tracker-top">
           <div className="tracker-ring-wrap">
@@ -143,31 +114,7 @@ export function Tracker() {
           <button className="reset-btn" onClick={openHistory}>
             View History
           </button>
-          <button className="reset-btn" onClick={exportBackup}>
-            Export Backup
-          </button>
-          <button className="reset-btn" onClick={exportCsv}>
-            Export CSV
-          </button>
-          <button className={autoBackupOn ? 'reset-btn active-toggle' : 'reset-btn'} id="autoBackupBtn" onClick={toggleAutoBackup}>
-            {autoBackupOn ? 'Auto-Backup: On' : 'Enable Auto-Backup'}
-          </button>
-          <button className="reset-btn" onClick={() => importInput.current?.click()}>
-            Import Backup
-          </button>
-          <input
-            ref={importInput}
-            type="file"
-            id="importFileInput"
-            aria-label="Backup file to import"
-            accept="application/json"
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = ''; // so choosing the same file again still counts
-              void importBackupFile(file);
-            }}
-          />
+          <BackupButtons />
           <button className="reset-btn" onClick={resetWeek}>
             Reset Entire Week
           </button>
