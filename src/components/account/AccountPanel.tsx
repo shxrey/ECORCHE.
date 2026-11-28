@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useUser } from '@/lib/supabase/useUser';
 import { forgetDeviceProgress, uploadBeforeSignOut } from '@/lib/sync/device';
@@ -12,9 +11,13 @@ interface Profile {
   created_at: string;
 }
 
-/** Profile (username + display name) and sign-out. Reads and writes go through RLS. */
+/**
+ * The You page's account card: email, profile (username + display name),
+ * sign-out and deleting the account. Reads and writes go through RLS.
+ * Someone who isn't signed in never gets here: the server sends them to
+ * sign in first (src/proxy.ts), and the app frame catches the rest.
+ */
 export function AccountPanel() {
-  const router = useRouter();
   const auth = useUser();
   const supabase = getSupabaseBrowserClient();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -29,10 +32,6 @@ export function AccountPanel() {
   const [signingOut, setSigningOut] = useState(false);
 
   const userId = auth.status === 'signed-in' ? auth.user.id : null;
-
-  useEffect(() => {
-    if (auth.status === 'signed-out') router.replace('/login');
-  }, [auth.status, router]);
 
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -52,7 +51,17 @@ export function AccountPanel() {
       });
   }, [supabase, userId]);
 
-  if (auth.status !== 'signed-in' || !supabase) {
+  if (auth.status === 'disabled' || !supabase) {
+    return (
+      <div className="auth-card">
+        <div className="section-eyebrow">Account</div>
+        <p className="section-subtitle" style={{ margin: 0 }}>
+          Accounts aren&apos;t switched on here. Your progress is saved on this device: export a backup now and then to keep it safe.
+        </p>
+      </div>
+    );
+  }
+  if (auth.status !== 'signed-in') {
     return <div className="auth-card"><p className="section-subtitle" style={{ margin: 0 }}>Loading…</p></div>;
   }
 
@@ -120,9 +129,9 @@ export function AccountPanel() {
   return (
     <div className="auth-card">
       <div className="section-eyebrow">Account</div>
-      <h1 className="section-title">
+      <h2 className="section-title">
         Your <span className="accent">Profile</span>
-      </h1>
+      </h2>
 
       <div className="auth-row"><span className="k">Email</span><span className="v">{auth.user.email}</span></div>
       <div className="auth-row"><span className="k">Lifting since</span><span className="v">{since}</span></div>
@@ -143,7 +152,7 @@ export function AccountPanel() {
       <p className="auth-note">
         <strong>Cloud sync is on.</strong> Your ticked sets, weights, reps, RIR, PRs, notes and settings save to your account
         and appear on every device you sign in on. It works offline too: changes upload once you&apos;re back online.
-        Have an old backup file? Open the protocol while signed in and use <em>Import Backup</em>; it uploads automatically.
+        Have an old backup file? Use <em>Import Backup</em> above; it uploads automatically.
       </p>
 
       <div className="auth-divider" />
@@ -214,7 +223,7 @@ function DeleteAccount({ disabled, onBusy }: { disabled: boolean; onBusy: (busy:
       <div className="auth-label">Delete account</div>
       <p className="auth-note" style={{ marginTop: 'var(--space-2)' }}>
         Permanently deletes your account and everything in it: your profile and every logged set, PR, note and setting.
-        This can&apos;t be undone. Want to keep your history? Use <em>Export Backup</em> on the protocol page first.
+        This can&apos;t be undone. Want to keep your history? Use <em>Export Backup</em> above first.
       </p>
       {!open ? (
         <button className="auth-btn danger" type="button" onClick={() => setOpen(true)} disabled={disabled} style={{ width: '100%' }}>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, confirmDialog, dot, expand, openApp, reload } from './helpers';
+import { card, confirmDialog, dot, expand, goTo, openApp, openPage, reload } from './helpers';
 
 /** Scrolls to the workout so the sticky mini-bar (and its buttons) appears. */
 async function showMinibar(page: Page) {
@@ -15,13 +15,14 @@ test.describe('timers', () => {
     await expect(page.locator('#rtTime')).toHaveText(/^\d+:\d\d$/);
   });
 
-  test('with Auto-Rest off, ticking a set does not start it, and the choice is remembered', async ({ page }) => {
-    await openApp(page);
+  test('with Auto-Rest off (on You), ticking a set does not start it, and the choice is remembered', async ({ page }) => {
+    await openPage(page, '/you');
     await page.locator('label.auto-rest-toggle').click();
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
+    await goTo(page, 'Train');
     await dot(page, 'legs-a1', 1).click();
     await expect(page.locator('#restTimer')).not.toHaveClass(/visible/);
-    await reload(page);
+    await openPage(page, '/you');
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
   });
 
