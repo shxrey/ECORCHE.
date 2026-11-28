@@ -15,11 +15,14 @@ const ICON = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke
 /**
  * The sticky session bar in the rebuilt training core: the shown day's name,
  * progress and workout timer, the rest countdown, and the switches for voice
- * cues, high contrast, the tempo pacer and Workout Mode. Shown once the hero
- * scrolls out of view, and always in Workout Mode. Same markup as the
+ * cues, high contrast, the tempo pacer and Workout Mode. Same markup as the
  * original page until it's live.
+ *
+ * On a page with the long page's hero it slides in once the hero scrolls out
+ * of view, and always in Workout Mode. `pinned` (Train) keeps it at the top
+ * of the page all the time instead (styled in src/styles/app.css).
  */
-export function TrainingMinibar() {
+export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
   const hydrated = useHydrated();
   const view = useView();
   const doneMap = useTraining((s) => s.doneMap);
@@ -40,12 +43,13 @@ export function TrainingMinibar() {
   // Shown once the hero has scrolled away (an observer, not a scroll listener).
   const [heroGone, setHeroGone] = useState(false);
   useEffect(() => {
+    if (pinned) return;
     const hero = document.querySelector('.hero');
     if (!hero) return;
     const observer = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting), { rootMargin: '-120px 0px 0px 0px', threshold: 0 });
     observer.observe(hero);
     return () => observer.disconnect();
-  }, []);
+  }, [pinned]);
 
   const toggleAudio = () => {
     const next = !audio;
@@ -55,7 +59,7 @@ export function TrainingMinibar() {
   };
 
   return (
-    <div className={heroGone || workoutMode ? 'session-minibar visible' : 'session-minibar'} id="sessionMinibar">
+    <div className={pinned ? 'session-minibar visible pinned' : heroGone || workoutMode ? 'session-minibar visible' : 'session-minibar'} id="sessionMinibar">
       <span className="mb-day" id="mbDay">
         {day.title} {day.letter}
       </span>{' '}

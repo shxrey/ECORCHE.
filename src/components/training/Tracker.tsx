@@ -4,22 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
 import { Accent, SectionIntro } from '@/components/sections/SectionIntro';
 import { trainingStore, useTraining } from '@/lib/training/client';
-import { trainingWeekBanner, weekProgress, type TrainingDayId } from '@/lib/training/progress';
+import { trainingWeekBanner, weekProgress } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
-import { useView, viewStore } from '@/lib/view';
+import { viewStore } from '@/lib/view';
 import type { DayLetter, Group } from '@/content/types';
 import { fireConfetti } from './confetti';
+import { SessionCards } from './SessionStrip';
 import { exportBackup, exportCsv, importBackupFile, openHistory, stopAutoBackup, toggleAutoBackup, useAutoBackupOn } from './dataTools';
-
-/** The six day cards, in the tracker's order (the weekly order). */
-const DAY_CARDS: { id: TrainingDayId; group: Group; letter: DayLetter; session: string; name: string; color: string }[] = [
-  { id: 'legsA', group: 'legs', letter: 'A', session: '01', name: 'Leg Day A', color: 'var(--frost)' },
-  { id: 'pushA', group: 'push', letter: 'A', session: '02', name: 'Push Day A', color: 'var(--flame)' },
-  { id: 'pullA', group: 'pull', letter: 'A', session: '03', name: 'Pull Day A', color: 'var(--moss)' },
-  { id: 'legsB', group: 'legs', letter: 'B', session: '04', name: 'Leg Day B', color: 'var(--frost)' },
-  { id: 'pushB', group: 'push', letter: 'B', session: '05', name: 'Push Day B', color: 'var(--flame)' },
-  { id: 'pullB', group: 'pull', letter: 'B', session: '06', name: 'Pull Day B', color: 'var(--moss)' },
-];
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
 const IDLE_TEXT = 'Zero sets logged this week. The bar is waiting.';
@@ -35,7 +26,6 @@ const INFO_TEXT = 'Tracks every working set across all 6 sessions — Leg A/B, P
  */
 export function Tracker() {
   const hydrated = useHydrated();
-  const view = useView();
   const doneMap = useTraining((s) => s.doneMap);
   const week = useTraining((s) => s.prefs.mesocycleWeek);
   const unit = useTraining((s) => s.prefs.unit);
@@ -147,34 +137,7 @@ export function Tracker() {
           </div>
         </div>
 
-        <div className="tracker-week-grid" id="trackerWeekGrid">
-          {DAY_CARDS.map((card) => {
-            const day = progress.days[card.id];
-            const cap = card.id.charAt(0).toUpperCase() + card.id.slice(1);
-            const classes = ['tracker-day-card'];
-            if (day.complete) classes.push('complete');
-            if (hydrated && view.group === card.group && view.day === card.letter) classes.push('active-day');
-            return (
-              <button key={card.id} className={classes.join(' ')} data-jump={card.group} data-day={card.letter} onClick={() => jumpTo(card.group, card.letter)}>
-                <div className="tracker-day-label">
-                  <span>Session {card.session}</span>
-                  <span className="dot" style={{ background: card.color }} />
-                </div>
-                <div className="tracker-day-name">{card.name}</div>
-                <div className="tracker-day-bar">
-                  <div
-                    className="tracker-day-bar-fill"
-                    id={`bar${cap}`}
-                    style={{ transform: `scaleX(${(Math.min(day.done / day.total, 1) * 100) / 100})`, background: card.color }}
-                  />
-                </div>
-                <div className="tracker-day-count" id={`count${cap}`}>
-                  {day.done}/{day.total} sets
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <SessionCards onPick={jumpTo} />
 
         <div className="tracker-reset-all">
           <button className="reset-btn" onClick={openHistory}>

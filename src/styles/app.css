@@ -102,6 +102,34 @@
   .app-page-header .section-subtitle { margin-bottom: 24px; font-size: 15px; }
 }
 
+/* ===== TRAIN ===== */
+/* The session bar sits at the top of Train the whole time (TrainingMinibar
+   `pinned`), in the page's flow rather than over it. */
+.session-minibar.pinned { position: sticky; top: 0; margin-top: 0; transform: none; }
+/* A day scrolled to (Workout Mode, a link) lands below the pinned bar. */
+.app-main .day-content { scroll-margin-top: 64px; }
+@media (max-width: 768px) { .app-main .day-content { scroll-margin-top: 96px; } }
+
+/* The session strip (src/components/training/SessionStrip.tsx): the
+   tracker's six day cards in one row, sliding sideways on a phone. */
+.session-strip { max-width: 1200px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 48px) 0; }
+.session-strip .mesocycle-banner { margin: 0 0 14px; }
+.session-strip .tracker-week-grid {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(136px, 1fr);
+  overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+  /* Room for the shown day's glow ring and the hover lift inside the scroller. */
+  padding: 8px; margin: -8px;
+  scrollbar-width: none;
+}
+.session-strip .tracker-week-grid::-webkit-scrollbar { display: none; }
+.session-strip .tracker-day-card { scroll-snap-align: start; }
+@media (max-width: 768px) {
+  .session-strip { padding: 16px 16px 0; }
+  .session-strip .tracker-week-grid { grid-auto-columns: 132px; scroll-padding: 0 8px; }
+}
+/* Workout Mode: only the session bar and the workout stay. */
+.app-frame[data-focus] .session-strip { display: none; }
+
 .app-footer { max-width: 1200px; margin: 0 auto; padding: 28px 16px 36px; text-align: center; border-top: 1px solid var(--border); }
 .app-footer .auth-legal { margin-top: 0; }
 .app-footer-sign { margin-top: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-dim); }

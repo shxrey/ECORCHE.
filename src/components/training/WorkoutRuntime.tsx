@@ -77,7 +77,8 @@ export function WorkoutRuntime() {
     let startY = 0;
     let tracking = false;
     const onTouchStart = (e: TouchEvent) => {
-      if (!inWorkoutMode() || e.touches.length !== 1) return;
+      // Only over Train's workout: Workout Mode carries on while the lifter looks at other pages.
+      if (!inWorkoutMode() || e.touches.length !== 1 || !document.querySelector('#workout .set-dot')) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       tracking = true;
