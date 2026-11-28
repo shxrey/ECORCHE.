@@ -89,8 +89,8 @@
 }
 .app-nav-feedback:hover, .app-nav-feedback:focus-visible { color: var(--accent-bright); }
 
-/* Workout Mode on Train: the menu and the page footer fold away, like the long page's nav did. */
-.app-frame[data-focus] .app-nav, .app-frame[data-focus] .app-footer { display: none; }
+/* Workout Mode on Train: the menu, the page footer and the "?" button fold away, like the long page's nav did. */
+.app-frame[data-focus] .app-nav, .app-frame[data-focus] .app-footer, .app-frame[data-focus] .standards-fab { display: none; }
 .app-frame[data-focus] .app-main { padding-bottom: 0; }
 
 /* ===== PAGES ===== */

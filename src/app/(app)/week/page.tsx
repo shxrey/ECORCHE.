@@ -18,7 +18,7 @@ export default function WeekPage() {
   return (
     <div className="section app-page week-page">
       <PageHeader eyebrow="Your Week" title={<>This <span className="accent">Week</span></>} />
-      <TrainingWeekBanner />
+      <TrainingWeekBanner id="weekBanner" />
       <WeekSummary />
       <MuscleWeek />
     </div>

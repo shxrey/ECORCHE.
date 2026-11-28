@@ -41,7 +41,8 @@ The app started as one 450 KB HTML file and was rebuilt in React step by step ([
 | Path | What it is |
 |---|---|
 | `src/content/program.ts` | The program as typed data: 6 days, 46 exercises, cues, MVIC activation, citations. Generated from the reference by `npm run extract:program`. |
-| `src/components/` | The page in React: `shell/` (nav, hero), `sections/` (the reading sections), `training/` (tracker, workout, session bar, timers), `overlays/` (pop-ups, toasts). |
+| `src/app/(app)/` | The app pages for signed-in lifters: Train, Week, Program, Learn (a page per topic) and You, in one frame (`src/components/app/`) so timers keep running between them. The long page at `/` is the front door for everyone else; `src/proxy.ts` sends each visitor the right way. |
+| `src/components/` | The pages in React: `shell/` (nav, hero, Start training), `sections/` (the reading sections), `training/` (workout, session strip, session bar, timers, week and settings pieces), `program/` (exercise cards to read), `overlays/` (pop-ups, toasts). |
 | `src/lib/training/` | The training rules (e1RM, PRs, progress, backups, CSV) and the store that saves to localStorage. |
 | `src/styles/protocol/` | The original design system, split by part of the page (fonts self-hosted via `next/font`). |
 | `reference/protocol.html` | Frozen snapshot of the original single-file app. |
@@ -55,4 +56,6 @@ The app started as one 450 KB HTML file and was rebuilt in React step by step ([
 2. ✅ Supabase auth (email code) + Postgres schema with row-level security
 3. ✅ Cloud sync of sets, logs, notes and settings (offline-first, last-write-wins); old JSON backups upload via Import Backup
 4. ✅ Rebuild every section and the training logic in React (same look, same saved data)
-5. Gothic / dark-academia redesign; PWA / offline support back
+5. App pages for signed-in lifters (Train, Week, Program, Learn, You), with the long page as the front door
+6. Faster training flow, launch basics (PWA, error reporting), then the campus launch
+7. Gothic / dark-academia redesign
