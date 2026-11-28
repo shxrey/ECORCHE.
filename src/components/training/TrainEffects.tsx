@@ -17,18 +17,26 @@ export function TrainEffects() {
   const router = useRouter();
 
   useEffect(() => {
-    const target = legacyAnchorTarget(window.location.hash);
-    if (target && !target.startsWith('/train')) {
-      router.replace(target);
-      return;
-    }
-    // "#tracker", "#workout": Train itself. "#workoutPushB": that day.
-    if (target) history.replaceState(null, '', target.slice('/train'.length) || window.location.pathname + window.location.search);
+    /** True when the address was an old anchor for another page, and the lifter is on the way there. */
+    const forwardOldAnchor = () => {
+      const target = legacyAnchorTarget(window.location.hash);
+      if (target && !target.startsWith('/train')) {
+        router.replace(target);
+        return true;
+      }
+      // "#tracker", "#workout": Train itself. "#workoutPushB": that day.
+      if (target) history.replaceState(null, '', target.slice('/train'.length) || window.location.pathname + window.location.search);
+      return false;
+    };
+    const onHashChange = () => {
+      if (!forwardOldAnchor()) viewStore.followAddress();
+    };
 
+    if (forwardOldAnchor()) return;
     viewStore.followAddress();
     viewStore.writeAddress();
-    window.addEventListener('hashchange', viewStore.followAddress);
-    return () => window.removeEventListener('hashchange', viewStore.followAddress);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, [router]);
 
   return null;

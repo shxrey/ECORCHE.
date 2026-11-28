@@ -56,7 +56,7 @@ test.describe('set tracking', () => {
     await page.getByRole('button', { name: 'Reset Entire Week' }).click();
     await confirmDialog(page);
     await expect(page.locator('#masterRingSets')).toHaveText('0/132 sets');
-    await expect(page.locator('#mesocycleBanner')).toHaveText('Week 2 of 6');
+    await expect(page.locator('#weekBanner')).toHaveText('Week 2 of 6');
     await goTo(page, 'Train');
     await expect(page.locator('.set-dot.done')).toHaveCount(0);
     await expect(page.locator('#mesocycleBanner')).toHaveText('Week 2 of 6');
@@ -67,10 +67,10 @@ test.describe('set tracking', () => {
       if (!sessionStorage.getItem('__w')) { sessionStorage.setItem('__w', '1'); localStorage.setItem('hb_mesocycleWeek_v1', '6'); }
     });
     await openPage(page, '/week');
-    await expect(page.locator('#mesocycleBanner')).toHaveText('Week 6 of 6 — Deload: drop sets, skip failure work');
+    await expect(page.locator('#weekBanner')).toHaveText('Week 6 of 6 — Deload: drop sets, skip failure work');
     await page.getByRole('button', { name: 'Reset Entire Week' }).click();
     await confirmDialog(page);
-    await expect(page.locator('#mesocycleBanner')).toHaveText('Week 1 of 6');
+    await expect(page.locator('#weekBanner')).toHaveText('Week 1 of 6');
   });
 });
 

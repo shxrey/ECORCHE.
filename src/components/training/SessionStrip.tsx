@@ -94,13 +94,17 @@ export function SessionStrip() {
   );
 }
 
-/** "Week 2 of 6", or the deload warning in week 6 (Train and Week). Filled in once the page is live. */
-export function TrainingWeekBanner() {
+/**
+ * "Week 2 of 6", or the deload warning in week 6 (Train and Week). Filled in
+ * once the page is live. Each page gives it its own id: Next.js keeps a page
+ * the lifter just left in the document (hidden), so both can be there at once.
+ */
+export function TrainingWeekBanner({ id = 'mesocycleBanner' }: { id?: string }) {
   const hydrated = useHydrated();
   const week = useTraining((s) => s.prefs.mesocycleWeek);
   const banner = trainingWeekBanner(week);
   return (
-    <div className={hydrated && banner.deload ? 'mesocycle-banner deload' : 'mesocycle-banner'} id="mesocycleBanner">
+    <div className={hydrated && banner.deload ? 'mesocycle-banner deload' : 'mesocycle-banner'} id={id}>
       {hydrated ? banner.text : null}
     </div>
   );
