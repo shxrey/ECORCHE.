@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
+import { displayName } from '@/content/names';
 import type { Exercise } from '@/content/types';
 import { trainingStore, useToday, useTraining } from '@/lib/training/client';
 import { lastEarlierNote, lastLoggedText, lastSessionText, lastTimeThisSet, setBoxes } from '@/lib/training/history';
@@ -49,6 +51,13 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const rest = { ...record };
   delete rest[key];
   return rest;
+}
+
+/** A set as its boxes show it, for the PR reminder: "100 kg × 8", "100 kg" or "12 reps". */
+function shownSet(weight: string, reps: string, unit: WeightUnit): string | undefined {
+  if (weight && reps) return `${weight} ${unit} × ${reps}`;
+  if (weight) return `${weight} ${unit}`;
+  return reps ? `${reps} reps` : undefined;
 }
 
 /**
@@ -128,8 +137,12 @@ export function useExerciseLog(ex: Exercise) {
     const blank = !row.weight && !row.reps && !row.rir;
     if (!whenEdited && blank) return; // ticked with nothing in the boxes: nothing to log
     const pr = trainingStore().logSet(ex.key, idx, { w: weightBoxToKg(row.weight, row.weightKg, unit), r: row.reps, rir: row.rir });
-    if (pr) celebrate(idx);
-    else setCelebrations((all) => without(all, idx));
+    if (pr) {
+      celebrate(idx);
+      nudge('pr', { exercise: displayName(ex), value: shownSet(row.weight, row.reps, unit) });
+    } else setCelebrations((all) => without(all, idx));
+    // Typed in without ticking the set: logged all the same. (A tick asks for itself.)
+    if (whenEdited && !blank) nudge('log', { exercise: displayName(ex), set: ex.setDots.findIndex((dot) => dot.idx === idx) + 1 });
   };
 
   // ---------- notes ----------
@@ -142,9 +155,11 @@ export function useExerciseLog(ex: Exercise) {
   const saveNote = () => {
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = null;
-    if (pendingNote.current === null) return;
-    trainingStore().setNote(ex.key, pendingNote.current);
+    const text = pendingNote.current;
+    if (text === null) return;
+    trainingStore().setNote(ex.key, text);
     pendingNote.current = null;
+    if (text) nudge('note', { exercise: displayName(ex) });
   };
   const typeNote = (text: string) => {
     setNoteEdit({ basis: savedNote, text });

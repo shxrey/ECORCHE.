@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
 import { DetailBlockView, MetaPill } from './ExerciseDetails';
 import { displayName } from '@/content/names';
@@ -72,6 +73,7 @@ export function TrainingExerciseCard({
     const nowDone = trainingStore().toggleSet(dayId, ex.key, idx);
     if (!nowDone) return; // unticking never erases what was logged
     if (navigator.vibrate) navigator.vibrate(50);
+    nudge('log', { exercise: name, set: ex.setDots.findIndex((dot) => dot.idx === idx) + 1 });
     // A ticked set was done: save what its boxes hold (only this set).
     log.commit(idx, { whenEdited: false });
     const state = trainingStore().getState();

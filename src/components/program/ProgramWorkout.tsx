@@ -12,8 +12,8 @@ import { ExerciseInfoCard } from './ExerciseInfoCard';
 /**
  * The long page's workout section, to read: all six days, the one picked in
  * the hero shown (the view store's, so "/#pushB" still opens Push B). Each
- * exercise opens to its cues and science. Logging happens on Train, which
- * needs an account (decided 28 Nov 2026), so each day ends with a way there.
+ * exercise opens to its cues and science. Logging happens on Train (open to
+ * everyone, account or not), so each day ends with a way there.
  */
 export function ProgramWorkout() {
   return (

@@ -12,10 +12,11 @@ interface Profile {
 }
 
 /**
- * The You page's account card: email, profile (username + display name),
- * sign-out and deleting the account. Reads and writes go through RLS.
- * Someone who isn't signed in never gets here: the server sends them to
- * sign in first (src/proxy.ts), and the app frame catches the rest.
+ * The You page's account card for a signed-in lifter: email, profile
+ * (username + display name), sign-out and deleting the account. Reads and
+ * writes go through RLS. Loaded only once someone is signed in
+ * (AccountSection), so visitors without an account never download the
+ * Supabase library here.
  */
 export function AccountPanel() {
   const auth = useUser();

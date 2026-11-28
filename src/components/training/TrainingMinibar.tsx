@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { nudge } from '@/components/app/nudge';
 import { days } from '@/content/program';
 import { trainingStore, useSecondClock, useTraining } from '@/lib/training/client';
 import { dayProgress } from '@/lib/training/progress';
@@ -56,6 +57,11 @@ export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
     trainingStore().setPrefs({ audio: next });
     // Stop anything mid-sentence the moment voice cues are muted.
     if (!next) hush();
+    nudge('settings');
+  };
+  const toggleContrast = () => {
+    trainingStore().setPrefs({ highContrast: !highContrast });
+    nudge('settings');
   };
 
   return (
@@ -120,7 +126,7 @@ export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
         type="button"
         className={hydrated && highContrast ? 'mb-audio-btn active' : 'mb-audio-btn'}
         id="mbHighContrastBtn"
-        onClick={() => trainingStore().setPrefs({ highContrast: !highContrast })}
+        onClick={toggleContrast}
         aria-label="Toggle high contrast gym mode"
         title="High contrast gym mode"
         aria-pressed={highContrast}
