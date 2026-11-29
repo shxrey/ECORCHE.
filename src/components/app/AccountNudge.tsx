@@ -6,7 +6,7 @@ import { inWorkoutMode, subscribeWorkoutMode } from '@/components/training/worko
 import { NUDGE_FINE_PRINT, nudgeWords, type NudgeDetail, type NudgeWords } from '@/content/nudges';
 import { days } from '@/content/program';
 import { NudgeGate, SHOW_MS, type NudgeKind } from '@/lib/app/nudges';
-import type { AuthState } from '@/lib/supabase/useUser';
+import { useUser } from '@/lib/supabase/useUser';
 import { trainingStore } from '@/lib/training/client';
 import { weekProgress, type TrainingDayId } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -41,11 +41,12 @@ function visitStorage(): Storage | null {
  * noticed here. When one shows is up to src/lib/app/nudges.ts: each kind
  * once per visit, never mid-workout, and never one after another.
  *
- * Lives in the app frame, so it carries on between pages. Draws nothing for
- * signed-in lifters, or when accounts are off.
+ * On the long page, and in the app pages' frame (so it carries on between
+ * them). Draws nothing for signed-in lifters, or when accounts are off.
  */
-export function AccountNudge({ auth }: { auth: AuthState }) {
+export function AccountNudge() {
   const hydrated = useHydrated();
+  const auth = useUser();
   const active = hydrated && auth.status === 'signed-out';
   const [card, setCard] = useState<Card | null>(null);
   const [leaving, setLeaving] = useState(false);

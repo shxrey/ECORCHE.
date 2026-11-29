@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { homeReady, openApp, openHome } from './helpers';
+import { dot, homeReady, openApp, openHome, saved } from './helpers';
 
 /**
- * The long page around the workout (hero, which day is showing, nav, phone
- * menu, scrolling effects), and the same jobs on Train: its session strip,
- * session bar and Workout Mode swipes.
+ * The long page around the workout (hero, which day is showing, its
+ * tracker's day cards, nav, phone menu, scrolling effects, session bar),
+ * and the same jobs on Train: its session strip, session bar and Workout
+ * Mode swipes.
  */
 
 const hero = (page: Page) => ({
@@ -64,6 +65,16 @@ test.describe('hero and the day that is showing', () => {
     await expect(page.locator('#btnDayB')).toHaveClass(/active/);
   });
 
+  test("a day card in the long page's tracker jumps to that day and scrolls to the workout", async ({ page }) => {
+    await openHome(page, '#legsA');
+    await page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]').click();
+    await expect(page.locator('#pullB')).toHaveClass(/active/);
+    await expect(page).toHaveURL(/#pullB$/);
+    await expect(hero(page).tab('pull')).toHaveClass(/active/);
+    await expect(page.locator('#workout')).toBeInViewport();
+    await expect(page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]')).toHaveClass(/active-day/);
+  });
+
   test("a card in Train's session strip shows that day", async ({ page }) => {
     await openApp(page, '#legsA');
     await page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]').click();
@@ -75,22 +86,27 @@ test.describe('hero and the day that is showing', () => {
     await expect(page.locator('.tracker-day-card[data-jump="legs"][data-day="A"]')).not.toHaveClass(/active-day/);
   });
 
-  test('in Workout Mode, swiping left and right switches between Day A and B', async ({ page }) => {
-    await openApp(page, '#legsA');
-    await page.locator('#legsA .progress-kiosk-btn').click();
-    await expect(page.locator('body')).toHaveClass(/kiosk-mode/);
-    const swipe = (fromX: number, toX: number) =>
-      page.evaluate(([a, b]) => {
-        const at = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
-        document.dispatchEvent(new TouchEvent('touchstart', { touches: [at(a)], changedTouches: [at(a)] }));
-        document.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [at(b)] }));
-      }, [fromX, toX]);
-    await swipe(300, 100);
-    await expect(page.locator('#legsB')).toHaveClass(/active/);
-    await expect(page).toHaveURL(/#legsB$/);
-    await swipe(100, 300);
-    await expect(page.locator('#legsA')).toHaveClass(/active/);
-  });
+  for (const [where, open] of [
+    ['Train', openApp],
+    ['the long page', openHome],
+  ] as const) {
+    test(`in Workout Mode, swiping left and right switches between Day A and B (${where})`, async ({ page }) => {
+      await open(page, '#legsA');
+      await page.locator('#legsA .progress-kiosk-btn').click();
+      await expect(page.locator('body')).toHaveClass(/kiosk-mode/);
+      const swipe = (fromX: number, toX: number) =>
+        page.evaluate(([a, b]) => {
+          const at = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
+          document.dispatchEvent(new TouchEvent('touchstart', { touches: [at(a)], changedTouches: [at(a)] }));
+          document.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [at(b)] }));
+        }, [fromX, toX]);
+      await swipe(300, 100);
+      await expect(page.locator('#legsB')).toHaveClass(/active/);
+      await expect(page).toHaveURL(/#legsB$/);
+      await swipe(100, 300);
+      await expect(page.locator('#legsA')).toHaveClass(/active/);
+    });
+  }
 });
 
 test.describe('nav, phone menu and scrolling', () => {
@@ -172,15 +188,27 @@ test.describe('nav, phone menu and scrolling', () => {
     expect(await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0);
   });
 
-  test("the long page's workout is there to read: no set buttons, and each day leads to Train", async ({ page }) => {
+  test("the long page's session bar shows whenever the hero is out of view", async ({ page }) => {
+    await openHome(page, '#legsA');
+    const bar = page.locator('#sessionMinibar');
+    // An address like #legsA opens at that day's workout, so the bar is already up.
+    await expect(bar).toHaveClass(/visible/);
+    await expect(page.locator('#mbDay')).toHaveText('Leg Day A');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).not.toHaveClass(/visible/);
+    await page.locator('#protocol').scrollIntoViewIfNeeded();
+    await expect(bar).toHaveClass(/visible/);
+  });
+
+  test("the long page's workout is the original's: tick a set and its tracker counts it", async ({ page }) => {
     await openHome(page, '#pushB');
     await expect(page.locator('#pushB')).toHaveClass(/active/);
-    await expect(page.locator('.set-dot')).toHaveCount(0);
-    await expect(page.locator('#sessionMinibar')).toHaveCount(0);
-    const card = page.locator('#pushB .exercise-card').first();
-    await card.locator('.exercise-header').click();
-    await expect(card).toHaveClass(/expanded/);
-    await expect(card.locator('.detail-block').first()).toBeVisible();
-    await expect(page.locator('#pushB').getByRole('link', { name: 'Train this session →' })).toHaveAttribute('href', '/train#pushB');
+    await expect(page.locator('#workout .set-dot')).toHaveCount(132);
+    await dot(page, 'push-b1', 1).click();
+    await expect(dot(page, 'push-b1', 1)).toHaveClass(/done/);
+    await expect(page.locator('#countPushB')).toHaveText('1/21 sets');
+    await expect(page.locator('#masterRingSets')).toHaveText('1/132 sets');
+    await expect(page.locator('#mbProgress')).toContainText('1/21');
+    expect((await saved(page)).doneMap).toEqual({ 'push-b1-set1': true });
   });
 });

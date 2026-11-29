@@ -15,9 +15,14 @@ export async function appReady(page: Page) {
   );
 }
 
-/** The long page has booted: it writes the shown day into the address once it's live. */
+/**
+ * The long page has booted: it writes the shown day into the address once
+ * it's live, and its tracker (on the same training store as the app pages)
+ * has drawn "Week N of 6".
+ */
 export async function homeReady(page: Page) {
   await expect(page).toHaveURL(/#(push|pull|legs)[AB]$/);
+  await appReady(page);
 }
 
 export interface Seed {
@@ -61,7 +66,7 @@ export async function openPage(page: Page, path: string) {
   await appReady(page);
 }
 
-/** Opens the long page, the front door for visitors who aren't signed in. */
+/** Opens the long page (the whole original site: tracker, workout and all), the front door for visitors who aren't signed in. */
 export async function openHome(page: Page, hash = '') {
   await page.goto('/' + hash);
   await homeReady(page);

@@ -29,20 +29,13 @@ export function legacyRegions(src = readReference()) {
   return { regions, expected };
 }
 
-/**
- * Every section's HTML, keyed by fragment name, rebrand edits applied.
- *
- * Not the tracker ("MASTER WEEKLY TRACKER"): with the app pages (Nov 2026)
- * it was split up. Its day cards are Train's session strip, its ring, View
- * History and Reset Entire Week are on Week, and its settings and data
- * buttons are on You; the long page shows "Start training" in its place.
- * The pieces keep the original classes, but there's no one section to check.
- */
+/** Every section's HTML, keyed by fragment name, rebrand edits applied. */
 export function legacyFragments(src = readReference()) {
   const { regions, expected } = legacyRegions(src);
   const fragments = {
     nav: regions['NAV'],
     hero: regions['HERO'],
+    tracker: regions['MASTER WEEKLY TRACKER'],
     protocol: regions['TEMPO PROTOCOL'],
     standards: regions['PROGRAMMING STANDARDS'],
     gauge: regions['PRESSURE GAUGE / RIR'],
@@ -66,11 +59,23 @@ export function legacyFragments(src = readReference()) {
       '\n  <p class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@ecorche.app">Contact</a>' +
       `<a href="${FEEDBACK_HREF}" data-feedback>Feedback</a></p>` +
       '\n  <p style="margin-top:18px;font-size:11px;letter-spacing:0.08em;color:var(--ink-dim);font-family:var(--font-mono);">~ shrey</p>'],
+    // kg / lb switch (2026-11-24) beside Auto-Rest, now drawn by
+    // src/components/training/TrainingSettings.tsx and styled in src/styles/overrides.css.
+    ['tracker', '<div class="tracker-settings-row">\n',
+      '<div class="tracker-settings-row">\n' +
+      '      <div class="unit-toggle" role="group" aria-label="Weight unit">\n' +
+      '        <span class="unit-toggle-label" aria-hidden="true">Units</span>\n' +
+      '        <button type="button" class="active" data-unit="kg" aria-pressed="true" onclick="setWeightUnit(\'kg\')">kg</button>\n' +
+      '        <button type="button" data-unit="lb" aria-pressed="false" onclick="setWeightUnit(\'lb\')">lb</button>\n' +
+      '      </div>\n'],
     // "Send feedback" at the bottom of the phone menu (2026-11-24); src/components/FeedbackLinks.tsx
     // fills in the page and device details on click. Styled in src/styles/overrides.css.
     ['nav', '  <a href="#sources" onclick="toggleDrawer(false)">Sources</a>\n</div>',
       '  <a href="#sources" onclick="toggleDrawer(false)">Sources</a>\n' +
       `  <a href="${FEEDBACK_HREF}" class="drawer-feedback" data-feedback onclick="toggleDrawer(false)">Send feedback</a>\n</div>`],
+    // The hidden file picker behind "Import Backup" had no name (screen-reader audit, 2026-11-24).
+    ['tracker', '<input type="file" id="importFileInput" accept="application/json"',
+      '<input type="file" id="importFileInput" aria-label="Backup file to import" accept="application/json"'],
   ];
   for (const [key, from, to] of rebrand) {
     if (!fragments[key].includes(from)) throw new Error(`rebrand target missing in ${key}: ${from}`);
