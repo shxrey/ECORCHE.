@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type FormEvent } from 'react';
 import { DocumentLink } from '@/components/DocumentLink';
+import { FULL_ACCESS_PERKS } from '@/content/nudges';
 import { safeNext } from '@/lib/app/routes';
 import { friendlyAuthError } from '@/lib/supabase/auth-errors';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -130,16 +131,20 @@ export function LoginForm() {
 
   return (
     <div className="auth-card">
-      <div className="section-eyebrow">{step === 'email' ? 'Account' : 'Check your inbox'}</div>
+      <div className="section-eyebrow">{step === 'email' ? 'Full access · free' : 'Check your inbox'}</div>
       {step === 'email' ? (
         <>
           <h1 className="section-title">
             Sign <span className="accent">In</span>
           </h1>
-          <p className="section-subtitle">
-            Back up your training and carry it between your phone at the gym and your laptop. Everything you&apos;ve logged on this device comes with you.
-            No password: we email you a code.
-          </p>
+          <p className="section-subtitle">One free account opens everything. No password: we email you a code.</p>
+          <ul className="auth-perks">
+            {FULL_ACCESS_PERKS.map((perk) => (
+              <li key={perk.title}>
+                <strong>{perk.title}</strong> {perk.text}
+              </li>
+            ))}
+          </ul>
           <form className="auth-form" onSubmit={sendCode}>
             <label className="auth-label" htmlFor="email">
               Email

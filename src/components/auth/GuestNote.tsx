@@ -1,17 +1,18 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { FULL_ACCESS_CTA } from '@/content/nudges';
 import { useUser } from '@/lib/supabase/useUser';
 import { useHydrated } from '@/lib/useHydrated';
 import { SignInLink } from './SignInLink';
 
 /**
- * A line in the page for a visitor who isn't signed in (Week): where their
- * log is kept, and the way to keep it safer. Part of the page rather than a
+ * A line in the page for a visitor who isn't signed in (under the long
+ * page's tracker): where their log is kept, and what full access adds. Part of the page rather than a
  * pop-up, so it's always there and never in the way. Nothing for signed-in
  * lifters, or when accounts are off.
  */
-export function GuestNote({ children, cta = 'Sign in to sync' }: { children: ReactNode; cta?: string }) {
+export function GuestNote({ children, cta = FULL_ACCESS_CTA }: { children: ReactNode; cta?: string }) {
   const hydrated = useHydrated();
   const auth = useUser();
   if (!hydrated || auth.status !== 'signed-out') return null;

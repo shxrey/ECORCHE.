@@ -56,6 +56,15 @@
 .auth-msg { font-size: 14px; border-radius: var(--radius-md); padding: 10px 14px; border: 1px solid var(--border); }
 .auth-msg.error { color: var(--danger-bright); border-color: var(--danger-bright); background: rgba(255, 80, 80, 0.06); }
 .auth-msg.ok { color: var(--accent-bright); border-color: var(--accent); background: var(--accent-glow); }
+/* What full access is, on the sign-in page (FULL_ACCESS_PERKS in src/content/nudges.ts). */
+.auth-perks { list-style: none; display: grid; gap: 10px; margin: -8px 0 22px; }
+.auth-perks li { position: relative; padding-left: 20px; font-size: 13.5px; line-height: 1.55; color: var(--ink-muted); }
+.auth-perks li::before {
+  content: ''; position: absolute; left: 1px; top: 0.55em; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent);
+}
+.auth-perks strong { color: var(--ink); }
+
 .auth-note { font-size: 12.5px; color: var(--ink-dim); margin-top: var(--space-4); line-height: 1.6; }
 .auth-note strong { color: var(--ink-muted); }
 .auth-note a { color: var(--ink-muted); text-underline-offset: 3px; }
@@ -134,11 +143,11 @@
   [data-sync='synced'] > .dot { animation: none; }
 }
 
-/* ===== VISITORS WITHOUT AN ACCOUNT (the long page and the app pages) ===== */
+/* ===== VISITORS WITHOUT AN ACCOUNT (the long page) ===== */
 /* Everything works without one (the log is saved in the browser); these say
-   so, and what signing in adds. */
+   so, and what full access adds. */
 
-/* A line in the page (GuestNote): under the week on Week, and under the long page's tracker. */
+/* A line in the page (GuestNote), under the long page's tracker. */
 .guest-note {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 24px; padding: 14px 20px;
   border-radius: 16px; background: var(--bg-card); border: 1px dashed var(--border-strong);
@@ -156,14 +165,13 @@
 }
 .guest-note-link:hover, .guest-note-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
-/* The sign-in reminder (AccountNudge), on the long page and the app pages. On a
-   wide screen, low in the left corner (the app pages' main column: app.css),
-   clear of the set buttons (on the right of each exercise), the rest timer,
-   the toasts and the tempo pacer. On a phone, at the top, clear of the rest
-   timer's buttons and the tab bar. In the shown day's colours, with a hairline
-   that runs down while it stays. */
+/* The sign-in reminder (AccountNudge), on the long page. On a wide screen, low
+   in the left corner: clear of the set buttons (on the right of each
+   exercise), the rest timer, the toasts and the tempo pacer. On a phone, at
+   the top, clear of the rest timer's buttons. In the shown day's colours,
+   with a hairline that runs down while it stays. */
 /* Its screen-reader region takes no room in the page, and sits at the card's
-   level: above the nav, session bar and tab bar, below toasts and dialogs. */
+   level: above the nav and session bar, below toasts and dialogs. */
 .nudge-region { position: fixed; z-index: 240; }
 .nudge {
   position: fixed; z-index: 240; left: var(--space-5); bottom: calc(100px + env(safe-area-inset-bottom));

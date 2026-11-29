@@ -1,11 +1,19 @@
 import type { NudgeKind } from '@/lib/app/nudges';
 
 /**
- * The words on the sign-in reminders (src/components/app/AccountNudge.tsx;
- * when each one shows: src/lib/app/nudges.ts). Every claim here has to
- * stay true: without an account the log lives in this browser only;
- * signing in uploads what's already here (src/lib/sync/engine.ts, "never
- * synced") and then keeps every device in step.
+ * The words that ask visitors to sign in: the reminders on the long page
+ * (src/components/app/AccountNudge.tsx; when each one shows:
+ * src/lib/app/nudges.ts), the line under its tracker, the app menu and the
+ * sign-in page.
+ *
+ * What they offer is "full access", and every claim here has to stay true
+ * of it: the app (Train, Week and You need an account, src/lib/app/routes.ts;
+ * Week is the only place with each muscle's sets), the log backed up as it's
+ * kept (src/lib/sync, offline too), and every device in step. Without an
+ * account the log lives in this browser only; signing in uploads what's
+ * already here (src/lib/sync/engine.ts, "never synced"). It's free: the
+ * fine print says so, so "full access", not "premium", until there's
+ * something to pay for.
  */
 
 /** What the reminder is about, when the moment has a name ("Squat, set 2"). */
@@ -31,11 +39,25 @@ export interface NudgeWords {
   cta: string;
 }
 
+/** The sign-in button's usual words. */
+export const FULL_ACCESS_CTA = 'Get full access';
+
 /** Beside every reminder's button: why it's an easy yes (sign-in is an emailed code). */
 export const NUDGE_FINE_PRINT = 'Free · no password';
 
-/** The line under the week (Week, and the long page's tracker), for a visitor who isn't signed in (GuestNote). */
-export const WEEK_GUEST_NOTE = 'Your week is saved in this browser only. Sign in and every week, your history and your PRs are backed up, on all your devices.';
+/** The line under the long page's tracker, for a visitor who isn't signed in (GuestNote). */
+export const TRACKER_GUEST_NOTE =
+  'Your week is saved in this browser only. Sign in for full access: the ÉCORCHÉ app, and every week, PR and note backed up on all your devices.';
+
+/** On the app menu's padlocks, for a visitor who isn't signed in (AppNav). */
+export const LOCKED_PAGES_NOTE = "Train, Week and You come with an account: sign in for full access. It's free.";
+
+/** What full access is, on the sign-in page. */
+export const FULL_ACCESS_PERKS: readonly { title: string; text: string }[] = [
+  { title: 'The ÉCORCHÉ app.', text: "Train, a workout screen made for the gym floor, and Week, with this week's sets for every muscle." },
+  { title: 'Backed up as you train.', text: 'Every set, weight, PR, note and setting, the moment you log it. It works offline too.' },
+  { title: 'On every device.', text: "Tick sets on your phone at the gym, check the week on your laptop. What you've logged here comes with you." },
+];
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -45,63 +67,63 @@ export function nudgeWords(kind: NudgeKind, d: NudgeDetail = {}): NudgeWords {
       return {
         eyebrow: 'Saved in this browser only',
         title: d.exercise && d.set ? `${d.exercise}, set ${d.set}: logged.` : 'Set logged.',
-        body: "Clear this browser's data and it goes with it. Sign in and every set is backed up, on your phone and your laptop.",
-        cta: 'Keep my log',
+        body: "Clear this browser's data and it goes with it. Sign in for full access: the ÉCORCHÉ app, and every set backed up.",
+        cta: FULL_ACCESS_CTA,
       };
     case 'note':
       return {
         eyebrow: 'Saved in this browser only',
         title: d.exercise ? `Note on ${d.exercise}: saved.` : 'Note saved.',
-        body: 'Sign in and your notes travel with every set and PR, wherever you train.',
-        cta: 'Sign in',
+        body: 'Sign in for full access: your notes travel with every set and PR, in the ÉCORCHÉ app on all your devices.',
+        cta: FULL_ACCESS_CTA,
       };
     case 'settings':
       return {
         eyebrow: 'Saved in this browser only',
         title: 'Set it once, everywhere.',
-        body: 'Sign in and your units and Auto-Rest follow you to every phone and laptop you train on.',
-        cta: 'Sign in',
+        body: 'Sign in for full access: your units and Auto-Rest follow you to every phone and laptop you train on.',
+        cta: FULL_ACCESS_CTA,
       };
     case 'backup':
       return {
         eyebrow: d.file === 'csv' ? 'CSV downloaded' : d.file === 'auto' ? 'Auto-backup on' : 'Backup downloaded',
         title: 'Or never think about backups again.',
-        body: "Signed in, every set is backed up the moment you tick it, and it's on all your devices.",
-        cta: 'Sign in',
+        body: "Sign in for full access: every set is backed up the moment you tick it, and it's on all your devices.",
+        cta: FULL_ACCESS_CTA,
       };
     case 'import':
       return {
         eyebrow: 'Backup imported',
         title: "Your history's back. Now keep it safe.",
-        body: "Sign in and it's saved to your account and on every device, with no files to look after.",
-        cta: 'Sign in',
+        body: "Sign in for full access: it's saved to your account and on every device, with no files to look after.",
+        cta: FULL_ACCESS_CTA,
       };
     case 'pr':
       return {
         eyebrow: '🏆 New PR · this browser only',
         title: d.exercise && d.value ? `${d.exercise}: ${d.value}.` : 'New personal record.',
-        body: 'A record kept in one browser can vanish with its data. Sign in and every PR is yours for good.',
+        body: 'A record kept in one browser can vanish with its data. Sign in for full access and every PR is yours for good.',
         cta: 'Save my PRs',
       };
     case 'session':
       return {
         eyebrow: 'Session complete',
         title: d.day && d.sets ? `${d.day} done: ${plural(d.sets, 'set')}.` : 'Session done.',
-        body: "It's saved in this browser only. Sign in to back up this session, and every one before it, on all your devices.",
-        cta: 'Back it up',
+        body: "It's saved in this browser only. Sign in for full access: it's backed up, and Week shows your sets for every muscle.",
+        cta: FULL_ACCESS_CTA,
       };
     case 'workout':
       return {
         eyebrow: 'Workout finished',
         title: d.sets ? `${plural(d.sets, 'set')} this workout.` : 'Workout finished.',
-        body: 'Saved in this browser only. Sign in and your workouts follow you: tick sets on your phone, check the week on your laptop.',
-        cta: 'Sign in to sync',
+        body: 'Next time, train in the ÉCORCHÉ app: a screen made for the gym, with every set backed up. Sign in for full access.',
+        cta: FULL_ACCESS_CTA,
       };
     case 'week':
       return {
         eyebrow: 'Week complete',
         title: d.sets ? `All ${d.sets} sets. A full week.` : 'A full week.',
-        body: "That's a whole week of work in one browser. Sign in so it's never lost, and start next week on any device.",
+        body: "That's a whole week of work in one browser. Sign in for full access, so it's never lost, on any device.",
         cta: 'Keep my week',
       };
   }

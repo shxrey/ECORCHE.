@@ -1,16 +1,16 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { Overlays } from '@/components/overlays/Overlays';
 import { CloudSync } from '@/components/sync/CloudSync';
 import { TrainingRuntime } from '@/components/training/TrainingRuntime';
 import { WorkoutRuntime } from '@/components/training/WorkoutRuntime';
 import { useWorkoutMode } from '@/components/training/workout';
+import { loginUrl, needsAccount } from '@/lib/app/routes';
 import { useUser } from '@/lib/supabase/useUser';
 import { useView } from '@/lib/view';
-import { AccountNudge } from './AccountNudge';
 import { AppNav } from './AppNav';
 
 /**
@@ -23,15 +23,28 @@ import { AppNav } from './AppNav';
  * Workout Mode on Train folds the menu away (as it folded the long page's
  * nav); on any other page the menu stays, so nobody gets stuck there.
  *
- * Every page is open without an account (the log is saved in the browser);
- * visitors who aren't signed in get a sign-in reminder now and then
- * (AccountNudge) and see that their log is kept in this browser (AppNav).
+ * The app is what an account adds: Train, Week and You need one. Program
+ * and Learn are open to everyone, a preview of it, with the locked pages
+ * shown in the menu (AppNav). Visitors without an account train on the long
+ * page, which has the whole original site.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const auth = useUser();
   const workoutMode = useWorkoutMode();
   const focus = workoutMode && pathname === '/train';
+
+  // Train, Week and You need an account. The server sends visitors who
+  // aren't signed in to the sign-in page before any of this loads
+  // (src/proxy.ts); this catches the rest, such as a session that was no
+  // longer valid. Signing out on purpose isn't caught: the You page leaves
+  // for the long page itself.
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (auth.status === 'signed-in') wasSignedIn.current = true;
+    if (auth.status !== 'signed-out' || wasSignedIn.current || !needsAccount(pathname)) return;
+    window.location.replace(loginUrl(pathname + window.location.search + window.location.hash));
+  }, [auth.status, pathname]);
 
   return (
     <div className="app-frame" data-focus={focus ? '' : undefined}>
@@ -51,7 +64,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <TrainingRuntime />
       <WorkoutRuntime />
       <CloudSync />
-      <AccountNudge />
     </div>
   );
 }

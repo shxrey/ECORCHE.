@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/app/PageHeader';
-import { GuestNote } from '@/components/auth/GuestNote';
 import { MuscleWeek } from '@/components/training/MuscleWeek';
 import { TrainingWeekBanner } from '@/components/training/SessionStrip';
 import { WeekSummary } from '@/components/training/WeekSummary';
-import { WEEK_GUEST_NOTE } from '@/content/nudges';
 
 export const metadata: Metadata = {
   title: 'Week — ÉCORCHÉ',
@@ -14,8 +12,8 @@ export const metadata: Metadata = {
 /**
  * Week: how this training week is going. The whole week's share of the 132
  * sets (with history and the reset that starts the next training week),
- * then each muscle's sets done against sets planned. Visitors who aren't
- * signed in also get a line on keeping it (GuestNote).
+ * then each muscle's sets done against sets planned. Needs an account
+ * (src/proxy.ts).
  */
 export default function WeekPage() {
   return (
@@ -23,7 +21,6 @@ export default function WeekPage() {
       <PageHeader eyebrow="Your Week" title={<>This <span className="accent">Week</span></>} />
       <TrainingWeekBanner id="weekBanner" />
       <WeekSummary />
-      <GuestNote>{WEEK_GUEST_NOTE}</GuestNote>
       <MuscleWeek />
     </div>
   );

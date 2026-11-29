@@ -62,3 +62,13 @@ export function IconYou() {
     </svg>
   );
 }
+
+/** A page that needs an account, on a visitor's menu: a small padlock beside its name. */
+export function IconLock() {
+  return (
+    <svg {...LINE} width={12} height={12} strokeWidth={2.5} className="app-nav-lock">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}

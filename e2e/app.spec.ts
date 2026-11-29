@@ -4,8 +4,8 @@ import { dot, goTo, openApp, openHome, openPage } from './helpers';
 /**
  * The app pages (Train, Week, Program, Learn, You) and their shared frame:
  * the menu, timers that carry on between pages, old links, and the long
- * page as the front door. (Built without accounts; the front door's redirect
- * for signed-in lifters is tested in src/proxy.test.ts.)
+ * page as the front door. (Built without accounts, so Train, Week and You
+ * open here; the sign-in gates are tested in src/proxy.test.ts.)
  */
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main' });
