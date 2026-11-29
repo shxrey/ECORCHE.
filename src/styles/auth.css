@@ -143,7 +143,7 @@
   [data-sync='synced'] > .dot { animation: none; }
 }
 
-/* ===== VISITORS WITHOUT AN ACCOUNT (the long page) ===== */
+/* ===== VISITORS WITHOUT AN ACCOUNT (the long page, and the app's preview) ===== */
 /* Everything works without one (the log is saved in the browser); these say
    so, and what full access adds. */
 
@@ -165,8 +165,8 @@
 }
 .guest-note-link:hover, .guest-note-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
-/* The sign-in reminder (AccountNudge), on the long page. On a wide screen, low
-   in the left corner: clear of the set buttons (on the right of each
+/* The sign-in reminder card (AccountNudge). On a wide screen, low in the left
+   corner (beside the app pages' sidebar: app.css): clear of the set buttons (on the right of each
    exercise), the rest timer, the toasts and the tempo pacer. On a phone, at
    the top, clear of the rest timer's buttons. In the shown day's colours,
    with a hairline that runs down while it stays. */
@@ -230,4 +230,38 @@
   .nudge { animation-name: nudgeFadeIn; }
   .nudge.leaving { animation-name: nudgeFadeOut; }
   .nudge-eyebrow .dot { animation: none; }
+}
+
+/* The invitation (AccountNudge's InviteDialog), once per visit after a few
+   minutes: the site's dialog (.app-modal in protocol/modals.css), in the
+   reminder's colours, with what full access is and the way in. */
+.invite-overlay { animation: nudgeFadeIn 0.3s ease both; }
+.invite-modal {
+  max-width: 460px; padding: 34px 32px 26px;
+  background: linear-gradient(160deg, var(--accent-glow), transparent 55%), rgba(24,26,21,0.97);
+  box-shadow: var(--shadow-3), 0 0 80px -24px var(--accent);
+  animation: inviteIn 0.5s var(--ease-out-expo) both;
+}
+.invite-modal:focus { outline: none; }
+.invite-eyebrow {
+  display: flex; align-items: center; gap: 8px; padding-right: 48px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent-bright);
+}
+.invite-eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: nudgePulse 2.4s ease-in-out infinite; }
+.invite-title { margin-top: 14px; font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 8vw, 48px); line-height: 1; letter-spacing: 0.01em; color: var(--ink); }
+.invite-title .accent { color: var(--accent); text-shadow: 0 0 24px var(--accent-glow); }
+.invite-body { margin: 12px 0 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-muted); }
+.invite-perks { margin: 0 0 24px; }
+.invite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.invite-cta { min-height: 46px; padding: 0 24px; font-size: 14px; }
+.invite-fine { margin-top: 14px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink-dim); }
+@keyframes inviteIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+@media (max-width: 520px) {
+  .invite-modal { padding: 28px 22px 22px; }
+  .invite-actions { flex-direction: column; align-items: stretch; text-align: center; }
+  .invite-cta { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-modal { animation-name: nudgeFadeIn; }
+  .invite-eyebrow .dot { animation: none; }
 }
