@@ -5,8 +5,9 @@ import { showToast } from '@/components/overlays/feedback';
 import { trainingStore, useTraining } from '@/lib/training/client';
 
 /**
- * The kg / lb switch and Auto-Rest, set once and rarely touched (on You).
- * The tracker's markup, so the original styles apply. Saved weights are
+ * The kg / lb switch and Auto-Rest, set once and rarely touched (on You,
+ * and in the long page's tracker). The tracker's markup, so the original
+ * styles apply. Saved weights are
  * always kg: the unit only changes what's shown.
  */
 export function TrainingSettings() {

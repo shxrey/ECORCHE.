@@ -1,4 +1,5 @@
-/* Account pages (login, account) and the nav account pill.
+/* Account pages (login, account), the nav account pill, and what visitors
+   without an account see about one (the guest note and the sign-in reminder).
    Built only from protocol.css tokens so they read as part of the same
    brutalist command-center system: Anton headings, mono labels, accent glow. */
 
@@ -131,4 +132,94 @@
 @media (prefers-reduced-motion: reduce) {
   [data-sync='syncing'] > .dot { animation: none; opacity: 0.6; }
   [data-sync='synced'] > .dot { animation: none; }
+}
+
+/* ===== VISITORS WITHOUT AN ACCOUNT (the long page and the app pages) ===== */
+/* Everything works without one (the log is saved in the browser); these say
+   so, and what signing in adds. */
+
+/* A line in the page (GuestNote): under the week on Week, and under the long page's tracker. */
+.guest-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 24px; padding: 14px 20px;
+  border-radius: 16px; background: var(--bg-card); border: 1px dashed var(--border-strong);
+  font-size: 13px; line-height: 1.55; color: var(--ink-muted);
+}
+.tracker-panel + .guest-note { margin: 20px 0 0; }
+.guest-note .dot {
+  box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid var(--accent-bright); box-shadow: 0 0 8px var(--accent-glow);
+}
+.guest-note-text { flex: 1 1 300px; }
+.guest-note-link {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-bright); text-decoration: none; white-space: nowrap;
+}
+.guest-note-link:hover, .guest-note-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+
+/* The sign-in reminder (AccountNudge), on the long page and the app pages. On a
+   wide screen, low in the left corner (the app pages' main column: app.css),
+   clear of the set buttons (on the right of each exercise), the rest timer,
+   the toasts and the tempo pacer. On a phone, at the top, clear of the rest
+   timer's buttons and the tab bar. In the shown day's colours, with a hairline
+   that runs down while it stays. */
+/* Its screen-reader region takes no room in the page, and sits at the card's
+   level: above the nav, session bar and tab bar, below toasts and dialogs. */
+.nudge-region { position: fixed; z-index: 240; }
+.nudge {
+  position: fixed; z-index: 240; left: var(--space-5); bottom: calc(100px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 32px)); overflow: hidden;
+  padding: 14px 16px 14px 20px; border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--accent-glow), transparent 62%), rgba(24,26,21,0.97);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-3), 0 0 44px -14px var(--accent);
+  animation: nudgeIn 0.5s var(--ease-out-expo) both;
+}
+.nudge::before {
+  content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 2px; border-radius: 0 2px 2px 0;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent);
+}
+.nudge.leaving { animation: nudgeOut 0.3s ease forwards; pointer-events: none; }
+.nudge-eyebrow {
+  display: flex; align-items: center; gap: 8px; padding-right: 8px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-bright);
+}
+.nudge-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: nudgePulse 2.4s ease-in-out infinite; }
+.nudge-title { margin-top: 7px; font-size: 15px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+.nudge-body { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+.nudge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
+.nudge-cta {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright)); color: var(--bg);
+  font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  transition: transform 0.2s var(--ease-spring), filter 0.2s;
+}
+.nudge-cta:hover, .nudge-cta:focus-visible { transform: scale(1.04); filter: brightness(1.08); }
+.nudge-later {
+  min-height: 40px; padding: 0 6px; background: none; border: 0; cursor: pointer; touch-action: manipulation;
+  font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--ink-dim);
+}
+.nudge-later:hover, .nudge-later:focus-visible { color: var(--ink); }
+/* "Free · no password", at the end of the buttons' row. */
+.nudge-fine { margin-left: auto; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--ink-dim); }
+.nudge-timer {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: left;
+  background: var(--accent); opacity: 0.55; animation: nudgeTimer linear forwards;
+}
+.nudge[data-paused] .nudge-timer { animation-play-state: paused; }
+@keyframes nudgeIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes nudgeOut { to { opacity: 0; transform: translateY(8px); } }
+@keyframes nudgeDown { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes nudgeUp { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes nudgeFadeIn { from { opacity: 0; } }
+@keyframes nudgeFadeOut { to { opacity: 0; } }
+@keyframes nudgeTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes nudgePulse { 50% { opacity: 0.4; } }
+@media (max-width: 1023px) {
+  .nudge { top: calc(10px + env(safe-area-inset-top)); bottom: auto; left: 12px; right: 12px; width: auto; animation-name: nudgeDown; }
+  .nudge.leaving { animation-name: nudgeUp; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudge { animation-name: nudgeFadeIn; }
+  .nudge.leaving { animation-name: nudgeFadeOut; }
+  .nudge-eyebrow .dot { animation: none; }
 }

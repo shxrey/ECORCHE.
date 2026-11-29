@@ -34,6 +34,9 @@ export interface NudgeWords {
 /** Beside every reminder's button: why it's an easy yes (sign-in is an emailed code). */
 export const NUDGE_FINE_PRINT = 'Free · no password';
 
+/** The line under the week (Week, and the long page's tracker), for a visitor who isn't signed in (GuestNote). */
+export const WEEK_GUEST_NOTE = 'Your week is saved in this browser only. Sign in and every week, your history and your PRs are backed up, on all your devices.';
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function nudgeWords(kind: NudgeKind, d: NudgeDetail = {}): NudgeWords {

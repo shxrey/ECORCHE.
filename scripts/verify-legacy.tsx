@@ -6,8 +6,7 @@
 //   npm run verify:legacy
 //
 // Covers the workout and every other section of the original page, against
-// its original HTML with the rebrand edits applied (scripts/legacy-fragments.mjs),
-// except the tracker, which the app pages split up (Nov 2026; see there).
+// its original HTML with the rebrand edits applied (scripts/legacy-fragments.mjs).
 // Where the original had an inline on… handler and React handles that event
 // now, the attribute may be missing; each section reports how many kinds.
 //
@@ -30,6 +29,7 @@ import { Sources } from '../src/components/sections/Sources';
 import { Standards } from '../src/components/sections/Standards';
 import { Volume } from '../src/components/sections/Volume';
 import { Overlays } from '../src/components/overlays/Overlays';
+import { Tracker } from '../src/components/training/Tracker';
 import { TrainingMinibar } from '../src/components/training/TrainingMinibar';
 import { TrainingWorkout } from '../src/components/training/TrainingWorkout';
 import { Hero } from '../src/components/shell/Hero';
@@ -45,6 +45,7 @@ const SECTIONS: Record<string, ReactElement> = {
     </>
   ),
   hero: <Hero />,
+  tracker: <Tracker />,
   protocol: <Protocol />,
   standards: <Standards />,
   gauge: <Gauge />,

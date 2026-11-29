@@ -4,6 +4,7 @@ import { GuestNote } from '@/components/auth/GuestNote';
 import { MuscleWeek } from '@/components/training/MuscleWeek';
 import { TrainingWeekBanner } from '@/components/training/SessionStrip';
 import { WeekSummary } from '@/components/training/WeekSummary';
+import { WEEK_GUEST_NOTE } from '@/content/nudges';
 
 export const metadata: Metadata = {
   title: 'Week — ÉCORCHÉ',
@@ -22,7 +23,7 @@ export default function WeekPage() {
       <PageHeader eyebrow="Your Week" title={<>This <span className="accent">Week</span></>} />
       <TrainingWeekBanner id="weekBanner" />
       <WeekSummary />
-      <GuestNote>Your week is saved in this browser only. Sign in and every week, your history and your PRs are backed up, on all your devices.</GuestNote>
+      <GuestNote>{WEEK_GUEST_NOTE}</GuestNote>
       <MuscleWeek />
     </div>
   );

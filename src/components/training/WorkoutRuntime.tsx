@@ -5,32 +5,65 @@ import { viewStore } from '@/lib/view';
 import { warmUpVoices } from './voice';
 import { finishWorkoutMode, hideRest, inWorkoutMode, keepScreenOn, letScreenSleep, stopTempo, subscribeWorkoutMode, tempoActive, tickRest } from './workout';
 
-/** Train, where the workout is (other app pages keep running Workout Mode, but have no days to swipe). */
-const onTrain = () => window.location.pathname === '/train';
+/** What Workout Mode fades away on the long page: everything but the session bar, the workout and the rest timer. */
+const LONG_PAGE_FADES = ['.top-nav', '.hero', '#tracker', '#protocol', '#standards', '#gauge', '#volume', '#anatomy', '#sources', '.site-footer', '.standards-fab'];
+
+/**
+ * Fades an element out or back in. A data attribute, not classes, so a
+ * component re-rendering its className can't undo it (overrides.css):
+ * "fade" animates opacity, "hidden" is faded out, "collapsed" takes it out
+ * of the layout once the fade is done.
+ */
+function setFade(el: HTMLElement, state: string) {
+  el.dataset.kiosk = state;
+}
 
 /**
  * The page-wide side of the gym tools, drawing nothing (the tools
- * themselves are workout.ts). It lives in the app pages' frame, so it keeps
- * going while the lifter switches pages:
- * - Workout Mode: marks the page (body.kiosk-mode; on Train the frame folds
- *   its menu and the session strip away, AppFrame), scrolls to the shown
- *   day, swipes between Day A and B, keeps the screen on;
+ * themselves are workout.ts). Each page with a workout runs one: the app
+ * pages' frame (so it keeps going while the lifter switches pages), and the
+ * long page (`longPage`).
+ * - Workout Mode: marks the page (body.kiosk-mode). On the long page it
+ *   fades and folds away everything but the session bar and the workout, as
+ *   on the original site; on Train the frame folds its menu and the session
+ *   strip away (AppFrame). It scrolls to the shown day, swipes between Day A
+ *   and B, and keeps the screen on;
  * - showing another day hides the rest timer;
  * - back in the tab, the rest timer catches up at once (phones throttle a
  *   background tab's timers); leaving it stops the tempo pacer.
  */
-export function WorkoutRuntime() {
+export function WorkoutRuntime({ longPage = false }: { longPage?: boolean }) {
   useEffect(() => {
     warmUpVoices();
+    // Where the days are: the long page, or Train (other app pages keep running Workout Mode, but have no days to swipe).
+    const daysHere = () => longPage || window.location.pathname === '/train';
+    const faded = () => (longPage ? LONG_PAGE_FADES : []).map((sel) => document.querySelector<HTMLElement>(sel)).filter((el): el is HTMLElement => !!el);
     let on = inWorkoutMode();
+    let collapseTimer: ReturnType<typeof setTimeout> | undefined;
 
     const stopWorkoutMode = subscribeWorkoutMode(() => {
       if (inWorkoutMode() === on) return;
       on = inWorkoutMode();
       document.body.classList.toggle('kiosk-mode', on);
-      if (on && onTrain()) {
-        const { group, day } = viewStore.get();
-        setTimeout(() => document.getElementById(`${group}${day}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      clearTimeout(collapseTimer);
+      const els = faded();
+      if (on) {
+        els.forEach((el) => {
+          setFade(el, 'fade');
+          void el.offsetWidth; // a reflow first, so the fade plays
+          setFade(el, 'fade hidden');
+        });
+        if (els.length) collapseTimer = setTimeout(() => els.forEach((el) => setFade(el, 'fade hidden collapsed')), 380);
+        if (daysHere()) {
+          const { group, day } = viewStore.get();
+          setTimeout(() => document.getElementById(`${group}${day}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
+      } else {
+        els.forEach((el) => {
+          setFade(el, 'fade hidden');
+          void el.offsetWidth;
+          setFade(el, 'fade');
+        });
       }
     });
 
@@ -53,8 +86,7 @@ export function WorkoutRuntime() {
     let startY = 0;
     let tracking = false;
     const onTouchStart = (e: TouchEvent) => {
-      // Only on Train: Workout Mode carries on while the lifter looks at other pages.
-      if (!inWorkoutMode() || e.touches.length !== 1 || !onTrain()) return;
+      if (!inWorkoutMode() || e.touches.length !== 1 || !daysHere()) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       tracking = true;
@@ -81,11 +113,12 @@ export function WorkoutRuntime() {
       finishWorkoutMode();
       stopWorkoutMode();
       stopView();
+      clearTimeout(collapseTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('touchstart', onTouchStart);
       document.removeEventListener('touchend', onTouchEnd);
     };
-  }, []);
+  }, [longPage]);
 
   return null;
 }

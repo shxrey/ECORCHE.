@@ -1,9 +1,9 @@
 /**
  * The tracker's data buttons on the rebuilt training core: View History,
- * Export Backup, Export CSV, Auto-Backup and Import Backup. The file formats
- * are lib/training/backup.ts and csv.ts (unchanged, so old files still
- * import); this is the browser side: downloads, the file picker, the
- * "Are you sure?" step and the toasts.
+ * Export Backup, Export CSV, Auto-Backup, Import Backup and Reset Entire
+ * Week. The file formats are lib/training/backup.ts and csv.ts (unchanged,
+ * so old files still import); this is the browser side: downloads, the file
+ * picker, the "Are you sure?" step and the toasts.
  */
 import { nudge } from '@/components/app/nudge';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
@@ -20,6 +20,16 @@ const historyOpen = createSignal(false);
 export const openHistory = () => historyOpen.set(true);
 export const closeHistory = () => historyOpen.set(false);
 export const useHistoryOpen = () => historyOpen.use();
+
+// ---------- Reset Entire Week ----------
+
+/** Asks first, then clears every day and moves on to the next training week, with Undo for a few seconds. */
+export function askToResetWeek(): void {
+  askToConfirm('Reset ALL progress across every session this week? This can be undone for a few seconds after.', () => {
+    const undo = trainingStore().resetWeek();
+    showToast('Reset entire week.', undo);
+  });
+}
 
 // ---------- exports ----------
 

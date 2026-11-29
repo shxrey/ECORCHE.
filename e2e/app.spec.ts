@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { appReady, dot, goTo, openApp, openHome, openPage } from './helpers';
+import { dot, goTo, openApp, openHome, openPage } from './helpers';
 
 /**
  * The app pages (Train, Week, Program, Learn, You) and their shared frame:
@@ -97,13 +97,21 @@ test.describe('the frame around the app pages', () => {
 });
 
 test.describe('the front door and old links', () => {
-  test("the long page's Start training leads to Train", async ({ page }) => {
-    await openHome(page);
-    const start = page.getByRole('link', { name: 'Start training' });
-    await expect(start).toHaveAttribute('href', '/train');
-    await start.click();
-    await expect(page).toHaveURL(/\/train(#legsA)?$/);
-    await appReady(page);
+  test('the long page and the app pages keep one log: a set ticked on one is ticked on the other', async ({ page }) => {
+    await openHome(page, '#legsA');
+    await dot(page, 'legs-a2', 1).click();
+    await expect(page.locator('#countLegsA')).toHaveText('1/21 sets');
+
+    await openApp(page, '#legsA');
+    await expect(dot(page, 'legs-a2', 1)).toHaveClass(/done/);
+    await expect(page.locator('#countLegsA')).toHaveText('1/21 sets');
+    await dot(page, 'legs-a2', 2).click();
+
+    await openPage(page, '/week');
+    await expect(page.locator('#masterRingSets')).toHaveText('2/132 sets');
+    await openHome(page, '#legsA');
+    await expect(dot(page, 'legs-a2', 2)).toHaveClass(/done/);
+    await expect(page.locator('#masterRingSets')).toHaveText('2/132 sets');
   });
 
   test('an old #link that reaches Train goes on to the page that holds that section', async ({ page }) => {

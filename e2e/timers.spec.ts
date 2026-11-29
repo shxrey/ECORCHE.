@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, confirmDialog, dot, expand, goTo, openApp, openPage, reload } from './helpers';
+import { card, confirmDialog, dot, expand, goTo, openApp, openHome, openPage, reload } from './helpers';
 
 /** Scrolls to the workout so the sticky mini-bar (and its buttons) appears. */
 async function showMinibar(page: Page) {
@@ -86,6 +86,21 @@ test.describe('Workout Mode and gym settings', () => {
     await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.locator('.session-strip')).toBeVisible();
+    await expect(page.locator('#legsA .progress-kiosk-btn')).toHaveText('Start Workout');
+  });
+
+  test('on the long page, Workout Mode folds away the rest of the page and keeps the session bar up', async ({ page }) => {
+    await openHome(page, '#legsA');
+    await page.locator('#legsA .progress-kiosk-btn').click();
+    await expect(page.locator('.hero')).toBeHidden();
+    await expect(page.locator('#tracker')).toBeHidden();
+    await expect(page.locator('#sessionMinibar')).toHaveClass(/visible/);
+    await expect(page.locator('#kioskMinibarBtn')).toHaveText('Finish Workout');
+
+    await page.locator('#kioskMinibarBtn').click();
+    await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
+    await expect(page.locator('.hero')).toBeVisible();
+    await expect(page.locator('#tracker')).toBeVisible();
     await expect(page.locator('#legsA .progress-kiosk-btn')).toHaveText('Start Workout');
   });
 

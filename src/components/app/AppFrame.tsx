@@ -51,7 +51,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <TrainingRuntime />
       <WorkoutRuntime />
       <CloudSync />
-      <AccountNudge auth={auth} />
+      <AccountNudge />
     </div>
   );
 }
