@@ -303,3 +303,9 @@
   box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
   border: 1.5px solid var(--accent-bright); box-shadow: 0 0 8px var(--accent-glow);
 }
+
+/* The sign-in reminder's card (AccountNudge; styled in auth.css): on a wide
+   screen, the main column's corner, not the sidebar's. */
+@media (min-width: 1024px) {
+  .app-frame .nudge { left: calc(236px + var(--space-5)); }
+}

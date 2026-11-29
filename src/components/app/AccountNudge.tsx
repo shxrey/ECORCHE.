@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { SignInLink } from '@/components/auth/SignInLink';
 import { inWorkoutMode, subscribeWorkoutMode } from '@/components/training/workout';
-import { NUDGE_FINE_PRINT, nudgeWords, type NudgeDetail, type NudgeWords } from '@/content/nudges';
+import { FULL_ACCESS_PERKS, inviteWords, NUDGE_FINE_PRINT, nudgeWords, type InviteWords, type NudgeDetail, type NudgeWords } from '@/content/nudges';
 import { days } from '@/content/program';
 import { NudgeGate, SHOW_MS, type NudgeKind } from '@/lib/app/nudges';
 import { useUser } from '@/lib/supabase/useUser';
@@ -22,6 +22,8 @@ interface Card {
 const LEAVE_MS = 300;
 /** A finished week sets off the confetti first; its card comes after. */
 const AFTER_CONFETTI_MS = 2600;
+/** How often time on the page is counted towards the dialog. */
+const TICK_MS = 1000;
 
 const DAY_NAMES: Readonly<Record<string, string>> = Object.fromEntries(days.map((day) => [day.id, `${day.title} ${day.letter}`]));
 
@@ -33,17 +35,31 @@ function visitStorage(): Storage | null {
   }
 }
 
+/** Sets ticked this week: all of them in this browser only, for a visitor without an account. */
+const setsThisWeek = () => weekProgress(trainingStore().getState().doneMap).done;
+
+/** Something else has the visitor's attention: another dialog, the phone menu, or a box they're typing in. */
+function busy(): boolean {
+  if (document.querySelector('.app-modal-overlay.open, .mobile-drawer.open')) return true;
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
+}
+
 /**
- * The sign-in reminder: a small card that slides in when a visitor who
- * isn't signed in uses something an account makes better, says what
- * signing in adds, and goes again by itself. Features ask for it with
- * nudge() (./nudge.ts); finishing a session, the week or a workout is
- * noticed here. When one shows is up to src/lib/app/nudges.ts: each kind
- * once per visit, never mid-workout, and never one after another.
+ * The sign-in reminders for a visitor who isn't signed in:
+ * - a small card that slides in when they use something full access makes
+ *   better, says what it adds, and goes again by itself. Features ask for
+ *   it with nudge() (./nudge.ts); finishing a session, the week or a
+ *   workout is noticed here;
+ * - once per visit, after a few minutes on the site, a dialog that invites
+ *   them in (InviteDialog).
+ * When either shows is up to src/lib/app/nudges.ts: a card comes back after
+ * 10 to 15 more things done, never mid-workout, and never one straight
+ * after another; the dialog waits for a quiet moment.
  *
- * On the long page, where visitors without an account train (the app
- * pages need one). Draws nothing for signed-in lifters, or when accounts
- * are off.
+ * On the long page, where visitors without an account train, and in the app
+ * frame (Program and Learn, the app's open preview). Draws nothing for
+ * signed-in lifters, or when accounts are off.
  */
 export function AccountNudge() {
   const hydrated = useHydrated();
@@ -52,6 +68,7 @@ export function AccountNudge() {
   const [card, setCard] = useState<Card | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [invite, setInvite] = useState<InviteWords | null>(null);
   const gate = useRef<NudgeGate | null>(null);
 
   useEffect(() => {
@@ -65,7 +82,7 @@ export function AccountNudge() {
       if (inWorkoutMode() || !rules.offer(kind)) return;
       setLeaving(false);
       setPaused(false);
-      setCard({ id: ++nextId, kind, words: nudgeWords(kind, detail) });
+      setCard({ id: ++nextId, kind, words: nudgeWords(kind, { ...detail, weekSets: setsThisWeek() }) });
     };
     const stops = [onNudge(show)];
 
@@ -106,9 +123,24 @@ export function AccountNudge() {
       }),
     );
 
+    // Time on the site with the page in view, towards the dialog. A sleeping
+    // or throttled tab doesn't jump ahead: each tick counts a second at most.
+    let last = Date.now();
+    const clock = setInterval(() => {
+      const t = Date.now();
+      const passed = Math.min(t - last, TICK_MS);
+      last = t;
+      if (document.visibilityState !== 'visible') return;
+      rules.viewed(passed);
+      if (!rules.inviteDue || inWorkoutMode() || busy()) return;
+      rules.invite();
+      setInvite(inviteWords(setsThisWeek()));
+    }, TICK_MS);
+
     return () => {
       stops.forEach((stop) => stop());
       timers.forEach(clearTimeout);
+      clearInterval(clock);
     };
   }, [active]);
 
@@ -148,38 +180,121 @@ export function AccountNudge() {
   const onBlur = (e: FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
   };
+  const closeInvite = () => {
+    gate.current?.inviteClosed();
+    setInvite(null);
+  };
 
   return (
-    // Always there while it could speak, so screen readers read each card as it arrives.
-    <div className="nudge-region" aria-live="polite">
-      {card ? (
-        <aside
-          key={card.id}
-          className={leaving ? 'nudge leaving' : 'nudge'}
-          data-kind={card.kind}
-          data-paused={paused ? '' : undefined}
-          aria-label="Sign-in reminder"
-          onPointerEnter={() => setPaused(true)}
-          onPointerLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={onBlur}
-        >
-          <p className="nudge-eyebrow">
-            <span className="dot" aria-hidden="true" />
-            {card.words.eyebrow}
-          </p>
-          <p className="nudge-title">{card.words.title}</p>
-          <p className="nudge-body">{card.words.body}</p>
-          <div className="nudge-actions">
-            <SignInLink className="nudge-cta">{card.words.cta}</SignInLink>
-            <button type="button" className="nudge-later" onClick={notNow}>
-              Not now
-            </button>
-            <span className="nudge-fine">{NUDGE_FINE_PRINT}</span>
-          </div>
-          <span className="nudge-timer" aria-hidden="true" style={{ animationDuration: `${SHOW_MS}ms` }} />
-        </aside>
-      ) : null}
+    <>
+      {/* Always there while it could speak, so screen readers read each card as it arrives. */}
+      <div className="nudge-region" aria-live="polite">
+        {card ? (
+          <aside
+            key={card.id}
+            className={leaving ? 'nudge leaving' : 'nudge'}
+            data-kind={card.kind}
+            data-paused={paused ? '' : undefined}
+            aria-label="Sign-in reminder"
+            onPointerEnter={() => setPaused(true)}
+            onPointerLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={onBlur}
+          >
+            <p className="nudge-eyebrow">
+              <span className="dot" aria-hidden="true" />
+              {card.words.eyebrow}
+            </p>
+            <p className="nudge-title">{card.words.title}</p>
+            <p className="nudge-body">{card.words.body}</p>
+            <div className="nudge-actions">
+              <SignInLink className="nudge-cta">{card.words.cta}</SignInLink>
+              <button type="button" className="nudge-later" onClick={notNow}>
+                Not now
+              </button>
+              <span className="nudge-fine">{NUDGE_FINE_PRINT}</span>
+            </div>
+            <span className="nudge-timer" aria-hidden="true" style={{ animationDuration: `${SHOW_MS}ms` }} />
+          </aside>
+        ) : null}
+      </div>
+      {invite ? <InviteDialog words={invite} onClose={closeInvite} /> : null}
+    </>
+  );
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled])';
+
+/**
+ * The dialog that invites a visitor in: what full access is, and the way to
+ * it. The site's own dialog look (.app-modal). It takes the focus while it's
+ * open (Tab stays inside), and ✕, "Maybe later", Escape or the dimmed
+ * backdrop close it, giving the focus back.
+ */
+function InviteDialog({ words, onClose }: { words: InviteWords; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    box.current?.focus();
+    return () => before?.focus({ preventScroll: true });
+  }, []);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !box.current) return;
+    const stops = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  };
+  const onBackdrop = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+
+  return (
+    <div className="app-modal-overlay open invite-overlay" role="dialog" aria-modal="true" aria-labelledby="inviteTitle" aria-describedby="inviteBody" onClick={onBackdrop} onKeyDown={onKeyDown}>
+      <div ref={box} className="app-modal invite-modal" tabIndex={-1}>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <p className="invite-eyebrow">
+          <span className="dot" aria-hidden="true" />
+          {words.eyebrow}
+        </p>
+        <h2 id="inviteTitle" className="invite-title">
+          {words.title} <span className="accent">{words.accent}</span>
+        </h2>
+        <p id="inviteBody" className="invite-body">
+          {words.body}
+        </p>
+        <ul className="auth-perks invite-perks">
+          {FULL_ACCESS_PERKS.map((perk) => (
+            <li key={perk.title}>
+              <strong>{perk.title}</strong> {perk.text}
+            </li>
+          ))}
+        </ul>
+        <div className="invite-actions">
+          <SignInLink className="nudge-cta invite-cta">{words.cta}</SignInLink>
+          <button type="button" className="nudge-later" onClick={onClose}>
+            {words.later}
+          </button>
+        </div>
+        <p className="invite-fine">{words.fine}</p>
+      </div>
     </div>
   );
 }

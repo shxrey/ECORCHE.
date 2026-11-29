@@ -11,6 +11,7 @@ import { useWorkoutMode } from '@/components/training/workout';
 import { loginUrl, needsAccount } from '@/lib/app/routes';
 import { useUser } from '@/lib/supabase/useUser';
 import { useView } from '@/lib/view';
+import { AccountNudge } from './AccountNudge';
 import { AppNav } from './AppNav';
 
 /**
@@ -25,8 +26,9 @@ import { AppNav } from './AppNav';
  *
  * The app is what an account adds: Train, Week and You need one. Program
  * and Learn are open to everyone, a preview of it, with the locked pages
- * shown in the menu (AppNav). Visitors without an account train on the long
- * page, which has the whole original site.
+ * shown in the menu (AppNav), and after a few minutes the same invitation
+ * as the long page (AccountNudge). Visitors without an account train on the
+ * long page, which has the whole original site.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -64,6 +66,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <TrainingRuntime />
       <WorkoutRuntime />
       <CloudSync />
+      <AccountNudge />
     </div>
   );
 }

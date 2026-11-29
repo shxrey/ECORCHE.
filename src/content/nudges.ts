@@ -1,10 +1,10 @@
 import type { NudgeKind } from '@/lib/app/nudges';
 
 /**
- * The words that ask visitors to sign in: the reminders on the long page
+ * The words that ask visitors to sign in: the reminder cards and the dialog
  * (src/components/app/AccountNudge.tsx; when each one shows:
- * src/lib/app/nudges.ts), the line under its tracker, the app menu and the
- * sign-in page.
+ * src/lib/app/nudges.ts), the line under the long page's tracker, the app
+ * menu and the sign-in page.
  *
  * What they offer is "full access", and every claim here has to stay true
  * of it: the app (Train, Week and You need an account, src/lib/app/routes.ts;
@@ -28,6 +28,8 @@ export interface NudgeDetail {
   sets?: number;
   /** For backups: what was saved. */
   file?: 'backup' | 'csv' | 'auto';
+  /** Sets ticked this week, all of them in this browser only. */
+  weekSets?: number;
 }
 
 export interface NudgeWords {
@@ -67,7 +69,10 @@ export function nudgeWords(kind: NudgeKind, d: NudgeDetail = {}): NudgeWords {
       return {
         eyebrow: 'Saved in this browser only',
         title: d.exercise && d.set ? `${d.exercise}, set ${d.set}: logged.` : 'Set logged.',
-        body: "Clear this browser's data and it goes with it. Sign in for full access: the ÉCORCHÉ app, and every set backed up.",
+        body:
+          d.weekSets && d.weekSets > 1
+            ? `${d.weekSets} sets this week, all in this browser only. Sign in for full access: the ÉCORCHÉ app, and every set backed up.`
+            : "Clear this browser's data and it goes with it. Sign in for full access: the ÉCORCHÉ app, and every set backed up.",
         cta: FULL_ACCESS_CTA,
       };
     case 'note':
@@ -127,4 +132,31 @@ export function nudgeWords(kind: NudgeKind, d: NudgeDetail = {}): NudgeWords {
         cta: 'Keep my week',
       };
   }
+}
+
+export interface InviteWords {
+  eyebrow: string;
+  /** The heading, then its last words in the accent colour. */
+  title: string;
+  accent: string;
+  body: string;
+  cta: string;
+  later: string;
+  fine: string;
+}
+
+/** The dialog that invites a visitor in, once per visit (src/lib/app/nudges.ts), given the sets they've ticked this week. */
+export function inviteWords(weekSets: number): InviteWords {
+  const logged = weekSets > 0;
+  return {
+    eyebrow: 'Full access · free',
+    title: logged ? 'Keep every' : 'Unlock the',
+    accent: logged ? 'rep' : 'full app',
+    body: logged
+      ? `You've logged ${plural(weekSets, 'set')} this week, in this browser only. One free account backs it all up and opens the full ÉCORCHÉ app.`
+      : 'Like what you see? One free account opens all of it:',
+    cta: FULL_ACCESS_CTA,
+    later: 'Maybe later',
+    fine: 'No password: we email you a code.',
+  };
 }
