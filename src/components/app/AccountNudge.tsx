@@ -41,8 +41,9 @@ function visitStorage(): Storage | null {
  * noticed here. When one shows is up to src/lib/app/nudges.ts: each kind
  * once per visit, never mid-workout, and never one after another.
  *
- * On the long page, and in the app pages' frame (so it carries on between
- * them). Draws nothing for signed-in lifters, or when accounts are off.
+ * On the long page, where visitors without an account train (the app
+ * pages need one). Draws nothing for signed-in lifters, or when accounts
+ * are off.
  */
 export function AccountNudge() {
   const hydrated = useHydrated();

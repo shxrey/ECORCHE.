@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useUser } from '@/lib/supabase/useUser';
 import { useHydrated } from '@/lib/useHydrated';
-import { GuestAccount } from './GuestAccount';
 
 function Loading() {
   return (
@@ -20,10 +19,11 @@ function Loading() {
 const AccountPanel = dynamic(() => import('./AccountPanel').then((m) => m.AccountPanel), { ssr: false, loading: Loading });
 
 /**
- * The You page's account section: the lifter's account when signed in,
- * what an account adds (and the way in) when not, or a note when accounts
- * are off. Until the page is live it shows what the server drew (the
- * server can't tell who's signed in).
+ * The You page's account section: the lifter's account, or a note when
+ * accounts are off. You needs an account, so a visitor who isn't signed in
+ * only sees "Loading…" on the way to the sign-in page (AppFrame). Until the
+ * page is live it shows what the server drew (the server can't tell who's
+ * signed in).
  */
 export function AccountSection() {
   const hydrated = useHydrated();
@@ -38,7 +38,6 @@ export function AccountSection() {
       </div>
     );
   }
-  if (!hydrated || auth.status === 'loading') return <Loading />;
-  if (auth.status === 'signed-in') return <AccountPanel />;
-  return <GuestAccount />;
+  if (hydrated && auth.status === 'signed-in') return <AccountPanel />;
+  return <Loading />;
 }

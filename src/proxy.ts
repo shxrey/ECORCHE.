@@ -1,16 +1,21 @@
 import { createServerClient } from '@supabase/ssr';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
-import { HOME_FOR_LIFTERS } from '@/lib/app/routes';
+import { HOME_FOR_LIFTERS, loginUrl, needsAccount } from '@/lib/app/routes';
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from '@/lib/supabase/config';
+
+/** Next.js's cache-busting parameter on client-side page fetches: not part of the address. */
+const RSC_PARAM = '_rsc';
 
 /**
  * Runs before every page request:
  * - keeps the Supabase session fresh: an expiring access token is refreshed
  *   and the new auth cookies are written to the response;
  * - the front door: a signed-in lifter asking for "/" goes straight to Train
- *   (so the long page never flashes). Everyone else gets the long page, and
- *   every app page is open to them too: an account adds cloud sync, not
- *   access (decided 29 Nov 2026; src/lib/app/routes.ts).
+ *   (so the long page never flashes). Everyone else gets the long page, the
+ *   whole original site. Train, Week and You, the app an account adds, send
+ *   anyone who isn't signed in to the sign-in page, then back
+ *   (decided 29 Nov 2026; src/lib/app/routes.ts).
  *
  * Without Supabase settings (tests, or a fresh clone) there are no accounts:
  * nothing is redirected. Data access is enforced by row-level security in
@@ -38,8 +43,19 @@ export async function proxy(request: NextRequest) {
   });
 
   // Validates the token and triggers a refresh when it is close to expiry.
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims && request.nextUrl.pathname === '/') return redirect(HOME_FOR_LIFTERS);
+  const { data, error } = await supabase.auth.getClaims();
+  const signedIn = !!data?.claims;
+  // Supabase out of reach isn't proof of being signed out: let the page load and decide.
+  const signedOut = !signedIn && !(error && isAuthRetryableFetchError(error));
+  const path = request.nextUrl.pathname;
+
+  if (signedIn && path === '/') return redirect(HOME_FOR_LIFTERS);
+  if (signedOut && needsAccount(path)) {
+    const search = new URLSearchParams(request.nextUrl.search);
+    search.delete(RSC_PARAM);
+    const query = search.toString();
+    return redirect(loginUrl(path + (query ? `?${query}` : '')));
+  }
   return response;
 
   /** A redirect that still carries any refreshed session cookies, or the refresh would be lost. */

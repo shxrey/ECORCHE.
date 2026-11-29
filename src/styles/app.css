@@ -282,11 +282,18 @@
 }
 
 /* ===== VISITORS WITHOUT AN ACCOUNT ===== */
-/* Everything works without one (the log is saved in the browser); these say
-   so, and what signing in adds. The You tab's ring: logged, not backed up. */
-.app-nav-link[data-sync='local'] .dot { box-sizing: border-box; background: transparent; border: 1.5px solid var(--accent-bright); box-shadow: 0 0 6px var(--accent-glow); }
+/* The app is what an account adds: a visitor on Program or Learn (the open
+   preview) sees Train, Week and You with a padlock, leading to sign in. */
+.app-nav-link[data-locked] { color: var(--ink-dim); }
+.app-nav-lock {
+  position: absolute; top: 6px; left: calc(50% + 6px);
+  color: var(--accent-bright); filter: drop-shadow(0 0 4px var(--accent));
+}
+@media (min-width: 1024px) {
+  .app-nav-lock { position: static; margin-left: auto; }
+}
 
-/* The sidebar's foot (AppNav's AccountChip): where the log is kept, then "Sign in to sync". */
+/* The sidebar's foot (AppNav's AccountChip): "Guest · preview", then "Get full access". */
 .app-guest { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .app-guest-state {
   display: flex; align-items: center; gap: 8px;
@@ -295,20 +302,4 @@
 .app-guest-state .dot {
   box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
   border: 1.5px solid var(--accent-bright); box-shadow: 0 0 8px var(--accent-glow);
-}
-
-/* You's account section for a guest (GuestAccount): what an account adds. */
-.guest-account .section-subtitle { margin-bottom: 20px; }
-.guest-perks { list-style: none; display: grid; gap: 12px; margin-bottom: 24px; }
-.guest-perks li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.55; color: var(--ink-muted); }
-.guest-perks li::before {
-  content: ''; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 10px var(--accent);
-}
-.guest-perks strong { color: var(--ink); }
-
-/* The sign-in reminder (AccountNudge; the card is in auth.css, as the long page
-   shows it too): on a wide screen, the main column's corner, not the sidebar's. */
-@media (min-width: 1024px) {
-  .app-frame .nudge { left: calc(236px + var(--space-5)); }
 }

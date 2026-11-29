@@ -13,8 +13,7 @@ export const metadata: Metadata = {
  * You: what's set once and rarely touched, off the screen used mid-set.
  * Training settings, the lifter's data (backups and CSV: everyone's safety
  * net, so near the top) and the account, which used to be /account
- * (next.config.ts redirects there). Open to everyone: without an account,
- * the last section says what one adds.
+ * (next.config.ts redirects there). Needs an account (src/proxy.ts).
  */
 export default function YouPage() {
   return (

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GuestNote } from '@/components/auth/GuestNote';
 import { Accent, SectionIntro } from '@/components/sections/SectionIntro';
-import { WEEK_GUEST_NOTE } from '@/content/nudges';
+import { TRACKER_GUEST_NOTE } from '@/content/nudges';
 import type { DayLetter, Group } from '@/content/types';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
@@ -27,7 +27,8 @@ const INFO_TEXT = 'Tracks every working set across all 6 sessions — Leg A/B, P
  *
  * The server HTML is the original page's (npm run verify:legacy checks it);
  * the live numbers fill in once the page is running. A visitor who isn't
- * signed in also gets a line under it on keeping the log (GuestNote).
+ * signed in also gets a line under it: the log is only in this browser,
+ * and what full access adds (GuestNote).
  */
 export function Tracker() {
   const hydrated = useHydrated();
@@ -82,7 +83,7 @@ export function Tracker() {
           </button>
         </div>
       </div>
-      <GuestNote>{WEEK_GUEST_NOTE}</GuestNote>
+      <GuestNote>{TRACKER_GUEST_NOTE}</GuestNote>
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { LoginForm } from './LoginForm';
 
 export const metadata: Metadata = {
   title: 'Sign in — ÉCORCHÉ',
-  description: 'Sign in to sync your workouts, PRs and notes across devices.',
+  description: 'Sign in for full access: the ÉCORCHÉ app, with your workouts, PRs and notes backed up on every device. Free, no password.',
   alternates: { canonical: '/login' },
 };
 

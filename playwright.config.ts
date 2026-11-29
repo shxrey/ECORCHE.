@@ -4,9 +4,10 @@ import { defineConfig, devices } from '@playwright/test';
  * Behaviour tests (npm run test:e2e): what the long page and the app pages do.
  * They run against a fresh production build on 127.0.0.1, built without the
  * Supabase settings (even when .env.local has them), so there are no accounts:
- * nothing touches anyone's account, and the sign-in reminders stay hidden (there
- * is nothing to sign in to). The front door's redirect is tested in
- * src/proxy.test.ts, the reminders' rules in src/lib/app/nudges.test.ts.
+ * nothing touches anyone's account, Train, Week and You open without signing
+ * in (as they do in local development without keys), and the sign-in reminders
+ * stay hidden. The sign-in gates themselves are tested in src/proxy.test.ts,
+ * the reminders' rules in src/lib/app/nudges.test.ts.
  */
 const PORT = 3100;
 
