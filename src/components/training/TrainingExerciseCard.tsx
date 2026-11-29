@@ -1,19 +1,35 @@
 'use client';
 
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
 import { DetailBlockView, MetaPill } from './ExerciseDetails';
 import { displayName } from '@/content/names';
 import type { Exercise } from '@/content/types';
 import { trainingStore, useTraining } from '@/lib/training/client';
+import { dayById, nextSet } from '@/lib/training/next';
 import { restSeconds } from '@/lib/training/prescription';
 import { setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
-import { LastLogged, LogPanel } from './LogPanel';
+import { openFormScience } from './FormSciencePanel';
+import { AppLogPanel, LastLogged, LogPanel } from './LogPanel';
 import { useExerciseLog } from './useExerciseLog';
-import { animateBody } from './cardBody';
+import { animateBody, revealInWindow } from './cardBody';
 import { inWorkoutMode, startRest } from './workout';
+
+/**
+ * How a card works:
+ * - 'original', the long page: the original site's card. The exercise's
+ *   cues and research open first, the session log under them; a set button
+ *   ticks the set and saves whatever its boxes hold.
+ * - 'app', Train (step 2 of the redesign): the boxes come first, each set's
+ *   row with its own ✓; a tap saves the row and ticks the set (C1), but with
+ *   nothing typed it puts the cursor in the weight box instead (a second tap
+ *   ticks it without numbers). The cues and research are a tap away in
+ *   "Form & science" (C6). Finishing the open exercise opens the next (C3),
+ *   and the rest timer it starts knows what's next (C4).
+ */
+export type CardFlow = 'original' | 'app';
 
 /**
  * One exercise in the rebuilt training core: tap the header (or Enter / Space)
@@ -21,8 +37,9 @@ import { inWorkoutMode, startRest } from './workout';
  * that set's boxes, and with Auto-Rest on starts the rest timer). Once the
  * page is live it gets its session log ("Last:" in the header, the log panel
  * in the body) and the "Next:" line Workout Mode shows. A card whose sets are
- * all ticked is marked complete; in Workout Mode it then closes itself. Same
- * markup as the original page.
+ * all ticked is marked complete; in Workout Mode it then closes itself (on
+ * Train, the next exercise opens instead). The original flow keeps the
+ * original page's markup.
  */
 export function TrainingExerciseCard({
   exercise: ex,
@@ -31,6 +48,9 @@ export function TrainingExerciseCard({
   expanded,
   onToggle,
   onClose,
+  flow = 'original',
+  onOpen,
+  onFinished,
 }: {
   exercise: Exercise;
   dayId: string;
@@ -39,6 +59,11 @@ export function TrainingExerciseCard({
   expanded: boolean;
   onToggle: () => void;
   onClose: () => void;
+  flow?: CardFlow;
+  /** Train: opens this card (and closes any other). */
+  onOpen?: () => void;
+  /** Train: the open exercise's last set was just ticked (`idx`). */
+  onFinished?: (exKey: string, idx: string) => void;
 }) {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
@@ -49,6 +74,11 @@ export function TrainingExerciseCard({
   const complete = done.length > 0 && done.every(Boolean);
   const name = displayName(ex);
   const log = useExerciseLog(ex);
+  const app = flow === 'app';
+
+  // Train: the set whose ✓ was tapped with nothing typed (its weight box got the cursor). Forgotten when the card closes.
+  const [armed, setArmed] = useState<string | null>(null);
+  if (armed !== null && !expanded) setArmed(null);
 
   const firstRender = useRef(true);
   useEffect(() => {
@@ -68,7 +98,22 @@ export function TrainingExerciseCard({
     tapped.current = false;
   }, [complete, name]);
 
+  /** Train, a set with nothing typed: the cursor goes to its weight box (opening the card first), and a second tap ticks it. */
+  const askForNumbers = (idx: string) => {
+    setArmed(idx);
+    if (!expanded) onOpen?.();
+    const box = card.current?.querySelector<HTMLInputElement>(`.log-weight[data-set="${idx}"]`);
+    // Right here in the tap, so a phone brings up its keyboard; the page scrolls once the card has opened.
+    box?.focus({ preventScroll: true });
+    requestAnimationFrame(() => revealInWindow(box?.closest('.set-log-row')));
+  };
+
   const tick = (idx: string) => {
+    if (app && !trainingStore().getState().doneMap[setKey(ex.key, idx)] && armed !== idx) {
+      const row = log.rows.find((r) => r.idx === idx);
+      if (row && !row.weight && !row.reps && !row.rir) return askForNumbers(idx);
+    }
+    if (armed !== null) setArmed(null);
     tapped.current = true;
     const nowDone = trainingStore().toggleSet(dayId, ex.key, idx);
     if (!nowDone) return; // unticking never erases what was logged
@@ -77,9 +122,24 @@ export function TrainingExerciseCard({
     // A ticked set was done: save what its boxes hold (only this set).
     log.commit(idx, { whenEdited: false });
     const state = trainingStore().getState();
-    // In Workout Mode a finished exercise folds away, so the next one is what stands out.
-    if (inWorkoutMode() && ex.setDots.every((dot) => state.doneMap[setKey(ex.key, dot.idx)])) setTimeout(onClose, 450);
-    if (state.prefs.autoRest) startRest(restSeconds(ex.reps));
+    const finished = ex.setDots.every((dot) => state.doneMap[setKey(ex.key, dot.idx)]);
+    if (app) {
+      // The open exercise is finished: the next one opens (TrainingDay).
+      if (finished && expanded) onFinished?.(ex.key, idx);
+    } else if (inWorkoutMode() && finished) {
+      // In Workout Mode a finished exercise folds away, so the next one is what stands out.
+      setTimeout(onClose, 450);
+    }
+    if (state.prefs.autoRest) startRest(restSeconds(ex.reps), app ? { dayId, exKey: ex.key, idx } : null);
+    if (app && !finished && expanded) keepInView(idx);
+  };
+
+  /** Train: once the rest timer is docked, the set to do next stays above it. */
+  const keepInView = (idx: string) => {
+    const day = dayById(dayId);
+    const next = day ? nextSet(day, trainingStore().getState().doneMap, { exKey: ex.key, idx }) : null;
+    if (next?.exKey !== ex.key) return;
+    requestAnimationFrame(() => revealInWindow(card.current?.querySelector(`[data-set-row="${next.idx}"]`)));
   };
 
   const onHeaderClick = (e: MouseEvent) => {
@@ -147,12 +207,20 @@ export function TrainingExerciseCard({
       </div>
       <div ref={body} className="exercise-body">
         <div ref={inner} className="exercise-body-inner">
-          <div className="body-grid">
-            {ex.blocks.map((block, i) => (
-              <DetailBlockView key={i} block={block} />
-            ))}
-          </div>
-          {hydrated ? <LogPanel exKey={ex.key} name={name} log={log} /> : null}
+          {app ? (
+            hydrated ? (
+              <AppLogPanel ex={ex} name={name} log={log} done={done} armed={armed} onTick={tick} onScience={() => openFormScience(ex.key)} />
+            ) : null
+          ) : (
+            <>
+              <div className="body-grid">
+                {ex.blocks.map((block, i) => (
+                  <DetailBlockView key={i} block={block} />
+                ))}
+              </div>
+              {hydrated ? <LogPanel exKey={ex.key} name={name} log={log} /> : null}
+            </>
+          )}
           {hydrated ? (
             <div className="next-up-teaser" id={`nextUp-${ex.key}`}>
               {nextName ? `Next: ${nextName}` : 'Last exercise of the day — finish strong.'}

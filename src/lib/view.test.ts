@@ -70,6 +70,19 @@ describe('the view store', () => {
     assert.equal(calls, 1);
   });
 
+  test("can show a day without writing it into the address (Train's own pick of the next session)", () => {
+    const address = fakeAddress();
+    const store = createViewStore(address);
+    let calls = 0;
+    store.subscribe(() => calls++);
+    store.show('pull', 'A', { writeAddress: false });
+    assert.deepEqual(store.get(), { group: 'pull', day: 'A' });
+    assert.equal(calls, 1);
+    assert.deepEqual(address.writes, []);
+    store.showDay('B'); // the lifter's own choice is written as before
+    assert.deepEqual(address.writes, ['#pullB']);
+  });
+
   test('follows the address when it changes to a day, and ignores other anchors', () => {
     const address = fakeAddress('#legsA');
     const store = createViewStore(address);

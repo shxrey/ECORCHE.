@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { closeHistory, useHistoryOpen } from '@/components/training/dataTools';
+import { RestDock } from '@/components/training/RestDock';
 import { adjustRest, finishWorkoutMode, formatClock, hideRest, inWorkoutMode, stopTempo, TEMPO_PHASES, useRest, useTempo } from '@/components/training/workout';
 import { useToday, useTraining } from '@/lib/training/client';
 import { fromDateKey } from '@/lib/training/dates';
@@ -42,9 +43,11 @@ const CloseIcon = ({ size }: { size: number }) => (
  * The app pages draw it once, in their shared frame, so the rest timer and
  * the tempo pacer stay up while the lifter switches pages. There the quick
  * reference's "full Standards" link goes to Program (`standardsHref`);
- * on the long page it scrolls to the section below.
+ * on the long page it scrolls to the section below. On the app pages the
+ * rest timer is the docked bar that says what's next (`restDock`,
+ * RestDock); on the long page it's the original's floating pill.
  */
-export function Overlays({ standardsHref = '#standards' }: { standardsHref?: string }) {
+export function Overlays({ standardsHref = '#standards', restDock = false }: { standardsHref?: string; restDock?: boolean }) {
   const toasts = useToasts();
   const announcement = useAnnouncement();
   const confirmation = useConfirmation();
@@ -65,6 +68,7 @@ export function Overlays({ standardsHref = '#standards' }: { standardsHref?: str
         answerConfirm(false);
         return;
       }
+      if (document.querySelector('dialog[open]')) return; // a <dialog> (Train's "Form & science") closes itself
       if (inWorkoutMode()) finishWorkoutMode();
     };
     document.addEventListener('keydown', onKey);
@@ -74,23 +78,27 @@ export function Overlays({ standardsHref = '#standards' }: { standardsHref?: str
 
   return (
     <>
-      <div className={['rest-timer', rest.visible && 'visible', rest.done && 'done'].filter(Boolean).join(' ')} id="restTimer">
-        <div>
-          <div className="rt-time" id="rtTime">
-            {formatClock(rest.remaining)}
+      {restDock ? (
+        <RestDock />
+      ) : (
+        <div className={['rest-timer', rest.visible && 'visible', rest.done && 'done'].filter(Boolean).join(' ')} id="restTimer">
+          <div>
+            <div className="rt-time" id="rtTime">
+              {formatClock(rest.remaining)}
+            </div>
+            <div className="rt-label">Rest</div>
           </div>
-          <div className="rt-label">Rest</div>
+          <button className="rt-btn" onClick={() => adjustRest(-15)} aria-label="Subtract 15 seconds">
+            −15
+          </button>
+          <button className="rt-btn" onClick={() => adjustRest(15)} aria-label="Add 15 seconds">
+            +15
+          </button>
+          <button className="rt-close" onClick={hideRest} aria-label="Dismiss timer">
+            <CloseIcon size={14} />
+          </button>
         </div>
-        <button className="rt-btn" onClick={() => adjustRest(-15)} aria-label="Subtract 15 seconds">
-          −15
-        </button>
-        <button className="rt-btn" onClick={() => adjustRest(15)} aria-label="Add 15 seconds">
-          +15
-        </button>
-        <button className="rt-close" onClick={hideRest} aria-label="Dismiss timer">
-          <CloseIcon size={14} />
-        </button>
-      </div>
+      )}
 
       <div className={tempo.active ? `rest-timer tempo-pacer visible phase-${phase.key}` : 'rest-timer tempo-pacer'} id="tempoPacer">
         <div>

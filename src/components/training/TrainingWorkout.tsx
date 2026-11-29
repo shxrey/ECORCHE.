@@ -6,33 +6,64 @@ import { displayName } from '@/content/names';
 import { days, exerciseByKey } from '@/content/program';
 import type { Day } from '@/content/types';
 import { trainingStore, useTraining } from '@/lib/training/client';
+import { nextSet } from '@/lib/training/next';
 import { dayProgress, setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
 import { useView } from '@/lib/view';
-import { replayEntrance } from './cardBody';
-import { TrainingExerciseCard } from './TrainingExerciseCard';
+import { replayEntrance, scrollBehavior } from './cardBody';
+import { FormSciencePanel } from './FormSciencePanel';
+import { TrainingExerciseCard, type CardFlow } from './TrainingExerciseCard';
 import { inWorkoutMode, subscribeWorkoutMode, toggleWorkoutMode, useWorkoutMode } from './workout';
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 24;
 
-/** All six training days, one shown at a time (the view store's), in the rebuilt training core. */
-export function TrainingWorkout() {
-  return (
+/**
+ * All six training days, one shown at a time (the view store's), in the
+ * rebuilt training core. The long page has the original's cards; Train
+ * (`flow="app"`) has the faster ones, with one "Form & science" panel for
+ * them all (TrainingExerciseCard).
+ */
+export function TrainingWorkout({ flow = 'original' }: { flow?: CardFlow }) {
+  const workout = (
     <div id="workout">
       {days.map((day) => (
-        <TrainingDay key={day.id} day={day} />
+        <TrainingDay key={day.id} day={day} flow={flow} />
       ))}
     </div>
   );
+  return flow === 'app' ? (
+    <>
+      {workout}
+      <FormSciencePanel />
+    </>
+  ) : (
+    workout
+  );
+}
+
+/**
+ * Scrolls so `to`'s header sits just under the pinned session bar, as it
+ * will be once `from` (the exercise just finished) has folded away: if
+ * `from` is above it, `to` moves up by `from`'s open body.
+ */
+function scrollToCard(root: HTMLElement, from: string, to: string) {
+  const fromCard = root.querySelector<HTMLElement>(`[data-exercise="${from}"]`);
+  const toCard = root.querySelector<HTMLElement>(`[data-exercise="${to}"]`);
+  if (!toCard) return;
+  const above = !!fromCard && !!(fromCard.compareDocumentPosition(toCard) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const shift = above ? (fromCard.querySelector('.exercise-body')?.getBoundingClientRect().height ?? 0) : 0;
+  const bar = document.getElementById('sessionMinibar')?.getBoundingClientRect().height ?? 0;
+  window.scrollTo({ top: toCard.getBoundingClientRect().top + window.scrollY - shift - bar - 12, behavior: scrollBehavior() });
 }
 
 /**
  * One training day: header, progress ring, Reset Day (asks first, then
  * offers Undo), Start / Finish Workout, and its exercise cards, one open at a
  * time. Same markup as the original page; it shows the server's Legs A until
- * the page is live.
+ * the page is live. On Train, finishing the open exercise opens the next one
+ * with a set to do (C3 in the redesign review), or folds it away at the end.
  */
-function TrainingDay({ day }: { day: Day }) {
+function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
   const hydrated = useHydrated();
   const view = useView();
   const shown = hydrated ? `${view.group}${view.day}` === day.id : day.active;
@@ -63,6 +94,21 @@ function TrainingDay({ day }: { day: Day }) {
       }),
     [],
   );
+
+  // Train: a moment after the open exercise's last tick (long enough to see it land), on to the next.
+  const openRef = useRef(openCard);
+  useEffect(() => {
+    openRef.current = openCard;
+  });
+  const moveOn = (exKey: string, idx: string) =>
+    setTimeout(() => {
+      const done = trainingStore().getState().doneMap;
+      // Unticked again, or another card opened, meanwhile: leave it.
+      if (openRef.current !== exKey || !exerciseByKey[exKey].setDots.every((dot) => done[setKey(exKey, dot.idx)])) return;
+      const next = nextSet(day, done, { exKey, idx })?.exKey ?? null;
+      if (next && root.current) scrollToCard(root.current, exKey, next);
+      setOpenCard(next);
+    }, 450);
 
   const resetDay = () =>
     askToConfirm('Reset all logged sets for this day? This can be undone for a few seconds after.', () => {
@@ -124,6 +170,9 @@ function TrainingDay({ day }: { day: Day }) {
                 expanded={openCard === key}
                 onToggle={() => setOpenCard((open) => (open === key ? null : key))}
                 onClose={() => setOpenCard((open) => (open === key ? null : open))}
+                flow={flow}
+                onOpen={() => setOpenCard(key)}
+                onFinished={moveOn}
               />
             );
           })}

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { DayLetter, Group } from '@/content/types';
 import { useTraining } from '@/lib/training/client';
 import { trainingWeekBanner, weekProgress, type TrainingDayId } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
 import { useView, viewStore } from '@/lib/view';
+import { scrollBehavior } from './cardBody';
 import { fireConfetti } from './confetti';
 
 /** The six day cards, in the weekly order (Legs A → Push A → Pull A → Legs B → Push B → Pull B). */
@@ -74,6 +75,21 @@ export function SessionStrip() {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
   const fraction = useMemo(() => weekProgress(doneMap).fraction, [doneMap]);
+  const view = useView();
+  const strip = useRef<HTMLElement>(null);
+
+  // On a phone the strip shows two or three sessions at a time: bring the shown one into it
+  // (Train may open on Pull B), sideways only, so the page itself never jumps.
+  useEffect(() => {
+    if (!hydrated) return;
+    const grid = strip.current?.querySelector<HTMLElement>('.tracker-week-grid');
+    const card = grid?.querySelector<HTMLElement>('.active-day');
+    if (!grid || !card) return;
+    const box = grid.getBoundingClientRect();
+    const at = card.getBoundingClientRect();
+    const by = at.left < box.left ? at.left - box.left - 8 : at.right > box.right ? at.right - box.right + 8 : 0;
+    if (by) grid.scrollBy({ left: by, behavior: scrollBehavior() });
+  }, [hydrated, view.group, view.day]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -87,7 +103,7 @@ export function SessionStrip() {
   }, [hydrated, fraction]);
 
   return (
-    <section className="session-strip" id="sessions" aria-label="This week's sessions">
+    <section ref={strip} className="session-strip" id="sessions" aria-label="This week's sessions">
       <TrainingWeekBanner />
       <SessionCards onPick={(group, day) => viewStore.show(group, day)} />
     </section>
