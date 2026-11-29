@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { confirmDialog, dot, goTo, openApp, openHome, openPage, reload, saved } from './helpers';
+import { confirmDialog, dot, goTo, openApp, openHome, openPage, reload, saved, tickWithoutNumbers } from './helpers';
 
 test.describe('set tracking', () => {
   test('ticking a set marks it done, counts it everywhere and survives a reload', async ({ page }) => {
     await openApp(page, '#legsA');
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
 
     await expect(dot(page, 'legs-a1', 1)).toHaveClass(/done/);
     await expect(page.locator('#ringTextLegsA')).toHaveText('1/21');
@@ -23,7 +23,7 @@ test.describe('set tracking', () => {
 
   test('ticking it again unticks it', async ({ page }) => {
     await openApp(page, '#legsA');
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await dot(page, 'legs-a1', 1).click();
     await expect(dot(page, 'legs-a1', 1)).not.toHaveClass(/done/);
     await expect(page.locator('#countLegsA')).toHaveText('0/21 sets');
@@ -32,8 +32,8 @@ test.describe('set tracking', () => {
 
   test('Reset Day asks first, clears the day, and Undo brings it back', async ({ page }) => {
     await openApp(page, '#legsA');
-    await dot(page, 'legs-a1', 1).click();
-    await dot(page, 'legs-a2', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
+    await tickWithoutNumbers(page, 'legs-a2', 1);
 
     await page.locator('#legsA').getByRole('button', { name: /^Reset/ }).first().click();
     await confirmDialog(page);
@@ -49,7 +49,7 @@ test.describe('set tracking', () => {
   test('Reset Entire Week (on Week) clears every day and moves to the next training week', async ({ page }) => {
     await openApp(page, '#legsA');
     await expect(page.locator('#mesocycleBanner')).toHaveText('Week 1 of 6');
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
 
     await goTo(page, 'Week');
     await expect(page.locator('#masterRingSets')).toHaveText('1/132 sets');

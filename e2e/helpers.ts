@@ -91,6 +91,21 @@ export const dot = (page: Page, ex: string, set: number) => card(page, ex).locat
 export const row = (page: Page, ex: string, set: number) => card(page, ex).locator('.set-log-row').nth(set - 1);
 export const weightBox = (page: Page, ex: string, set: number) => row(page, ex, set).locator('.log-weight');
 export const repsBox = (page: Page, ex: string, set: number) => row(page, ex, set).locator('.log-reps');
+/** Train's ✓ at the end of a set's row: saves the row and ticks the set in one tap. */
+export const tickButton = (page: Page, ex: string, set: number) => row(page, ex, set).locator('.set-log-tick');
+
+/**
+ * Ticks a set on Train with nothing typed in its boxes: the first tap only
+ * puts the cursor in its weight box (so a blank set isn't saved by mistake),
+ * the second ticks it without numbers. On the long page one tap ticks it.
+ */
+export async function tickWithoutNumbers(page: Page, ex: string, set: number) {
+  await dot(page, ex, set).click();
+  await expect(weightBox(page, ex, set)).toBeFocused();
+  await expect(dot(page, ex, set)).toHaveAttribute('aria-pressed', 'false');
+  await dot(page, ex, set).click();
+  await expect(dot(page, ex, set)).toHaveClass(/done/);
+}
 
 /** Opens an exercise card (clicking its title side, away from the set buttons). */
 export async function expand(page: Page, ex: string) {

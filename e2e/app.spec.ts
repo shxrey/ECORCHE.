@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dot, goTo, openApp, openHome, openPage } from './helpers';
+import { dot, goTo, openApp, openHome, openPage, tickWithoutNumbers } from './helpers';
 
 /**
  * The app pages (Train, Week, Program, Learn, You) and their shared frame:
@@ -43,7 +43,7 @@ test.describe('the frame around the app pages', () => {
 
   test('the rest timer keeps counting while the lifter looks at other pages', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await expect(page.locator('#restTimer')).toHaveClass(/visible/);
     const start = await restSeconds(page);
 
@@ -105,7 +105,7 @@ test.describe('the front door and old links', () => {
     await openApp(page, '#legsA');
     await expect(dot(page, 'legs-a2', 1)).toHaveClass(/done/);
     await expect(page.locator('#countLegsA')).toHaveText('1/21 sets');
-    await dot(page, 'legs-a2', 2).click();
+    await tickWithoutNumbers(page, 'legs-a2', 2);
 
     await openPage(page, '/week');
     await expect(page.locator('#masterRingSets')).toHaveText('2/132 sets');

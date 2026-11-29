@@ -39,8 +39,12 @@ export interface Address {
 export interface ViewStore {
   get(): View;
   subscribe(listener: () => void): () => void;
-  /** Shows a day. Choosing what's already shown changes nothing. */
-  show(group: Group, day: DayLetter): void;
+  /**
+   * Shows a day. Choosing what's already shown changes nothing. The address
+   * follows, unless `writeAddress` is false: Train's own pick of the next
+   * session stays out of it, so a bookmark or a reload picks again.
+   */
+  show(group: Group, day: DayLetter, options?: { writeAddress?: boolean }): void;
   /** Another group, same day letter. */
   showGroup(group: Group): void;
   /** Another day letter, same group. */
@@ -63,10 +67,10 @@ export function createViewStore(address: Address): ViewStore {
         listeners.delete(listener);
       };
     },
-    show(group, day) {
+    show(group, day, { writeAddress = true } = {}) {
       if (group === view.group && day === view.day) return;
       view = { group, day };
-      address.replaceHash(dayHash(view));
+      if (writeAddress) address.replaceHash(dayHash(view));
       for (const listener of [...listeners]) listener();
     },
     showGroup: (group) => store.show(group, view.day),
