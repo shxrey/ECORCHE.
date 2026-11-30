@@ -316,3 +316,24 @@ test.describe('the long page keeps the original flow', () => {
     await expect(page.locator('#restNext')).toHaveCount(0);
   });
 });
+
+test.describe('an exercise card from the keyboard', () => {
+  for (const [where, open] of [
+    ['Train', (page: Page) => openPage(page, '/train#legsA')],
+    ['the long page', (page: Page) => openHome(page, '#legsA')],
+  ] as const) {
+    test(`its chevron is the button that opens it, so the set buttons aren't inside another button (${where})`, async ({ page }) => {
+      await open(page);
+      await expect(card(page, 'legs-a1').locator('.exercise-header')).not.toHaveAttribute('role', 'button');
+      const chevron = card(page, 'legs-a1').locator('.expand-icon');
+      await expect(chevron).toHaveAttribute('role', 'button');
+      await expect(chevron).toHaveAttribute('aria-label', 'Details of Seated Machine Shoulder Press');
+      await chevron.focus();
+      await page.keyboard.press('Enter');
+      await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+      await expect(card(page, 'legs-a1')).toHaveClass(/expanded/);
+      await page.keyboard.press(' ');
+      await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    });
+  }
+});

@@ -107,11 +107,11 @@ export async function tickWithoutNumbers(page: Page, ex: string, set: number) {
   await expect(dot(page, ex, set)).toHaveClass(/done/);
 }
 
-/** Opens an exercise card (clicking its title side, away from the set buttons). */
+/** Opens an exercise card (clicking its title side, away from the set buttons). Its chevron is the button that says whether it's open. */
 export async function expand(page: Page, ex: string) {
-  const header = card(page, ex).locator('.exercise-header');
-  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click({ position: { x: 24, y: 24 } });
-  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  const toggle = card(page, ex).locator('.expand-icon');
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await card(page, ex).locator('.exercise-header').click({ position: { x: 24, y: 24 } });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Types into a box and leaves it, which is when the app saves. */
