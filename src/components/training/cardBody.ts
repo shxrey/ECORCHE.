@@ -1,5 +1,42 @@
 import { reveal } from '@/components/shell/reveal';
 
+/** How the page scrolls by itself: smoothly, or at once for people who turn on "reduce motion". */
+export function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+/**
+ * How much of the screen's foot is covered (app pages): the phone's tab bar
+ * and the docked rest timer (by height: the timer may still be sliding in),
+ * up to the "?" button floating above them, which sits over the ✓ column.
+ */
+function coveredAtFoot(): number {
+  const shown = (el: HTMLElement) => {
+    const style = getComputedStyle(el);
+    return style.position === 'fixed' && style.display !== 'none';
+  };
+  let px = 0;
+  for (const el of document.querySelectorAll<HTMLElement>('.app-nav, .rest-dock.visible')) if (shown(el)) px += el.offsetHeight;
+  const help = document.querySelector<HTMLElement>('.app-frame .standards-fab');
+  if (help && shown(help)) px = Math.max(px, window.innerHeight - help.getBoundingClientRect().top);
+  return px;
+}
+
+/**
+ * Scrolls the page, if needed, so `el` sits between the pinned session bar
+ * and whatever is docked at the foot of the screen. Only the page scrolls:
+ * scrollIntoView would also scroll a card's clipped body while it opens.
+ */
+export function revealInWindow(el: Element | null | undefined): void {
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const top = (document.getElementById('sessionMinibar')?.getBoundingClientRect().bottom ?? 0) + 12;
+  const bottom = window.innerHeight - coveredAtFoot() - 16;
+  // Too low: up until its foot shows, but never so far that its top goes under the bar.
+  const by = rect.top < top ? rect.top - top : rect.bottom > bottom ? Math.min(rect.bottom - bottom, rect.top - top) : 0;
+  if (by) window.scrollBy({ top: by, behavior: scrollBehavior() });
+}
+
 /**
  * Opens or closes a card's body with a height animation. Opening animates to
  * the measured height, then lifts the cap so the body can grow (notes, etc.);

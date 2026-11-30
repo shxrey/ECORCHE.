@@ -2,13 +2,36 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import type { DayLetter, Group } from '@/content/types';
 import { legacyAnchorTarget } from '@/lib/app/routes';
-import { viewStore } from '@/lib/view';
+import { trainingStore } from '@/lib/training/client';
+import { nextSession } from '@/lib/training/next';
+import { parseDayHash, viewStore } from '@/lib/view';
 
 /**
- * Train's address, drawing nothing:
- * - the shown day lives in it ("/train#pushB"), as it did on the long page,
- *   and typing or pasting another day's address switches to it;
+ * Whether Train picks its session itself (C2 in the redesign review): from
+ * the first time Train shows in a page load with no day in the address,
+ * until the lifter does anything (a tap, a key, a day in the address).
+ * Until then, a sync that brings sets from another device can still move it
+ * on. Once per page load: coming back to Train from Week keeps the day.
+ */
+let picking: 'not yet' | 'on' | 'off' = 'not yet';
+
+/** Shows the session to train next, without writing it into the address (so a reload or a bookmark picks again). */
+function pickNextSession() {
+  const { doneMap, timers } = trainingStore().getState();
+  const id = nextSession(doneMap, timers);
+  viewStore.show(id.slice(0, -1) as Group, id.slice(-1) as DayLetter, { writeAddress: false });
+}
+
+/**
+ * Train's address and opening day, drawing nothing:
+ * - opened with no day in the address, Train shows the session to train
+ *   next: the one under way, else the one after the furthest done this week
+ *   (src/lib/training/next.ts);
+ * - a day the lifter picks lives in the address ("/train#pushB"), as it did
+ *   on the long page, and typing or pasting another day's address switches
+ *   to it;
  * - an old long-page link that reached Train ("/#volume": the server sends a
  *   signed-in lifter from "/" to Train, and the browser keeps the "#volume")
  *   goes on to the page that holds that section now.
@@ -28,15 +51,41 @@ export function TrainEffects() {
       if (target) history.replaceState(null, '', target.slice('/train'.length) || window.location.pathname + window.location.search);
       return false;
     };
+    let stopFollowingSync = () => {};
+    const stopPicking = () => {
+      picking = 'off';
+      document.removeEventListener('pointerdown', stopPicking, true);
+      document.removeEventListener('keydown', stopPicking, true);
+      stopFollowingSync();
+    };
     const onHashChange = () => {
+      stopPicking();
       if (!forwardOldAnchor()) viewStore.followAddress();
     };
 
     if (forwardOldAnchor()) return;
-    viewStore.followAddress();
-    viewStore.writeAddress();
+    if (picking === 'not yet') picking = parseDayHash(window.location.hash) ? 'off' : 'on';
+    if (picking === 'on') {
+      pickNextSession();
+      stopFollowingSync = trainingStore().subscribe(() => {
+        if (picking === 'on') pickNextSession();
+      });
+      document.addEventListener('pointerdown', stopPicking, true);
+      document.addEventListener('keydown', stopPicking, true);
+    } else {
+      viewStore.followAddress();
+    }
+    // The day is chosen and drawn (React draws a store change before a timer runs): show it.
+    // app.css keeps it hidden until then, so Train never shows Legs A first and then jumps.
+    const chosen = setTimeout(() => document.getElementById('main')?.setAttribute('data-day-chosen', ''), 0);
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    return () => {
+      clearTimeout(chosen);
+      document.removeEventListener('pointerdown', stopPicking, true);
+      document.removeEventListener('keydown', stopPicking, true);
+      stopFollowingSync();
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, [router]);
 
   return null;
