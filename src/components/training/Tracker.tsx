@@ -7,6 +7,7 @@ import { TRACKER_GUEST_NOTE } from '@/content/nudges';
 import type { DayLetter, Group } from '@/content/types';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
+import { scrollBehavior } from '@/lib/motion';
 import { useHydrated } from '@/lib/useHydrated';
 import { viewStore } from '@/lib/view';
 import { BackupButtons } from './BackupButtons';
@@ -55,7 +56,7 @@ export function Tracker() {
 
   const jumpTo = (group: Group, day: DayLetter) => {
     viewStore.show(group, day);
-    document.getElementById('workout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('workout')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
   return (

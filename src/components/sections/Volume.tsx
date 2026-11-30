@@ -8,12 +8,16 @@ const STATS = [
   { num: '3', label: 'Muscles with real room to add sets — lateral delts, hamstrings & calves' },
 ];
 
-/** Weekly hard sets per muscle, against the 10–20 set hypertrophy zone. */
-export function Volume() {
+/**
+ * Weekly hard sets per muscle, against the 10–20 set hypertrophy zone. On
+ * the long page the workout's cards are above it; on Learn (`onLearn`) there
+ * are none, so it says where the numbers come from instead.
+ */
+export function Volume({ onLearn = false }: { onLearn?: boolean }) {
   return (
     <section className="section" id="volume">
       <SectionIntro eyebrow="Volume Audit" title={<>Weekly <Accent>Set Volume</Accent>, Muscle By Muscle</>}>
-        The evidence-based sweet spot for hypertrophy sits at roughly <strong>10–20 hard sets per muscle per week</strong>, with smaller, faster-recovering muscles often needing less and large multi-region muscles like the back sometimes benefiting from a bit more. Here's every muscle in this program counted straight from the exercise cards above — not estimated. Updated for the new 6-day split: triceps split into two standalone lifts, core/shrugs/forearms isolated onto Push/Pull/Legs respectively, and Hack Squat + Leg Curls swapped for Back Squat + a 4th RDL set.
+        The evidence-based sweet spot for hypertrophy sits at roughly <strong>10–20 hard sets per muscle per week</strong>, with smaller, faster-recovering muscles often needing less and large multi-region muscles like the back sometimes benefiting from a bit more. Here's every muscle in this program counted straight from {onLearn ? "the program's exercise cards" : 'the exercise cards above'} — not estimated. Updated for the new 6-day split: triceps split into two standalone lifts, core/shrugs/forearms isolated onto Push/Pull/Legs respectively, and Hack Squat + Leg Curls swapped for Back Squat + a 4th RDL set.
       </SectionIntro>
       <div className="volume-stats reveal">
         {STATS.map((s) => (

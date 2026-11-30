@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AccountSection } from '@/components/account/AccountSection';
 import { PageHeader } from '@/components/app/PageHeader';
+import { ThemeSetting } from '@/components/app/ThemeSetting';
 import { BackupButtons } from '@/components/training/BackupButtons';
 import { TrainingSettings } from '@/components/training/TrainingSettings';
 
@@ -24,6 +25,12 @@ export default function YouPage() {
         <h2 id="you-training">Training</h2>
         <TrainingSettings />
         <p className="you-note">Voice cues, high contrast and the tempo pacer are on Train&apos;s session bar, where you use them.</p>
+      </section>
+
+      <section className="you-group" aria-labelledby="you-appearance">
+        <h2 id="you-appearance">Appearance</h2>
+        <ThemeSetting />
+        <p className="you-note">Light is easier to read in a bright gym or outdoors. &ldquo;Phone&rdquo; follows your phone&apos;s own light or dark setting. Kept on this device.</p>
       </section>
 
       <section className="you-group" aria-labelledby="you-data">

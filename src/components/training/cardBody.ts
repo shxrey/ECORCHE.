@@ -1,9 +1,7 @@
 import { reveal } from '@/components/shell/reveal';
+import { scrollBehavior } from '@/lib/motion';
 
-/** How the page scrolls by itself: smoothly, or at once for people who turn on "reduce motion". */
-export function scrollBehavior(): ScrollBehavior {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-}
+export { scrollBehavior };
 
 /**
  * How much of the screen's foot is covered (app pages): the phone's tab bar

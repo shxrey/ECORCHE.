@@ -356,7 +356,7 @@
 .you-group h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 16px; }
 .you-group .tracker-settings-row { justify-content: flex-start; margin-bottom: 0; }
 .you-note { font-size: 13px; line-height: 1.6; color: var(--ink-muted); max-width: 620px; }
-.you-group .tracker-settings-row + .you-note { margin-top: 16px; color: var(--ink-dim); }
+.you-group .tracker-settings-row + .you-note, .you-group .theme-toggle + .you-note { margin-top: 16px; color: var(--ink-dim); }
 .you-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 /* Export Backup, everyone's safety net, stands out (U5 in the review log). */
 .you-buttons .reset-btn:first-child { background: linear-gradient(135deg, var(--accent), var(--accent-bright)); border-color: transparent; color: var(--bg); }
