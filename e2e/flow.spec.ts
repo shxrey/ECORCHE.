@@ -150,7 +150,9 @@ test.describe('an open card starts with its boxes; the science is in "Form & sci
     await expect(inner.locator('.set-log-row')).toHaveCount(3);
 
     const button = card(page, 'legs-a1').getByRole('button', { name: 'Form & science' });
-    await button.click();
+    // From the keyboard first: Safari doesn't focus a button that's clicked, so only then is there a focus to give back.
+    await button.focus();
+    await page.keyboard.press('Enter');
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).locator('h3')).toHaveText('Seated Machine Shoulder Press');
     await expect(panel(page).locator('.detail-block h4').first()).toBeVisible();
@@ -228,9 +230,9 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     await expect(dock(page)).toHaveClass(/visible/);
     await expect(page.locator('#restNext')).toHaveText('Next: Seated Machine Shoulder Press, set 2');
 
-    const viewport = page.viewportSize()!;
-    // (It slides up into place.)
-    await expect.poll(async () => Math.round((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height)).toBe(viewport.height);
+    // The window's own height (Safari's engine on Windows can scale the page). It slides up into place.
+    const height = await page.evaluate(() => window.innerHeight);
+    await expect.poll(async () => Math.abs((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height - height)).toBeLessThanOrEqual(1);
     const box = (await dock(page).boundingBox())!;
     expect(Math.round(box.x)).toBe(236); // the sidebar's width
     // The page keeps that much room at its foot.
