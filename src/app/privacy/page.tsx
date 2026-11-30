@@ -106,6 +106,11 @@ export default function PrivacyPage() {
           <strong>Local storage</strong> on your device holds your training data and preferences, so the app works offline and
           loads instantly.
         </li>
+        <li>
+          <strong>Saved copies of the site&apos;s pages and files</strong> (kept by a service worker), so pages you&apos;ve
+          opened open again without a signal. They&apos;re the same for everyone and hold nothing about you. Clearing this
+          site&apos;s data in your browser removes them.
+        </li>
       </ul>
 
       <h2>5. Security</h2>
