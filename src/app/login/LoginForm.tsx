@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type FormEvent } from 'react';
 import { DocumentLink } from '@/components/DocumentLink';
+import { FULL_ACCESS_PERKS } from '@/content/nudges';
+import { safeNext } from '@/lib/app/routes';
 import { friendlyAuthError } from '@/lib/supabase/auth-errors';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -10,6 +12,17 @@ const noopSubscribe = () => () => {};
 // Supabase's email OTP length is set per project (6–10 digits; this one sends 8).
 const MIN_CODE = 6;
 const MAX_CODE = 10;
+
+/**
+ * Where to go once signed in: the page that sent the lifter here ("?next=",
+ * set by src/proxy.ts and the app pages), else Train. Only same-site
+ * addresses count. A hash the browser carried over from that page
+ * ("#pushB") comes along.
+ */
+function destination(): string {
+  const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+  return next.includes('#') || !window.location.hash ? next : next + window.location.hash;
+}
 
 /**
  * Passwordless sign-in: enter your email, receive a one-time code, type it in.
@@ -34,12 +47,6 @@ export function LoginForm() {
   const linkFailed = useSyncExternalStore(
     noopSubscribe,
     () => new URLSearchParams(window.location.search).get('error') === 'link',
-    () => false,
-  );
-  // Set by the account page after "Delete account" succeeds.
-  const accountDeleted = useSyncExternalStore(
-    noopSubscribe,
-    () => new URLSearchParams(window.location.search).get('deleted') === '1',
     () => false,
   );
   const shownError =
@@ -93,8 +100,8 @@ export function LoginForm() {
       setError(friendlyAuthError(error));
       return;
     }
-    // Full load, not router.replace: the protocol page starts fresh, signed in, and sync starts at once.
-    window.location.replace('/');
+    // Full load, not router.replace: the app starts fresh, signed in, and sync starts at once.
+    window.location.replace(destination());
   }
 
   function verifyCode(e: FormEvent) {
@@ -124,20 +131,20 @@ export function LoginForm() {
 
   return (
     <div className="auth-card">
-      <div className="section-eyebrow">{step === 'email' ? 'Account' : 'Check your inbox'}</div>
+      <div className="section-eyebrow">{step === 'email' ? 'Full access · free' : 'Check your inbox'}</div>
       {step === 'email' ? (
         <>
           <h1 className="section-title">
             Sign <span className="accent">In</span>
           </h1>
-          <p className="section-subtitle">
-            Sync every set, PR and note between your phone at the gym and your laptop. No password: we email you a code.
-          </p>
-          {accountDeleted && !shownError ? (
-            <p className="auth-msg ok" role="status" style={{ marginBottom: 'var(--space-4)' }}>
-              Your account and all its data have been deleted.
-            </p>
-          ) : null}
+          <p className="section-subtitle">One free account opens everything. No password: we email you a code.</p>
+          <ul className="auth-perks">
+            {FULL_ACCESS_PERKS.map((perk) => (
+              <li key={perk.title}>
+                <strong>{perk.title}</strong> {perk.text}
+              </li>
+            ))}
+          </ul>
           <form className="auth-form" onSubmit={sendCode}>
             <label className="auth-label" htmlFor="email">
               Email

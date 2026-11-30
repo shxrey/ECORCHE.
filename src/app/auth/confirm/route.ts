@@ -1,5 +1,6 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
+import { safeNext } from '@/lib/app/routes';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -7,7 +8,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
  * Target of the "Sign in" link in the login email. Verifying a token_hash
  * works on any device or browser (unlike a PKCE code, which only works in
  * the browser that requested it), so tapping the link in a phone's mail
- * app signs you in there.
+ * app signs you in there. Then on to Train, or a same-site "next" address
+ * (safeNext: never another site, not even through "/\evil.com").
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -29,9 +31,4 @@ export async function GET(request: NextRequest) {
 
   if (error) return NextResponse.redirect(new URL('/login?error=link', origin));
   return NextResponse.redirect(new URL(next, origin));
-}
-
-/** Only allow same-site relative redirects ("/", "/account"), never "//evil.com". */
-function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }

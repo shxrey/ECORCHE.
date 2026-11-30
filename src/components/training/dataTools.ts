@@ -1,10 +1,11 @@
 /**
  * The tracker's data buttons on the rebuilt training core: View History,
- * Export Backup, Export CSV, Auto-Backup and Import Backup. The file formats
- * are lib/training/backup.ts and csv.ts (unchanged, so old files still
- * import); this is the browser side: downloads, the file picker, the
- * "Are you sure?" step and the toasts.
+ * Export Backup, Export CSV, Auto-Backup, Import Backup and Reset Entire
+ * Week. The file formats are lib/training/backup.ts and csv.ts (unchanged,
+ * so old files still import); this is the browser side: downloads, the file
+ * picker, the "Are you sure?" step and the toasts.
  */
+import { nudge } from '@/components/app/nudge';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
 import { exercises } from '@/content/program';
 import { createSignal } from '@/lib/signal';
@@ -19,6 +20,16 @@ const historyOpen = createSignal(false);
 export const openHistory = () => historyOpen.set(true);
 export const closeHistory = () => historyOpen.set(false);
 export const useHistoryOpen = () => historyOpen.use();
+
+// ---------- Reset Entire Week ----------
+
+/** Asks first, then clears every day and moves on to the next training week, with Undo for a few seconds. */
+export function askToResetWeek(): void {
+  askToConfirm('Reset ALL progress across every session this week? This can be undone for a few seconds after.', () => {
+    const undo = trainingStore().resetWeek();
+    showToast('Reset entire week.', undo);
+  });
+}
 
 // ---------- exports ----------
 
@@ -40,12 +51,14 @@ function download(text: string, type: string, name: string) {
 /** "Export Backup": a .json file of everything, which Import Backup reads back. */
 export function exportBackup(): void {
   download(backupText(), 'application/json', backupFileName(dateKey()));
+  nudge('backup', { file: 'backup' });
 }
 
 /** "Export CSV": every logged set, one row each, weights in the shown unit. */
 export function exportCsv(): void {
   const { logMap, prefs } = trainingStore().getState();
   download(logToCsv(logMap, prefs.unit), 'text/csv', csvFileName(dateKey()));
+  nudge('backup', { file: 'csv' });
 }
 
 // ---------- Auto-Backup ----------
@@ -114,7 +127,9 @@ export async function toggleAutoBackup(): Promise<void> {
   stopWatching = trainingStore().subscribe(scheduleWrite);
   autoBackupOn.set(true);
   await writeAutoBackup();
-  if (handle) showToast('Auto-backup enabled for this session.');
+  if (!handle) return;
+  showToast('Auto-backup enabled for this session.');
+  nudge('backup', { file: 'auto' });
 }
 
 // ---------- Import Backup ----------
@@ -147,5 +162,6 @@ export async function importBackupFile(file: File | undefined): Promise<void> {
   askToConfirm(result.summary, () => {
     trainingStore().importBackup(result.contents);
     showToast('Progress imported successfully.');
+    nudge('import');
   });
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, dateKey, dot, enter, expand, openApp, reload, repsBox, row, saved, seed, weightBox } from './helpers';
+import { card, dateKey, dot, enter, expand, goTo, openApp, reload, repsBox, row, saved, seed, weightBox } from './helpers';
 
 const EX = 'legs-a1';
 const yesterday = dateKey(-1);
@@ -114,9 +114,12 @@ test.describe('logging weight, reps and RIR', () => {
     await expect(page.locator(`#warmupCalc-${EX}`)).toHaveText('50%: 50kg75%: 75kg90%: 90kg');
   });
 
-  test('kg/lb changes what is shown and typed; saved weights stay in kg', async ({ page }) => {
+  test('kg/lb (on You) changes what Train shows and takes; saved weights stay in kg', async ({ page }) => {
     await withYesterday(page);
+    await goTo(page, 'You');
     await page.locator('.unit-toggle [data-unit="lb"]').click();
+    await goTo(page, 'Train');
+    await expand(page, EX);
     await expect(weightBox(page, EX, 1)).toHaveValue('220.45');
     await expect(page.locator(`#lastSession-${EX}`)).toHaveText('Last session: 225.95lb × 6');
     await enter(page, weightBox(page, EX, 1), '225');
@@ -125,8 +128,9 @@ test.describe('logging weight, reps and RIR', () => {
 
     await reload(page);
     await expand(page, EX);
-    await expect(page.locator('.unit-toggle [data-unit="lb"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(weightBox(page, EX, 1)).toHaveValue('225');
+    await goTo(page, 'You');
+    await expect(page.locator('.unit-toggle [data-unit="lb"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test("notes are saved under today's date; the last earlier note is shown", async ({ page }) => {

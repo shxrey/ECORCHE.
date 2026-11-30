@@ -60,9 +60,30 @@
    running off the card and being cut off (rebuilt training core only). */
 .set-log-panel[data-rebuilt] .set-log-row { flex-wrap: wrap; }
 
-/* Workout Mode's fade (src/components/training/WorkoutRuntime.tsx): the same
-   steps as .kiosk-fade / .kiosk-hidden-fade / .kiosk-collapsed, on an
-   attribute React never rewrites (rebuilt training core only). */
+/* Workout Mode's fade on the long page (src/components/training/WorkoutRuntime.tsx):
+   the same steps as .kiosk-fade / .kiosk-hidden-fade / .kiosk-collapsed, on an
+   attribute React never rewrites. */
 [data-kiosk] { transition: opacity 0.35s var(--ease-smooth); }
 [data-kiosk][data-kiosk~='hidden'] { opacity: 0; pointer-events: none; }
 [data-kiosk][data-kiosk~='collapsed'] { display: none !important; }
+
+/* ===== Since the app pages (Nov 2026) ===== */
+
+/* Exercise cards to read (ExerciseInfoCard, on Program): no set buttons, so on a phone
+   the header needs no third row for them. */
+@media (max-width: 768px) {
+  .exercise-card[data-readonly] .exercise-header { grid-template-areas: "num info expand" "meta meta meta"; }
+}
+
+/* "Your account and all its data have been deleted." (AccountDeletedNote), under the nav. */
+.account-deleted-note {
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 260;
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px);
+  background: linear-gradient(var(--accent-glow), var(--accent-glow)), var(--bg-card);
+  box-shadow: var(--shadow-3);
+  animation: fadeIn 0.3s ease;
+}
+.account-deleted-note button {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px;
+  border: none; border-radius: 50%; background: none; color: inherit; cursor: pointer;
+}

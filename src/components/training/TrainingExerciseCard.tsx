@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
 import { DetailBlockView, MetaPill } from './ExerciseDetails';
 import { displayName } from '@/content/names';
@@ -11,28 +12,8 @@ import { setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
 import { LastLogged, LogPanel } from './LogPanel';
 import { useExerciseLog } from './useExerciseLog';
+import { animateBody } from './cardBody';
 import { inWorkoutMode, startRest } from './workout';
-
-/**
- * Opens or closes a card's body with a height animation. Opening animates to
- * the measured height, then lifts the cap so the body can grow (notes, etc.);
- * closing snaps to the current height first, since CSS can't animate from "none".
- */
-function animateBody(card: HTMLElement, body: HTMLElement, inner: HTMLElement, open: boolean) {
-  if (open) {
-    body.style.maxHeight = inner.scrollHeight + 'px';
-    const onEnd = (e: TransitionEvent) => {
-      if (e.target !== body || e.propertyName !== 'max-height') return;
-      if (card.classList.contains('expanded')) body.style.maxHeight = 'none';
-      body.removeEventListener('transitionend', onEnd);
-    };
-    body.addEventListener('transitionend', onEnd);
-  } else {
-    body.style.maxHeight = inner.scrollHeight + 'px';
-    void body.offsetHeight; // one reflow, so there's a height to animate from
-    body.style.maxHeight = '0px';
-  }
-}
 
 /**
  * One exercise in the rebuilt training core: tap the header (or Enter / Space)
@@ -92,6 +73,7 @@ export function TrainingExerciseCard({
     const nowDone = trainingStore().toggleSet(dayId, ex.key, idx);
     if (!nowDone) return; // unticking never erases what was logged
     if (navigator.vibrate) navigator.vibrate(50);
+    nudge('log', { exercise: name, set: ex.setDots.findIndex((dot) => dot.idx === idx) + 1 });
     // A ticked set was done: save what its boxes hold (only this set).
     log.commit(idx, { whenEdited: false });
     const state = trainingStore().getState();
