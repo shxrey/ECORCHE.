@@ -266,13 +266,13 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     await expect.poll(async () => Math.abs((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height - tabBar.y)).toBeLessThanOrEqual(2);
     const docked = (await dock(page).boundingBox())!;
 
-    // The set to do next was brought up above the timer and the "?" button.
-    const helpTop = (await page.locator('#standardsFab').boundingBox())!.y;
+    // No floating "?" over the ✓ buttons on Train (it's in the session bar), and the set to do next was brought up above the timer.
+    await expect(page.locator('#standardsFab')).toBeHidden();
     const bottomOf = async (n: number) => {
       const b = (await row(page, 'legs-a7', n).boundingBox())!;
       return b.y + b.height;
     };
-    await expect.poll(() => bottomOf(2)).toBeLessThanOrEqual(helpTop);
+    await expect.poll(() => bottomOf(2)).toBeLessThanOrEqual(docked.y);
 
     // At the very end of the page, everything (the footer too) ends above it.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -280,6 +280,21 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     expect(await bottomOf(3)).toBeLessThanOrEqual(docked.y);
     const footer = (await page.locator('.app-footer').boundingBox())!;
     expect(footer.y + footer.height).toBeLessThanOrEqual(docked.y + 1);
+  });
+});
+
+test.describe('the quick reference', () => {
+  test('on Train it is in the session bar, not floating over the sets; other pages keep the floating "?"', async ({ page }) => {
+    await openPage(page, '/train#legsA');
+    await expect(page.locator('#standardsFab')).toBeHidden();
+    await page.locator('#sessionMinibar').getByRole('button', { name: /^Quick reference/ }).click();
+    await expect(page.locator('#standardsModalOverlay')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#standardsModalOverlay')).not.toHaveClass(/open/);
+    await goTo(page, 'Week');
+    await expect(page.locator('#standardsFab')).toBeVisible();
+    await page.locator('#standardsFab').click();
+    await expect(page.locator('#standardsModalOverlay')).toHaveClass(/open/);
   });
 });
 

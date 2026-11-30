@@ -57,6 +57,14 @@ export function answerConfirm(confirmed: boolean): void {
 /** Whether "Are you sure?" is open right now (for the Escape key). */
 export const isConfirmOpen = (): boolean => confirmation.get() !== null;
 
+// ---------- the "?" quick reference (rest, RIR and deload standards) ----------
+
+const quickReference = createSignal(false);
+/** Opens the quick reference: the floating "?", or Train's session bar, where the "?" would cover the sets. */
+export const openQuickReference = () => quickReference.set(true);
+export const closeQuickReference = () => quickReference.set(false);
+export const useQuickReference = () => quickReference.use();
+
 export function useConfirmation(): { open: boolean; message: string } {
   const pending = confirmation.use();
   return { open: !!pending, message: pending?.message ?? lastQuestion };

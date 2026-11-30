@@ -49,7 +49,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   }, [auth.status, pathname]);
 
   return (
-    <div className="app-frame" data-focus={focus ? '' : undefined}>
+    <div className="app-frame" data-focus={focus ? '' : undefined} data-train={pathname === '/train' ? '' : undefined}>
       <a className="app-skip" href="#main">
         Skip to content
       </a>

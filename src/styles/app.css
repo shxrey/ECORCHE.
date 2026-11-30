@@ -439,6 +439,9 @@
 /* ===== TOASTS, "?" AND THE TEMPO PACER: ABOVE THE TAB BAR AND THE TIMER ===== */
 .app-frame .toast-stack { bottom: calc(var(--app-bottom) + 24px); }
 .app-frame .standards-fab { bottom: calc(var(--app-bottom) + 16px); }
+/* On Train the "?" is in the session bar instead (TrainingMinibar): floating, it sat over the sets' ✓ buttons. */
+.app-frame[data-train] .standards-fab { display: none; }
+.mb-help-btn { font-family: var(--font-display); font-size: 15px; color: var(--accent-bright); }
 /* The tempo pacer (still the floating pill): its corner is the main column's on a wide screen. */
 .app-frame .tempo-pacer { bottom: calc(var(--app-bottom) + 16px); }
 .app-frame .tempo-pacer:not(.visible) { transform: translateY(calc(100% + var(--app-bottom) + 48px)); }
