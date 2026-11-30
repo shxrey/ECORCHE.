@@ -57,7 +57,8 @@ test.describe('hero and the day that is showing', () => {
   });
 
   test('changing the address switches the day', async ({ page }) => {
-    await openHome(page, '#legsA');
+    // Opened with no day: "#legsA" appearing shows the page is listening to the address (PageEffects).
+    await openHome(page);
     await page.evaluate(() => (location.hash = '#pushB'));
     await expect(page.locator('#pushB')).toHaveClass(/active/);
     await expect(page.locator('#legsA')).not.toHaveClass(/active/);
@@ -90,7 +91,8 @@ test.describe('hero and the day that is showing', () => {
     ['Train', openApp],
     ['the long page', openHome],
   ] as const) {
-    test(`in Workout Mode, swiping left and right switches between Day A and B (${where})`, async ({ page }) => {
+    test(`in Workout Mode, swiping left and right switches between Day A and B (${where})`, async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', "Safari's engine on a computer can't fake touch events");
       await open(page, '#legsA');
       await page.locator('#legsA .progress-kiosk-btn').click();
       await expect(page.locator('body')).toHaveClass(/kiosk-mode/);
@@ -122,7 +124,9 @@ test.describe('nav, phone menu and scrolling', () => {
     await openHome(page, '#legsA');
     const button = page.locator('#hamburgerBtn');
     const drawer = page.locator('#mobileDrawer');
-    await button.click();
+    // From the keyboard: Safari doesn't focus a button that's clicked, so only then is there a focus to give back.
+    await button.focus();
+    await page.keyboard.press('Enter');
     await expect(drawer).toHaveClass(/open/);
     await expect(button).toHaveClass(/open/);
     await expect(button).toHaveAttribute('aria-expanded', 'true');

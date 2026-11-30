@@ -33,7 +33,9 @@ test.describe('the frame around the app pages', () => {
     for (const path of ['/train', '/week', '/program', '/learn', '/learn/anatomy', '/you']) {
       await openPage(page, path);
       const box = await menu(page).boundingBox();
-      expect(Math.round(box!.y + box!.height), path).toBe(844);
+      // The window's own height: Safari's engine on Windows can scale the page, so it's not always the 844 asked for.
+      const height = await page.evaluate(() => window.innerHeight);
+      expect(Math.abs(box!.y + box!.height - height), path).toBeLessThanOrEqual(1);
       await expect(page.locator('.app-meter'), path).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
     }
