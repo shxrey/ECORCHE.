@@ -6,7 +6,9 @@ import { ErrorReporter } from '@/components/shell/ErrorReporter';
 import { ServiceWorker } from '@/components/shell/ServiceWorker';
 import '@/styles/protocol.css';
 import '@/styles/overrides.css';
+import '@/styles/light.css';
 import { SITE_URL } from '@/lib/site';
+import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme';
 
 // Self-hosted at build time (no Google Fonts request, no layout shift).
 // src/styles/protocol/tokens.css reads these through --font-display / --font-body / --font-mono.
@@ -44,13 +46,21 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0A0B08',
-  colorScheme: 'dark',
+  // The browser bar follows the theme (the head script below matches it to the lifter's choice).
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: THEME_COLORS.light },
+    { media: '(prefers-color-scheme: dark)', color: THEME_COLORS.dark },
+  ],
+  colorScheme: 'dark light',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${anton.variable} ${inter.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Light or dark before anything is drawn (src/lib/theme.ts): sets <html data-theme>, so no dark flash on a light phone. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* The legacy runtime mutates body classes/attributes after hydration. */}
       <body data-group="legs" suppressHydrationWarning>
         {children}

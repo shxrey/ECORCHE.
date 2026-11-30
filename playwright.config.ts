@@ -24,6 +24,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // The offline service worker (public/sw.js) stays out of the way, except in e2e/pwa.spec.ts.
     serviceWorkers: 'block',
+    // The default, original look (Playwright otherwise says the phone is in light mode); e2e/theme.spec.ts tries light.
+    colorScheme: 'dark',
   },
   // (Until the switch-over on 25 Nov 2026 a second project ran these against
   // the rebuilt core at /preview, while "/" still ran the old script.)
