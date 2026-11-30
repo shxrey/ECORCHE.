@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '@/styles/auth.css';
+import { AccountNudge } from '@/components/app/AccountNudge';
 import { AccountNav } from '@/components/auth/AccountNav';
 import { Overlays } from '@/components/overlays/Overlays';
 import { Anatomy } from '@/components/sections/Anatomy';
@@ -9,6 +10,7 @@ import { SiteFooter } from '@/components/sections/SiteFooter';
 import { Sources } from '@/components/sections/Sources';
 import { Standards } from '@/components/sections/Standards';
 import { Volume } from '@/components/sections/Volume';
+import { AccountDeletedNote } from '@/components/shell/AccountDeletedNote';
 import { Hero } from '@/components/shell/Hero';
 import { PageEffects } from '@/components/shell/PageEffects';
 import { TopNav } from '@/components/shell/TopNav';
@@ -23,11 +25,13 @@ import { WorkoutRuntime } from '@/components/training/WorkoutRuntime';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 /**
- * The long-scroll blueprint, in the original order. The tracker, the
- * workout, the session bar and the pop-ups run on the training store
- * (src/lib/training); the old script no longer loads (switched over
- * 25 Nov 2026, docs/react-rebuild-plan.md). The server HTML is still the
- * original page's, and so is the saved data's format.
+ * The long page: the front door for everyone who isn't signed in
+ * (signed-in lifters are sent on to Train by src/proxy.ts). The whole
+ * original site, in its order and look, and all of it works without an
+ * account (decided 29 Nov 2026): the weekly tracker, and the workout with
+ * its set buttons, logging, session bar, timers and Workout Mode, on the
+ * same training store as the app pages, saved in this browser. Visitors who
+ * aren't signed in get a sign-in reminder now and then (AccountNudge).
  */
 export default function Home() {
   return (
@@ -47,9 +51,11 @@ export default function Home() {
       <Overlays />
       <PageEffects />
       <TrainingRuntime />
-      <WorkoutRuntime />
+      <WorkoutRuntime longPage />
       <AccountNav />
+      <AccountDeletedNote />
       <CloudSync />
+      <AccountNudge />
     </>
   );
 }

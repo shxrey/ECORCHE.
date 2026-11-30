@@ -2,9 +2,27 @@ import { expect, type Page } from '@playwright/test';
 
 type LogEntry = { w?: string; r?: string; rir?: string; pr?: boolean };
 
-/** The page has booted: its training store is up (TrainingRuntime). */
+/**
+ * An app page has booted: the frame's training store is up (TrainingRuntime),
+ * and so is the page inside the frame. The frame can be live a moment
+ * before the page is (the page's script arrives separately), so on Train and
+ * Week this also waits for "Week N of 6", which is drawn only once the page
+ * is live (with the saved ticks, and its buttons working).
+ */
 export async function appReady(page: Page) {
-  await page.waitForFunction(() => '__training' in window);
+  await page.waitForFunction(
+    () => '__training' in window && [...document.querySelectorAll('#mesocycleBanner, #weekBanner')].every((banner) => banner.textContent !== ''),
+  );
+}
+
+/**
+ * The long page has booted: it writes the shown day into the address once
+ * it's live, and its tracker (on the same training store as the app pages)
+ * has drawn "Week N of 6".
+ */
+export async function homeReady(page: Page) {
+  await expect(page).toHaveURL(/#(push|pull|legs)[AB]$/);
+  await appReady(page);
 }
 
 export interface Seed {
@@ -37,15 +55,35 @@ export async function seed(page: Page, s: Seed) {
   }, s);
 }
 
-/** Opens the protocol page and waits for it to finish booting. */
+/** Opens Train (on a day) and waits for it to finish booting. */
 export async function openApp(page: Page, hash = '#legsA') {
-  await page.goto('/' + hash);
+  await openPage(page, '/train' + hash);
+}
+
+/** Opens any app page (/week, /you…) and waits for it to finish booting. */
+export async function openPage(page: Page, path: string) {
+  await page.goto(path);
   await appReady(page);
+}
+
+/** Opens the long page (the whole original site: tracker, workout and all), the front door for visitors who aren't signed in. */
+export async function openHome(page: Page, hash = '') {
+  await page.goto('/' + hash);
+  await homeReady(page);
 }
 
 export async function reload(page: Page) {
   await page.reload();
   await appReady(page);
+}
+
+/**
+ * Moves to another app page through the menu, the way a lifter does: a
+ * client-side move, so the frame (timers, Workout Mode) stays put.
+ */
+export async function goTo(page: Page, label: 'Train' | 'Week' | 'Program' | 'Learn' | 'You') {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/${label.toLowerCase()}(#.*)?$`));
 }
 
 export const card = (page: Page, ex: string) => page.locator(`.exercise-card[data-exercise="${ex}"]`);

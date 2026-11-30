@@ -100,7 +100,8 @@ export function VolumeGrid({ cards }: { cards: VolumeCard[] }) {
 function glowExercisesFor(muscle: string) {
   const name = muscle.toLowerCase();
   const day = document.querySelector('.day-content.active');
-  if (!day) return;
+  // None, or one on a page that's kept hidden (Learn > Volume, with Train left open behind it).
+  if (!day || day.getClientRects().length === 0) return;
   const matches = Array.from(day.querySelectorAll<HTMLElement>('.exercise-card')).filter((card) =>
     Array.from(card.querySelectorAll('.muscle-tag')).some((tag) => {
       const text = (tag.textContent ?? '').toLowerCase();

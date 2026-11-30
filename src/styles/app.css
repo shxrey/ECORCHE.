@@ -1,0 +1,311 @@
+/* The app pages (src/app/(app)/): their shared frame (src/components/app/),
+   a sidebar on a wide screen and a tab bar at the bottom of a phone, and how
+   the long page's pieces sit inside it. Built only from the design tokens
+   (src/styles/protocol/tokens.css), so it reads as the same system: Anton
+   titles, mono labels, the group accent's glow. Loaded by the app pages'
+   layout only, after protocol.css and overrides.css. */
+
+.app-frame { --tabbar-h: 64px; min-height: 100vh; min-height: 100dvh; }
+
+/* "Skip to content": off-screen until a keyboard user tabs to it. */
+.app-skip {
+  position: fixed; left: 12px; top: -64px; z-index: 600;
+  padding: 10px 16px; border-radius: var(--radius-md);
+  background: var(--bg-card); border: 1px solid var(--accent); color: var(--ink);
+  font-size: 13px; font-weight: 700; text-decoration: none;
+  transition: top 0.2s var(--ease-smooth);
+}
+.app-skip:focus { top: 12px; }
+
+.app-main { min-width: 0; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+
+/* ===== MENU: TAB BAR (phones, small tablets) ===== */
+.app-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 120;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(10,11,8,0.88) 0%, rgba(10,11,8,0.96) 100%);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.app-nav-list { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 560px; margin: 0 auto; }
+.app-nav-link {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 52px; padding: 6px 2px; border-radius: var(--radius-md);
+  color: var(--ink-dim); text-decoration: none;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  transition: color 0.2s, background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-nav-link:hover { color: var(--ink); }
+.app-nav-link[aria-current='page'] { color: var(--accent-bright); background: var(--accent-glow); }
+.app-nav-link[aria-current='page'] svg { filter: drop-shadow(0 0 6px var(--accent)); }
+/* Sync status on the You tab: the same dot as the account pill (auth.css animates it). */
+.app-nav-link .dot {
+  position: absolute; top: 7px; left: calc(50% + 7px);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent);
+}
+.app-brand, .app-meter, .app-nav-foot { display: none; }
+
+/* ===== MENU: SIDEBAR (wide screens) ===== */
+@media (min-width: 1024px) {
+  .app-frame { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  .app-main { padding-bottom: 0; }
+  .app-nav {
+    position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 26px;
+    padding: 26px 16px 22px;
+    background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
+    border-top: 0; border-right: 1px solid var(--border);
+    box-shadow: none; backdrop-filter: none;
+  }
+  .app-brand { display: block; padding: 0 12px; text-decoration: none; }
+  .app-nav-list { display: flex; flex-direction: column; gap: 4px; max-width: none; margin: 0; }
+  .app-nav-link {
+    flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 10px 12px;
+    font-family: var(--font-body); font-size: 14px; letter-spacing: 0.02em; text-transform: none; color: var(--ink-muted);
+  }
+  .app-nav-link[aria-current='page'] { box-shadow: inset 2px 0 0 var(--accent); }
+  .app-nav-link .dot { position: static; margin-left: auto; }
+
+  .app-meter {
+    display: flex; flex-direction: column; gap: 7px; padding: 14px 14px 16px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    color: var(--ink); text-decoration: none; transition: border-color 0.2s;
+  }
+  .app-meter:hover { border-color: var(--border-strong); }
+  .app-nav-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: auto; padding: 0 6px; }
+  .app-frame[data-focus] { grid-template-columns: minmax(0, 1fr); }
+}
+.app-meter-label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
+.app-meter-num { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--ink); }
+.app-meter-num span { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; color: var(--ink-muted); }
+.app-meter-bar { display: block; height: 6px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.app-meter-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transform-origin: left; transition: transform 0.6s ease; }
+.app-account { max-width: 100%; }
+.app-nav-feedback {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-dim); text-decoration: none;
+}
+.app-nav-feedback:hover, .app-nav-feedback:focus-visible { color: var(--accent-bright); }
+
+/* Workout Mode on Train: the menu, the page footer and the "?" button fold away, like the long page's nav did. */
+.app-frame[data-focus] .app-nav, .app-frame[data-focus] .app-footer, .app-frame[data-focus] .standards-fab { display: none; }
+.app-frame[data-focus] .app-main { padding-bottom: 0; }
+
+/* ===== PAGES ===== */
+.app-main .section { padding: 44px clamp(20px, 4vw, 48px) 40px; }
+.app-page-header .section-title { font-size: clamp(34px, 4.2vw, 50px); }
+.app-page-header .section-subtitle { margin-bottom: 32px; }
+@media (max-width: 768px) {
+  .app-main .section { padding: 28px 16px 24px; }
+  .app-page-header .section-subtitle { margin-bottom: 24px; font-size: 15px; }
+}
+
+/* ===== TRAIN ===== */
+/* The session bar sits at the top of Train the whole time (TrainingMinibar
+   `pinned`), in the page's flow rather than over it. */
+.session-minibar.pinned { position: sticky; top: 0; margin-top: 0; transform: none; }
+/* A day scrolled to (Workout Mode, a link) lands below the pinned bar. */
+.app-main .day-content { scroll-margin-top: 64px; }
+@media (max-width: 768px) { .app-main .day-content { scroll-margin-top: 96px; } }
+
+/* The session strip (src/components/training/SessionStrip.tsx): the
+   tracker's six day cards in one row, sliding sideways on a phone. */
+.session-strip { max-width: 1200px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 48px) 0; }
+.session-strip .mesocycle-banner { margin: 0 0 14px; }
+.session-strip .tracker-week-grid {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(136px, 1fr);
+  overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+  /* Room for the shown day's glow ring and the hover lift inside the scroller. */
+  padding: 8px; margin: -8px;
+  scrollbar-width: none;
+}
+.session-strip .tracker-week-grid::-webkit-scrollbar { display: none; }
+.session-strip .tracker-day-card { scroll-snap-align: start; }
+@media (max-width: 768px) {
+  .session-strip { padding: 16px 16px 0; }
+  .session-strip .tracker-week-grid { grid-auto-columns: 132px; scroll-padding: 0 8px; }
+}
+/* Workout Mode: only the session bar and the workout stay. */
+.app-frame[data-focus] .session-strip { display: none; }
+
+/* A part of a page in another group's colours than the shown training day
+   (Program's day tabs): the same switch as body[data-group] in base.css. */
+[data-accent="push"] { --accent: var(--flame); --accent-bright: var(--flame-bright); --accent-dim: var(--flame-dim); --accent-glow: var(--flame-glow); }
+[data-accent="pull"] { --accent: var(--moss); --accent-bright: var(--moss-bright); --accent-dim: var(--moss-dim); --accent-glow: var(--moss-glow); }
+[data-accent="legs"] { --accent: var(--frost); --accent-bright: var(--frost-bright); --accent-dim: var(--frost-dim); --accent-glow: var(--frost-glow); }
+
+/* Links inside a lead paragraph ("Why this tempo"). */
+.app-main .section-subtitle a { color: var(--accent-bright); text-underline-offset: 3px; }
+
+/* ===== PROGRAM ===== */
+/* Six day tabs in the hero's pill style; three by two on a phone. */
+.program-day-tabs { display: flex; flex-wrap: wrap; margin-bottom: 26px; }
+.program-day-tabs .group-tab { padding: 10px 18px; }
+@media (max-width: 640px) {
+  .program-day-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 22px; width: 100%; }
+  .program-day-tabs .group-tab { padding: 10px 4px; }
+}
+.program-day-intro { margin-bottom: 24px; }
+.program-day-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3.4vw, 40px); line-height: 1; color: var(--ink); }
+.program-day-title .accent { color: var(--accent); }
+.program-day-facts { margin-top: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-bright); }
+.program-day-text { margin-top: 10px; max-width: 680px; font-size: 14.5px; color: var(--ink-muted); }
+
+/* ===== LEARN ===== */
+/* Read by screen readers and search engines, not drawn (each section shows its own big title). */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.learn-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.learn-card {
+  position: relative; display: flex; flex-direction: column; gap: 8px; height: 100%;
+  padding: 24px 24px 22px; border-radius: 20px;
+  background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-1);
+  color: var(--ink); text-decoration: none;
+  transition: border-color 0.25s ease, transform 0.3s var(--ease-spring);
+}
+.learn-card:hover, .learn-card:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+.learn-card-n { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--accent); text-shadow: 0 0 20px var(--accent-glow); }
+.learn-card-title { font-family: var(--font-display); font-size: 28px; line-height: 1.05; letter-spacing: 0.01em; }
+.learn-card-text { flex: 1; font-size: 14px; color: var(--ink-muted); }
+.learn-card-go { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-bright); }
+
+.learn-crumb { max-width: 1200px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 48px) 0; }
+.learn-crumb a, .learn-crumb a:visited {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-dim); text-decoration: none;
+}
+.learn-crumb a:hover, .learn-crumb a:focus-visible { color: var(--accent-bright); }
+/* The section right under the crumb needs less room above it. */
+.learn-page > .section { padding-top: 20px; }
+
+.learn-next { max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px) 48px; }
+.learn-next-card {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label arrow" "title arrow" "text arrow"; gap: 4px 20px; align-items: center;
+  padding: 22px 26px; border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent-glow), transparent 70%), var(--bg-card);
+  border: 1px solid var(--border-strong); color: var(--ink); text-decoration: none;
+  transition: border-color 0.25s ease;
+}
+.learn-next-card:hover, .learn-next-card:focus-visible { border-color: var(--accent); }
+.learn-next-label { grid-area: label; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-bright); }
+.learn-next-title { grid-area: title; font-family: var(--font-display); font-size: clamp(26px, 3vw, 34px); line-height: 1.05; }
+.learn-next-text { grid-area: text; font-size: 14px; color: var(--ink-muted); }
+.learn-next-arrow { grid-area: arrow; font-size: 28px; color: var(--accent-bright); }
+@media (max-width: 768px) {
+  .learn-crumb { padding: 20px 16px 0; }
+  .learn-page > .section { padding-top: 12px; }
+  .learn-next { padding: 0 16px 32px; }
+  .learn-next-card { padding: 18px 18px; }
+}
+
+/* ===== WEEK ===== */
+.week-page { max-width: 980px; }
+.week-page .mesocycle-banner { margin: 0 0 16px; }
+.week-summary { margin-bottom: 24px; }
+.week-summary .tracker-top { margin-bottom: 8px; }
+.week-summary .tracker-info h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+.week-summary .tracker-reset-all { justify-content: flex-start; }
+@media (max-width: 768px) { .week-summary { padding: 24px 20px; } }
+
+/* Sets by muscle (src/components/training/MuscleWeek.tsx): a row per muscle,
+   in the Volume section's colours. */
+.muscle-week { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 28px 32px; }
+.muscle-week h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+.muscle-week-lead { font-size: 13px; color: var(--ink-muted); margin-bottom: 18px; }
+.muscle-week-list { list-style: none; display: flex; flex-direction: column; }
+.muscle-week-row {
+  display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 64px; align-items: center; gap: 16px;
+  padding: 11px 0; border-top: 1px solid var(--border);
+}
+.muscle-week-row:first-child { border-top: none; }
+.muscle-week-name { display: flex; flex-direction: column; font-size: 14px; font-weight: 700; color: var(--ink); }
+.muscle-week-last { font-size: 11.5px; font-weight: 500; color: var(--ink-dim); }
+.muscle-week-bar { display: block; height: 8px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+.muscle-week-bar > span { display: block; height: 100%; border-radius: 6px; transform-origin: left; transition: transform 0.6s var(--ease-out-expo); }
+.muscle-week-count { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; white-space: nowrap; }
+.muscle-week-count > span { color: var(--ink-dim); font-weight: 500; }
+.muscle-week-row.complete .muscle-week-count { color: var(--accent-bright); }
+.muscle-week-note { margin-top: 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-dim); max-width: 680px; }
+.muscle-week-note a { color: var(--ink-muted); text-underline-offset: 3px; }
+.muscle-week-note a:hover { color: var(--accent-bright); }
+@media (max-width: 768px) {
+  .muscle-week { padding: 22px 16px; border-radius: 20px; }
+  .muscle-week-row { grid-template-columns: minmax(0, 1fr) 56px; grid-template-areas: "name count" "bar bar"; gap: 6px 12px; }
+  .muscle-week-name { grid-area: name; }
+  .muscle-week-bar { grid-area: bar; }
+  .muscle-week-count { grid-area: count; }
+}
+
+/* ===== YOU ===== */
+/* Each group is a tracker panel: the card, the border, the big radius. */
+.you-page { max-width: 880px; }
+.you-group {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px;
+  padding: 28px 32px; margin-bottom: 20px;
+}
+.you-group h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 16px; }
+.you-group .tracker-settings-row { justify-content: flex-start; margin-bottom: 0; }
+.you-note { font-size: 13px; line-height: 1.6; color: var(--ink-muted); max-width: 620px; }
+.you-group .tracker-settings-row + .you-note { margin-top: 16px; color: var(--ink-dim); }
+.you-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+/* Export Backup, everyone's safety net, stands out (U5 in the review log). */
+.you-buttons .reset-btn:first-child { background: linear-gradient(135deg, var(--accent), var(--accent-bright)); border-color: transparent; color: var(--bg); }
+.you-buttons .reset-btn:first-child:hover { color: var(--bg); filter: brightness(1.08); }
+/* The account card (AccountPanel) is the group itself. */
+.you-account { padding: 0; background: none; border: none; }
+.you-account .auth-card { margin: 0; max-width: none; box-shadow: none; border-radius: 24px; border-color: var(--border); }
+.you-account .auth-card .section-title { font-size: clamp(32px, 4vw, 44px); }
+@media (max-width: 768px) {
+  .you-group { padding: 22px 18px; border-radius: 20px; }
+  .you-account .auth-card { padding: var(--space-5) var(--space-4); }
+}
+
+.app-footer { max-width: 1200px; margin: 0 auto; padding: 28px 16px 36px; text-align: center; border-top: 1px solid var(--border); }
+.app-footer .auth-legal { margin-top: 0; }
+.app-footer-sign { margin-top: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-dim); }
+
+/* ===== FLOATING TIMERS, TOASTS AND "?" ABOVE THE TAB BAR ===== */
+@media (max-width: 1023px) {
+  .app-frame:not([data-focus]) .rest-timer { bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom)); }
+  .app-frame:not([data-focus]) .toast-stack { bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+  .app-frame:not([data-focus]) .standards-fab { bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom)); }
+  /* Hidden timers slide all the way below the tab bar, not just behind it. */
+  .app-frame .rest-timer:not(.visible) { transform: translateY(calc(100% + var(--tabbar-h) + 48px)); }
+}
+/* The tempo pacer's corner on a wide screen is the main column's, not the sidebar's foot. */
+@media (min-width: 1024px) {
+  .app-frame:not([data-focus]) .tempo-pacer { left: calc(236px + var(--space-5)); }
+}
+
+/* ===== VISITORS WITHOUT AN ACCOUNT ===== */
+/* The app is what an account adds: a visitor on Program or Learn (the open
+   preview) sees Train, Week and You with a padlock, leading to sign in. */
+.app-nav-link[data-locked] { color: var(--ink-dim); }
+.app-nav-lock {
+  position: absolute; top: 6px; left: calc(50% + 6px);
+  color: var(--accent-bright); filter: drop-shadow(0 0 4px var(--accent));
+}
+@media (min-width: 1024px) {
+  .app-nav-lock { position: static; margin-left: auto; }
+}
+
+/* The sidebar's foot (AppNav's AccountChip): "Guest · preview", then "Get full access". */
+.app-guest { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.app-guest-state {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim);
+}
+.app-guest-state .dot {
+  box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid var(--accent-bright); box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* The sign-in reminder's card (AccountNudge; styled in auth.css): on a wide
+   screen, the main column's corner, not the sidebar's. */
+@media (min-width: 1024px) {
+  .app-frame .nudge { left: calc(236px + var(--space-5)); }
+}

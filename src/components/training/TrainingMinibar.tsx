@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { nudge } from '@/components/app/nudge';
 import { days } from '@/content/program';
 import { trainingStore, useSecondClock, useTraining } from '@/lib/training/client';
 import { dayProgress } from '@/lib/training/progress';
@@ -15,11 +16,14 @@ const ICON = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke
 /**
  * The sticky session bar in the rebuilt training core: the shown day's name,
  * progress and workout timer, the rest countdown, and the switches for voice
- * cues, high contrast, the tempo pacer and Workout Mode. Shown once the hero
- * scrolls out of view, and always in Workout Mode. Same markup as the
+ * cues, high contrast, the tempo pacer and Workout Mode. Same markup as the
  * original page until it's live.
+ *
+ * On a page with the long page's hero it slides in once the hero scrolls out
+ * of view, and always in Workout Mode. `pinned` (Train) keeps it at the top
+ * of the page all the time instead (styled in src/styles/app.css).
  */
-export function TrainingMinibar() {
+export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
   const hydrated = useHydrated();
   const view = useView();
   const doneMap = useTraining((s) => s.doneMap);
@@ -40,22 +44,28 @@ export function TrainingMinibar() {
   // Shown once the hero has scrolled away (an observer, not a scroll listener).
   const [heroGone, setHeroGone] = useState(false);
   useEffect(() => {
+    if (pinned) return;
     const hero = document.querySelector('.hero');
     if (!hero) return;
     const observer = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting), { rootMargin: '-120px 0px 0px 0px', threshold: 0 });
     observer.observe(hero);
     return () => observer.disconnect();
-  }, []);
+  }, [pinned]);
 
   const toggleAudio = () => {
     const next = !audio;
     trainingStore().setPrefs({ audio: next });
     // Stop anything mid-sentence the moment voice cues are muted.
     if (!next) hush();
+    nudge('settings');
+  };
+  const toggleContrast = () => {
+    trainingStore().setPrefs({ highContrast: !highContrast });
+    nudge('settings');
   };
 
   return (
-    <div className={heroGone || workoutMode ? 'session-minibar visible' : 'session-minibar'} id="sessionMinibar">
+    <div className={pinned ? 'session-minibar visible pinned' : heroGone || workoutMode ? 'session-minibar visible' : 'session-minibar'} id="sessionMinibar">
       <span className="mb-day" id="mbDay">
         {day.title} {day.letter}
       </span>{' '}
@@ -116,7 +126,7 @@ export function TrainingMinibar() {
         type="button"
         className={hydrated && highContrast ? 'mb-audio-btn active' : 'mb-audio-btn'}
         id="mbHighContrastBtn"
-        onClick={() => trainingStore().setPrefs({ highContrast: !highContrast })}
+        onClick={toggleContrast}
         aria-label="Toggle high contrast gym mode"
         title="High contrast gym mode"
         aria-pressed={highContrast}

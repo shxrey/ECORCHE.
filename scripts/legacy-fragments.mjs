@@ -60,7 +60,7 @@ export function legacyFragments(src = readReference()) {
       `<a href="${FEEDBACK_HREF}" data-feedback>Feedback</a></p>` +
       '\n  <p style="margin-top:18px;font-size:11px;letter-spacing:0.08em;color:var(--ink-dim);font-family:var(--font-mono);">~ shrey</p>'],
     // kg / lb switch (2026-11-24) beside Auto-Rest, now drawn by
-    // src/components/training/Tracker.tsx and styled in src/styles/overrides.css.
+    // src/components/training/TrainingSettings.tsx and styled in src/styles/overrides.css.
     ['tracker', '<div class="tracker-settings-row">\n',
       '<div class="tracker-settings-row">\n' +
       '      <div class="unit-toggle" role="group" aria-label="Weight unit">\n' +

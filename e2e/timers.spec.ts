@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, confirmDialog, dot, expand, openApp, reload } from './helpers';
+import { card, confirmDialog, dot, expand, goTo, openApp, openHome, openPage, reload } from './helpers';
 
 /** Scrolls to the workout so the sticky mini-bar (and its buttons) appears. */
 async function showMinibar(page: Page) {
@@ -15,13 +15,14 @@ test.describe('timers', () => {
     await expect(page.locator('#rtTime')).toHaveText(/^\d+:\d\d$/);
   });
 
-  test('with Auto-Rest off, ticking a set does not start it, and the choice is remembered', async ({ page }) => {
-    await openApp(page);
+  test('with Auto-Rest off (on You), ticking a set does not start it, and the choice is remembered', async ({ page }) => {
+    await openPage(page, '/you');
     await page.locator('label.auto-rest-toggle').click();
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
+    await goTo(page, 'Train');
     await dot(page, 'legs-a1', 1).click();
     await expect(page.locator('#restTimer')).not.toHaveClass(/visible/);
-    await reload(page);
+    await openPage(page, '/you');
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
   });
 
@@ -73,8 +74,23 @@ test.describe('Workout Mode and gym settings', () => {
     await expect(button).toHaveText('Start Workout');
   });
 
-  test('Workout Mode folds away the rest of the page and keeps the session bar up', async ({ page }) => {
+  test('Workout Mode folds away the menu and the session strip and keeps the session bar up', async ({ page }) => {
     await openApp(page);
+    await page.locator('#legsA .progress-kiosk-btn').click();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+    await expect(page.locator('.session-strip')).toBeHidden();
+    await expect(page.locator('#sessionMinibar')).toHaveClass(/visible/);
+    await expect(page.locator('#kioskMinibarBtn')).toHaveText('Finish Workout');
+
+    await page.locator('#kioskMinibarBtn').click();
+    await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.locator('.session-strip')).toBeVisible();
+    await expect(page.locator('#legsA .progress-kiosk-btn')).toHaveText('Start Workout');
+  });
+
+  test('on the long page, Workout Mode folds away the rest of the page and keeps the session bar up', async ({ page }) => {
+    await openHome(page, '#legsA');
     await page.locator('#legsA .progress-kiosk-btn').click();
     await expect(page.locator('.hero')).toBeHidden();
     await expect(page.locator('#tracker')).toBeHidden();
@@ -84,6 +100,7 @@ test.describe('Workout Mode and gym settings', () => {
     await page.locator('#kioskMinibarBtn').click();
     await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
     await expect(page.locator('.hero')).toBeVisible();
+    await expect(page.locator('#tracker')).toBeVisible();
     await expect(page.locator('#legsA .progress-kiosk-btn')).toHaveText('Start Workout');
   });
 
