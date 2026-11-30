@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { exercises } from '../src/content/program';
 import { applyBackup, readBackup } from '../src/lib/training/backup';
 import type { TrainingState } from '../src/lib/training/types';
-import { confirmDialog, dateKey, dot, expand, goTo, openApp, openPage, seed, weightBox } from './helpers';
+import { confirmDialog, dateKey, dot, expand, goTo, openApp, openPage, seed, tickWithoutNumbers, weightBox } from './helpers';
 import { NOW, randomData, TODAY } from './random-data';
 
 const yesterday = dateKey(-1);
@@ -45,7 +45,7 @@ test.describe('backups and exports', () => {
     test.slow(); // two full page loads
     await seed(page, { logMap: { 'legs-a1': { [yesterday]: { 1: { w: '100', r: '8', rir: '1' } } } } });
     await openApp(page);
-    await dot(page, 'legs-a2', 1).click();
+    await tickWithoutNumbers(page, 'legs-a2', 1);
     await goTo(page, 'You');
 
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export Backup' }).click()]);
@@ -67,6 +67,8 @@ test.describe('backups and exports', () => {
     await confirmDialog(fresh);
     await expect(fresh.locator('#toastStack')).toContainText('Progress imported successfully.');
     await goTo(fresh, 'Train');
+    // Train opens on the session after the one started (Push A): back to Legs A.
+    await fresh.locator('.tracker-day-card', { hasText: 'Leg Day A' }).click();
     await expect(dot(fresh, 'legs-a2', 1)).toHaveClass(/done/);
     await expand(fresh, 'legs-a1');
     await expect(weightBox(fresh, 'legs-a1', 1)).toHaveValue('100');
@@ -75,7 +77,7 @@ test.describe('backups and exports', () => {
 
   test('a file that is not a backup is refused and changes nothing', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await goTo(page, 'You');
     await page.locator('#importFileInput').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
     await expect(page.locator('#toastStack')).toContainText(/not look like|could not import/i);
@@ -95,8 +97,8 @@ test.describe('backups and exports', () => {
   test("View History counts this week's sets", async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 10, 25, 15, 0));
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
-    await dot(page, 'legs-a1', 2).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
+    await tickWithoutNumbers(page, 'legs-a1', 2);
     await goTo(page, 'Week');
     await page.getByRole('button', { name: 'View History' }).click();
     await expect(page.locator('#historyModalOverlay')).toHaveClass(/open/);
@@ -110,7 +112,7 @@ test.describe('backups and exports', () => {
   test("on a Sunday, View History counts that day's sets in this week", async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 10, 29, 15, 0)); // Sunday
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await goTo(page, 'Week');
     await page.getByRole('button', { name: 'View History' }).click();
     await expect(page.locator('#histThisWeek')).toHaveText('1');
@@ -119,8 +121,8 @@ test.describe('backups and exports', () => {
   test('View History draws the last 14 days, today last, and closes with ✕, Escape or the backdrop', async ({ page }) => {
     await seed(page, { sessionsMap: { [dateKey(-3)]: 4, [dateKey(-20)]: 9 } });
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
-    await dot(page, 'legs-a1', 2).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
+    await tickWithoutNumbers(page, 'legs-a1', 2);
     await goTo(page, 'Week');
     const dialog = page.locator('#historyModalOverlay');
     const bars = page.locator('#historySparkline .hs-bar');
@@ -147,7 +149,7 @@ test.describe('backups and exports', () => {
 
   test('cancelling an import changes nothing', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await goTo(page, 'You');
     const other = { app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: { 'push-a1-set1': true } };
     await page.locator('#importFileInput').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
@@ -213,10 +215,10 @@ test.describe('auto-backup', () => {
     expect(writes[0]).toMatchObject({ app: 'hypertrophy-blueprint', doneMap: {} });
 
     await goTo(page, 'Train');
-    await dot(page, 'legs-a1', 1).click();
-    await dot(page, 'legs-a1', 2).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
+    await tickWithoutNumbers(page, 'legs-a1', 2);
     await page.clock.runFor(6000);
-    await expect.poll(async () => (await backupWrites(page)).length).toBe(2); // two taps, one write
+    await expect.poll(async () => (await backupWrites(page)).length).toBe(2); // two sets ticked, one write
     writes = await backupWrites(page);
     expect(writes[1].doneMap).toEqual({ 'legs-a1-set1': true, 'legs-a1-set2': true });
 
@@ -226,7 +228,7 @@ test.describe('auto-backup', () => {
     await expect(button).not.toHaveClass(/active-toggle/);
     await expect(page.locator('#toastStack')).toContainText('Auto-backup turned off.');
     await goTo(page, 'Train');
-    await dot(page, 'legs-a1', 3).click();
+    await tickWithoutNumbers(page, 'legs-a1', 3);
     await page.clock.runFor(6000);
     expect(await backupWrites(page)).toHaveLength(2);
   });

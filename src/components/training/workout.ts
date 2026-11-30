@@ -8,6 +8,7 @@ import { announce } from '@/components/overlays/feedback';
 import { displayName } from '@/content/names';
 import { days, exerciseByKey } from '@/content/program';
 import { trainingStore } from '@/lib/training/client';
+import { dayById, describeSet, nextSet, type SetRef } from '@/lib/training/next';
 import { setKey } from '@/lib/training/progress';
 import { createSignal } from '@/lib/signal';
 import { viewStore } from '@/lib/view';
@@ -32,6 +33,11 @@ export function formatElapsed(ms: number): string {
 
 // ---------- rest timer ----------
 
+/** The set a rest follows, on Train: what the docked timer's "Next:" counts from. */
+export interface RestAfter extends SetRef {
+  dayId: string;
+}
+
 export interface Rest {
   visible: boolean;
   /** Reached 0:00 (red, chimed). */
@@ -40,10 +46,14 @@ export interface Rest {
   endTime: number;
   /** Whole seconds left, as shown. */
   remaining: number;
+  /** How long it was set for (+15 s can stretch it), for the docked timer's draining bar. */
+  length: number;
+  /** The set that started it, on Train; null on the long page. */
+  after: RestAfter | null;
 }
 
 // Hidden, showing the original page's "1:30" until first used.
-const rest = createSignal<Rest>({ visible: false, done: false, endTime: 0, remaining: 90 });
+const rest = createSignal<Rest>({ visible: false, done: false, endTime: 0, remaining: 90, length: 90, after: null });
 export const useRest = () => rest.use();
 
 let ticker: ReturnType<typeof setInterval> | null = null;
@@ -61,10 +71,11 @@ function stopTicking() {
 /**
  * Starts a rest of `seconds`. Counted from its end time, not by ticks, so it
  * stays right when the phone throttles a background tab. Call it from a tap:
- * that's when the browser lets the chime's audio start.
+ * that's when the browser lets the chime's audio start. Train passes the set
+ * just ticked (`after`), so the timer can say what's next.
  */
-export function startRest(seconds: number): void {
-  rest.set({ visible: true, done: false, endTime: Date.now() + seconds * 1000, remaining: seconds });
+export function startRest(seconds: number, after: RestAfter | null = null): void {
+  rest.set({ visible: true, done: false, endTime: Date.now() + seconds * 1000, remaining: seconds, length: seconds, after });
   announce(`Resting ${seconds} seconds.`);
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -99,7 +110,7 @@ export function adjustRest(deltaSeconds: number): void {
   const now = Date.now();
   const endTime = Math.max(r.endTime, now) + deltaSeconds * 1000;
   const remaining = Math.max(0, Math.round((endTime - now) / 1000));
-  rest.set({ ...r, endTime, remaining, done: remaining > 0 ? false : r.done });
+  rest.set({ ...r, endTime, remaining, length: Math.max(r.length, remaining), done: remaining > 0 ? false : r.done });
   if (remaining > 0 && !ticker) startTicking();
 }
 
@@ -146,10 +157,21 @@ function nextExerciseName(): string | null {
   return null;
 }
 
-/** "Rest over. Next up: …", only with voice cues on and the page in front of the lifter. */
+/** On Train, the set after the one this rest follows ("Barbell Back Squats, set 2"); null when there's none, or no such set. */
+export function restNext(r: Rest, done = trainingStore().getState().doneMap): string | null {
+  const day = r.after ? dayById(r.after.dayId) : undefined;
+  const next = day ? nextSet(day, done, r.after) : null;
+  return next ? describeSet(next) : null;
+}
+
+/**
+ * "Rest over. Next up: …", only with voice cues on and the page in front of
+ * the lifter. On Train it names the set, as the docked timer does.
+ */
 function sayRestOver() {
   if (!audioOn() || document.visibilityState !== 'visible') return;
-  const next = nextExerciseName();
+  const r = rest.get();
+  const next = r.after ? restNext(r) : nextExerciseName();
   speak(next ? `Rest over. Next up: ${next}` : 'Rest over.');
 }
 

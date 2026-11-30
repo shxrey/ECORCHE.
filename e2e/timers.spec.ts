@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, confirmDialog, dot, expand, goTo, openApp, openHome, openPage, reload } from './helpers';
+import { card, confirmDialog, dot, expand, goTo, openApp, openHome, openPage, reload, tickWithoutNumbers } from './helpers';
 
 /** Scrolls to the workout so the sticky mini-bar (and its buttons) appears. */
 async function showMinibar(page: Page) {
@@ -10,7 +10,7 @@ async function showMinibar(page: Page) {
 test.describe('timers', () => {
   test('ticking a set starts the rest timer (Auto-Rest is on by default)', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await expect(page.locator('#restTimer')).toHaveClass(/visible/);
     await expect(page.locator('#rtTime')).toHaveText(/^\d+:\d\d$/);
   });
@@ -20,7 +20,7 @@ test.describe('timers', () => {
     await page.locator('label.auto-rest-toggle').click();
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
     await goTo(page, 'Train');
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await expect(page.locator('#restTimer')).not.toHaveClass(/visible/);
     await openPage(page, '/you');
     await expect(page.locator('#autoRestToggle')).not.toBeChecked();
@@ -28,7 +28,7 @@ test.describe('timers', () => {
 
   test('the rest timer takes ±15 seconds, counts down in the session bar too, and closes', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await expect(page.locator('#restTimer')).toHaveClass(/visible/);
     const seconds = async () => {
       const [m, sec] = (await page.locator('#rtTime').textContent())!.split(':').map(Number);
@@ -43,7 +43,7 @@ test.describe('timers', () => {
     expect(await seconds()).toBeLessThanOrEqual(before);
     await expect(page.locator('#mbRest')).toHaveText(/^\d+:\d\d rest$/);
 
-    await page.getByRole('button', { name: 'Dismiss timer' }).click();
+    await page.locator('#restTimer').getByRole('button', { name: 'Skip' }).click();
     await expect(page.locator('#restTimer')).not.toHaveClass(/visible/);
     await expect(page.locator('#mbRest')).toHaveText('');
   });
@@ -51,7 +51,7 @@ test.describe('timers', () => {
   test("the session timer starts with the day's first set and resets with the day", async ({ page }) => {
     await openApp(page);
     await expect(page.locator('#mbSessionTimer')).toHaveText('00:00');
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     await expect(page.locator('#mbSessionTimer')).not.toHaveText('00:00', { timeout: 4000 });
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('hb_sessionTimerStarts_v1') || '{}')))).toEqual(['legsA']);
 
@@ -118,8 +118,8 @@ test.describe('Workout Mode and gym settings', () => {
     await expect(page.locator('body')).not.toHaveClass(/kiosk-mode/);
   });
 
-  test('in Workout Mode an open exercise says what comes next, and finishing it folds it away', async ({ page }) => {
-    await openApp(page);
+  test("on the long page, in Workout Mode an open exercise says what comes next, and finishing it folds it away", async ({ page }) => {
+    await openHome(page, '#legsA');
     await expand(page, 'legs-a3');
     await page.locator('#legsA .progress-kiosk-btn').click();
     const teaser = card(page, 'legs-a3').locator('.next-up-teaser');

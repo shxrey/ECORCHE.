@@ -61,7 +61,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
           <p className="app-footer-sign">Not medical advice. ~ shrey</p>
         </footer>
       </main>
-      <Overlays standardsHref="/program#standards" />
+      <Overlays standardsHref="/program#standards" restDock />
       <FrameEffects />
       <TrainingRuntime />
       <WorkoutRuntime />

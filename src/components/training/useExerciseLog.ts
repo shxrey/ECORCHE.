@@ -136,7 +136,11 @@ export function useExerciseLog(ex: Exercise) {
     if (whenEdited && !edited) return;
     const blank = !row.weight && !row.reps && !row.rir;
     if (!whenEdited && blank) return; // ticked with nothing in the boxes: nothing to log
-    const pr = trainingStore().logSet(ex.key, idx, { w: weightBoxToKg(row.weight, row.weightKg, unit), r: row.reps, rir: row.rir });
+    const input = { w: weightBoxToKg(row.weight, row.weightKg, unit), r: row.reps, rir: row.rir };
+    // Ticked right after leaving a box, which saved this very set: nothing new to save (or celebrate twice).
+    const saved = history?.[today]?.[idx];
+    if (!whenEdited && saved && saved.w === input.w && saved.r === input.r && saved.rir === input.rir) return;
+    const pr = trainingStore().logSet(ex.key, idx, input);
     if (pr) {
       celebrate(idx);
       nudge('pr', { exercise: displayName(ex), value: shownSet(row.weight, row.reps, unit) });

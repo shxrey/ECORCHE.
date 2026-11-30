@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dateKey, dot, expand, goTo, openApp, weightBox } from './helpers';
+import { dateKey, dot, expand, goTo, openApp, tickWithoutNumbers, weightBox } from './helpers';
 
 /*
  * What cloud sync relies on (src/lib/sync, through trainingStoreBridge): the
@@ -13,7 +13,7 @@ const today = dateKey(0);
 test.describe('what sync relies on', () => {
   test('readState reports every map, the running timers and every preference', async ({ page }) => {
     await openApp(page);
-    await dot(page, 'legs-a1', 1).click();
+    await tickWithoutNumbers(page, 'legs-a1', 1);
     const state = await page.evaluate(() => (window as unknown as { __training: Store }).__training.readState());
     expect(state).toMatchObject({
       doneMap: { 'legs-a1-set1': true },
