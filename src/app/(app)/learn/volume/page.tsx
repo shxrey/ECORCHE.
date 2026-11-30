@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function LearnVolumePage() {
   return (
     <LearnPage slug="volume">
-      <Volume />
+      <Volume onLearn />
     </LearnPage>
   );
 }
