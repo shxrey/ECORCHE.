@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { VolumeCard } from '@/content/volume';
 import { useToday, useTraining } from '@/lib/training/client';
 import { volumeLine } from '@/lib/training/volume';
+import { scrollBehavior } from '@/lib/motion';
 import { useHydrated } from '@/lib/useHydrated';
 
 /** "12 logged so far · last trained yesterday", from the training store (rebuilt core only). */
@@ -131,5 +132,5 @@ function glowExercisesFor(muscle: string) {
       card.style.boxShadow = '';
     }, 1400);
   }
-  matches[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  matches[0]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 }

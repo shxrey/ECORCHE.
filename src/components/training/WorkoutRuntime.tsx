@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { scrollBehavior } from '@/lib/motion';
 import { viewStore } from '@/lib/view';
 import { warmUpVoices } from './voice';
 import { finishWorkoutMode, hideRest, inWorkoutMode, keepScreenOn, letScreenSleep, stopTempo, subscribeWorkoutMode, tempoActive, tickRest } from './workout';
@@ -56,7 +57,7 @@ export function WorkoutRuntime({ longPage = false }: { longPage?: boolean }) {
         if (els.length) collapseTimer = setTimeout(() => els.forEach((el) => setFade(el, 'fade hidden collapsed')), 380);
         if (daysHere()) {
           const { group, day } = viewStore.get();
-          setTimeout(() => document.getElementById(`${group}${day}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+          setTimeout(() => document.getElementById(`${group}${day}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }), 60);
         }
       } else {
         els.forEach((el) => {
