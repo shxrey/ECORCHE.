@@ -8,10 +8,13 @@ import base from './playwright.config';
  * playwright.config.ts (no accounts); fewer tests at once, as WebKit is
  * heavier on Windows.
  *
- * One retry: in Playwright's Windows build of WebKit the long page's smooth
- * scrolls (a tracker day card, a phone-menu link) now and then never start
- * (2 runs in 10, 30 Nov 2026; never in Chrome). Windows WebKit isn't the
- * iPhone's Safari, so check those two on a real iPhone before relying on it.
+ * One retry: now and then a long-page smooth scroll (a tracker day card, a
+ * phone-menu link) is dropped in WebKit. Traced on 30 Nov 2026: Playwright
+ * scrolls an element into view before clicking it, the page's CSS
+ * (html { scroll-behavior: smooth }) makes that scroll smooth too, and when
+ * the app's own smooth scroll starts while it's still running, WebKit keeps
+ * the first one. Alone, neither ever missed (0 in 24 runs), so it's this
+ * harness, not the site; still worth a look on a real iPhone.
  * Swipes are skipped: WebKit on a computer can't fake touch events.
  */
 export default defineConfig({

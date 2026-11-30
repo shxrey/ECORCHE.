@@ -76,6 +76,14 @@ test.describe('hero and the day that is showing', () => {
     await expect(page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]')).toHaveClass(/active-day/);
   });
 
+  test('with "reduce motion" on, a tracker day card jumps to the workout at once instead of gliding', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openHome(page, '#legsA');
+    await page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]').click();
+    // Straight after the tap, no waiting: it's already there.
+    expect(Math.abs(await page.evaluate(() => document.getElementById('workout')!.getBoundingClientRect().top))).toBeLessThan(2);
+  });
+
   test("a card in Train's session strip shows that day", async ({ page }) => {
     await openApp(page, '#legsA');
     await page.locator('.tracker-day-card[data-jump="pull"][data-day="B"]').click();

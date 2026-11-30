@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { scrollBehavior } from '@/lib/motion';
 import { useView, viewStore } from '@/lib/view';
 import { reveal } from './reveal';
 
@@ -15,7 +16,7 @@ function glideToAnchor(e: MouseEvent) {
   } catch {
     return; // "#" alone, or not a valid selector
   }
-  target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
 /**
