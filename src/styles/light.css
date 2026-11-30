@@ -1,0 +1,128 @@
+/* Light mode (C7 in the redesign review): the same design on paper instead
+   of ink, for bright gyms and outdoors. On when <html data-theme="light">,
+   which the head script in src/app/layout.tsx sets before the page is drawn:
+   from the lifter's choice on You (src/lib/theme.ts), else the phone's
+   setting. Dark stays the default and the original look.
+
+   Loaded after every other stylesheet's rules lose to it on specificity
+   (:root[data-theme] in front), so it can sit in the root layout even
+   though app.css and auth.css load later. Every text colour here is at
+   least 4.5:1 on the cards and panels it sits on (WCAG AA); the plain
+   accents are for borders, fills and big titles. */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ECEBE5;
+  --bg-elevated: #F3F2ED;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8F8F4;
+  --border: rgba(24,26,18,0.12);
+  --border-strong: rgba(24,26,18,0.22);
+  --ink: #15170F;
+  --ink-muted: #474D40;
+  --ink-dim: #5C6354;
+
+  /* "Bright" is the emphasis colour: on paper that means darker. */
+  --moss: #24795A;
+  --moss-bright: #1B6448;
+  --moss-dim: #1A4D3A;
+  --moss-glow: rgba(36,121,90,0.12);
+
+  --flame: #C23F17;
+  --flame-bright: #A3330F;
+  --flame-dim: #7A2712;
+  --flame-glow: rgba(194,63,23,0.11);
+
+  --frost: #3B6E99;
+  --frost-bright: #2C5A80;
+  --frost-dim: #234865;
+  --frost-glow: rgba(59,110,153,0.12);
+
+  --gold: #8F6206;
+  --gold-bright: #7A5304;
+  --gold-soft: rgba(196,140,20,0.16);
+
+  --violet: #8456C9;
+  --violet-bright: #6A3DAE;
+  --violet-soft: rgba(132,86,201,0.13);
+
+  --steel: #3A78C4;
+  --steel-bright: #2A60A3;
+  --steel-soft: rgba(58,120,196,0.13);
+
+  --ember: #BA5E1E;
+  --ember-bright: #9E4E17;
+  --ember-soft: rgba(186,94,30,0.13);
+
+  --danger: #C9323A;
+  --danger-bright: #B1242B;
+  --danger-soft: rgba(201,50,58,0.11);
+
+  --teal: #23917B;
+  --teal-bright: #17705F;
+  --teal-soft: rgba(35,145,123,0.13);
+
+  --ham: #8456C9;
+  --ham-bright: #6A3DAE;
+  --ham-soft: rgba(132,86,201,0.13);
+
+  --glute: #C83F79;
+  --glute-bright: #A72D60;
+  --glute-soft: rgba(200,63,121,0.12);
+
+  --calf: #BC6524;
+  --calf-bright: #9C5017;
+  --calf-soft: rgba(188,101,36,0.13);
+
+  --shadow-1: 0 1px 2px rgba(24,26,18,0.08), 0 0 0 1px rgba(24,26,18,0.03);
+  --shadow-2: 0 4px 14px rgba(24,26,18,0.10), 0 0 0 1px rgba(24,26,18,0.04);
+  --shadow-3: 0 10px 34px rgba(24,26,18,0.14), inset 0 1px 0 rgba(255,255,255,0.6);
+}
+
+/* High contrast (the session bar's switch): darker borders and text, not lighter. */
+:root[data-theme='light'] body.high-contrast {
+  --border: rgba(24,26,18,0.32);
+  --border-strong: rgba(24,26,18,0.48);
+  --ink-muted: #2F342A;
+}
+
+/* ===== Surfaces drawn as see-through dark layers ===== */
+:root[data-theme='light'] .top-nav { background: linear-gradient(180deg, rgba(243,242,237,0.86) 0%, rgba(243,242,237,0.7) 100%); }
+:root[data-theme='light'] .session-minibar { background: linear-gradient(180deg, #F8F8F4 0%, #F3F2ED 100%); box-shadow: 0 4px 24px rgba(24,26,18,0.08); }
+:root[data-theme='light'] .mobile-drawer { background: linear-gradient(180deg, rgba(243,242,237,0.98), rgba(236,235,229,0.99)); }
+:root[data-theme='light'] .app-modal-overlay,
+:root[data-theme='light'] .science-panel::backdrop { background: rgba(24,26,18,0.32); }
+:root[data-theme='light'] .app-modal { background: rgba(255,255,255,0.98); box-shadow: var(--shadow-3); }
+:root[data-theme='light'] .nudge { background: linear-gradient(135deg, var(--accent-glow), transparent 62%), rgba(255,255,255,0.98); }
+:root[data-theme='light'] .invite-modal { background: linear-gradient(160deg, var(--accent-glow), transparent 55%), rgba(255,255,255,0.98); }
+:root[data-theme='light'] .rest-timer { box-shadow: var(--shadow-3); }
+
+/* The app frame (app.css): the phone's tab bar and the docked rest timer. */
+:root[data-theme='light'] .app-nav { box-shadow: 0 -4px 24px rgba(24,26,18,0.08); }
+@media (max-width: 1023px) {
+  :root[data-theme='light'] .app-nav { background: linear-gradient(180deg, rgba(250,250,247,0.94) 0%, rgba(246,245,241,0.98) 100%); }
+}
+:root[data-theme='light'] .rest-dock { background: linear-gradient(180deg, #FFFFFF 0%, #F6F5F1 100%); box-shadow: 0 -10px 30px rgba(24,26,18,0.10); }
+
+/* ===== Faint white lines and fills that vanish on paper ===== */
+:root[data-theme='light'] .hero-grid {
+  background-image: linear-gradient(rgba(24,26,18,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(24,26,18,0.035) 1px, transparent 1px);
+}
+:root[data-theme='light'] .hero-particle { box-shadow: 0 0 6px 1px var(--accent-glow); }
+:root[data-theme='light'] .group-tabs { background: rgba(24,26,18,0.04); }
+:root[data-theme='light'] .comparison-table tr:hover td { background: rgba(24,26,18,0.03); }
+:root[data-theme='light'] .verdict-indirect { background: rgba(24,26,18,0.07); }
+:root[data-theme='light'] .volume-zone { background: rgba(24,26,18,0.06); border-left-color: rgba(24,26,18,0.25); border-right-color: rgba(24,26,18,0.25); }
+:root[data-theme='light'] .volume-legend-swatch { background: rgba(24,26,18,0.08); border-color: rgba(24,26,18,0.3); }
+:root[data-theme='light'] .mb-ring-track { stroke: var(--border-strong); }
+
+/* A dark green-on-dark toggle (Auto-Backup on, and the like): on paper, a tint with dark text. */
+:root[data-theme='light'] .reset-btn.active-toggle { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-bright); }
+
+/* Exercise cards: a softer lift, and the open card's glow as a tint. */
+:root[data-theme='light'] .exercise-card.expanded { border-color: var(--accent); box-shadow: var(--shadow-3); }
+:root[data-theme='light'] .exercise-number { text-shadow: none; }
+:root[data-theme='light'] .exercise-card::before { box-shadow: var(--shadow-2); }
+
+/* Form controls and scrollbars drawn by the browser match the theme. */
+:root { color-scheme: dark; }

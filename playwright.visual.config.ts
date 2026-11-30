@@ -13,6 +13,7 @@ export default defineConfig({
   testDir: 'visual',
   workers: 2,
   reporter: [['list']],
-  use: { baseURL: process.env.VISUAL_BASE ?? 'http://127.0.0.1:3100' },
+  // Dark: the original look the baselines show (light mode follows the phone's setting).
+  use: { baseURL: process.env.VISUAL_BASE ?? 'http://127.0.0.1:3100', colorScheme: 'dark' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'] } }],
 });
