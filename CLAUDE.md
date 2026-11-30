@@ -14,6 +14,7 @@ npm run typecheck       # next typegen && tsc --noEmit
 npm run test:db         # applies every migration to in-memory Postgres (PGlite), tests RLS + sync_push/sync_pull
 npm run test:unit       # node:test via tsx, every src/**/*.test.ts: sync engine, training rules and store, auth helpers
 npm run test:e2e        # Playwright (e2e/): builds without the Supabase settings (accounts off, so Train/Week/You open), serves on 127.0.0.1:3100; tests "/" and the app pages. BACKUP_DIR=<folder> also imports those backup files through the page (never commit them)
+npm run test:e2e:safari # the same tests in Safari's engine (WebKit; once: npx playwright install webkit). One retry, swipes skipped: see playwright.safari.config.ts
 npm run extract:program # regenerates src/content/program.ts from reference/protocol.html (see below)
 npm run verify:legacy   # proves every section and the workout render the same DOM as the original page
 npm run test:visual     # pixel comparison against an older build you serve yourself; steps in docs/react-rebuild-plan.md
@@ -50,6 +51,8 @@ The workout, session bar, timers and pop-ups are `src/components/training/` and 
 **Database**: migrations in `supabase/migrations/` (0001 onward) are applied to prod by hand in the Supabase SQL Editor, in order. `test:db` replays them the same way (0001 with existing data, then the rest) and grants nothing outside the migrations. Every new table or function needs its grants and RLS policies in its own migration.
 
 **Installable and offline (PWA)**: `src/app/manifest.ts` (opens at `/`), icons drawn from the logo at build time (`src/app/app-icon/[variant]/route.tsx`, like `icon.tsx`), and a hand-written service worker, `public/sw.js`, registered in production only (`src/components/shell/ServiceWorker.tsx`). It saves `/_next/static/` files (cache first: their names change each release) and pages (network first, the saved copy only without a connection; never `/auth/`, `/login`, `/api/`); everything else, Supabase included, goes straight to the network. Change its caching only with care: a broken worker sticks to phones until a new one replaces it (bump `VERSION` to drop old caches; to retire it, ship one that unregisters itself). The e2e config blocks service workers except in `e2e/pwa.spec.ts`. The privacy page mentions the saved copies.
+
+**Error reports from phones**: `ErrorReporter` (root layout; production with Supabase only, so never in dev or e2e) sends errors in the site's own code to the `report_client_error` RPC (migration 0006) with plain `fetch` and the publishable key. What counts and what goes in a report is `src/lib/errors.ts` (unit-tested): no account, email or IP, the page's path only, at most 5 a page load. The table has no API access at all (only the function writes, 300 an hour at most, kept 30 days); read it in the Supabase dashboard. The privacy page describes it: keep them in step.
 
 **Accessibility**: `--ink-dim` is the dimmest text colour allowed (4.5:1 on every background, WCAG AA for small text); don't add text darker than it. To make an original-page element work by keyboard without changing the server HTML that `verify:legacy` checks, add `role`/`tabIndex`/key handlers once hydrated (`VolumeGrid`, `ScrollRegion`).
 
