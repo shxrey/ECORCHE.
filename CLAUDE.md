@@ -49,6 +49,10 @@ The workout, session bar, timers and pop-ups are `src/components/training/` and 
 
 **Database**: migrations in `supabase/migrations/` (0001 onward) are applied to prod by hand in the Supabase SQL Editor, in order. `test:db` replays them the same way (0001 with existing data, then the rest) and grants nothing outside the migrations. Every new table or function needs its grants and RLS policies in its own migration.
 
+**Installable and offline (PWA)**: `src/app/manifest.ts` (opens at `/`), icons drawn from the logo at build time (`src/app/app-icon/[variant]/route.tsx`, like `icon.tsx`), and a hand-written service worker, `public/sw.js`, registered in production only (`src/components/shell/ServiceWorker.tsx`). It saves `/_next/static/` files (cache first: their names change each release) and pages (network first, the saved copy only without a connection; never `/auth/`, `/login`, `/api/`); everything else, Supabase included, goes straight to the network. Change its caching only with care: a broken worker sticks to phones until a new one replaces it (bump `VERSION` to drop old caches; to retire it, ship one that unregisters itself). The e2e config blocks service workers except in `e2e/pwa.spec.ts`. The privacy page mentions the saved copies.
+
+**Accessibility**: `--ink-dim` is the dimmest text colour allowed (4.5:1 on every background, WCAG AA for small text); don't add text darker than it. To make an original-page element work by keyboard without changing the server HTML that `verify:legacy` checks, add `role`/`tabIndex`/key handlers once hydrated (`VolumeGrid`, `ScrollRegion`).
+
 **Security headers/CSP** are in `next.config.ts`. `connect-src` allows only self plus the Supabase URL (https and wss). Inline event handlers are blocked (`script-src-attr 'none'`), so handle events in React, never through `on…=` attributes or HTML strings (`e2e/security.spec.ts`). Inline `<script>` elements stay allowed: Next.js inlines each page's data, and a nonce instead would render every page per request.
 
 ## Invariants
