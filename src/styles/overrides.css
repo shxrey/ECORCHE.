@@ -87,3 +87,6 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px;
   border: none; border-radius: 50%; background: none; color: inherit; cursor: pointer;
 }
+
+/* Volume cards are buttons once the page is live (VolumeGrid): a keyboard user sees which one has the focus. */
+.volume-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-color: var(--accent); }
