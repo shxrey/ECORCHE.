@@ -34,7 +34,8 @@ await db.exec(migration('0002_sync.sql'));
 await db.exec(migration('0003_delete_account.sql'));
 await db.exec(migration('0004_weight_unit.sql'));
 await db.exec(migration('0005_session_timers.sql'));
-console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0005)');
+await db.exec(migration('0006_client_errors.sql'));
+console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0006)');
 
 const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
 console.log('✓ signup trigger created rows:', counts.rows[0]);
@@ -169,6 +170,31 @@ const bAfter = await db.query(`select (select count(*) from auth.users where id 
 check(Number(bAfter.rows[0].u) === 1 && bAfter.rows[0].s === bBefore.rows[0].s && bAfter.rows[0].c === bBefore.rows[0].c,
   "deleting user A never touches user B's account or data");
 check(await fails(B, `select * from auth.users`), 'signed-in users still cannot read auth.users directly');
+
+// ---------- error reports (report_client_error, 0006) ----------
+const report = (uid, args) => as(uid, `select public.report_client_error($1, $2, $3, $4, $5, $6, $7)`, args);
+const errorCount = async () => Number((await db.query(`select count(*) n from public.client_errors`)).rows[0].n);
+await report(null, ['error', 'TypeError: x is undefined', '/_next/static/chunks/a.js:1:200', 'at f (a.js:1:200)', '/train', 'Mozilla/5.0 (iPhone)', 'abc1234']);
+await report(B, ['rejection', 'Load failed', null, null, '/week', null, null]);
+check(await errorCount() === 2, 'visitors and signed-in lifters can both send an error report');
+check(await fails(null, `select * from public.client_errors`), 'anonymous visitors cannot read error reports');
+check(await fails(B, `select * from public.client_errors`), 'signed-in lifters cannot read error reports');
+check(await fails(null, `insert into public.client_errors (kind, message) values ('error', 'spam')`), 'nobody can write error reports except through report_client_error');
+check(await fails(B, `delete from public.client_errors`), 'signed-in lifters cannot delete error reports');
+await report(null, ['weird', 'x'.repeat(5000), 's'.repeat(999), 't'.repeat(9999), 'p'.repeat(999), 'u'.repeat(999), 'v'.repeat(999)]);
+const long = (await db.query(`select kind, char_length(message) m, char_length(stack) st, char_length(page) p from public.client_errors order by id desc limit 1`)).rows[0];
+check(long.kind === 'error' && long.m === 500 && long.st === 2000 && long.p === 200, 'every field is cut to length, and an unknown kind is stored as "error"');
+await report(null, ['error', '   ', null, null, null, null, null]);
+check((await db.query(`select message from public.client_errors order by id desc limit 1`)).rows[0].message === '(no message)', 'an empty message is stored as "(no message)"');
+// 4 reports so far this hour; 3 from last month and 296 more make 300 this hour.
+await db.exec(`insert into public.client_errors (kind, message, created_at) select 'error', 'old', now() - interval '31 days' from generate_series(1, 3)`);
+await db.exec(`insert into public.client_errors (kind, message) select 'error', 'flood' from generate_series(1, 296)`);
+await report(null, ['error', 'one too many', null, null, null, null, null]);
+check(await errorCount() === 303, 'past 300 reports an hour, more are dropped, not stored');
+await db.exec(`update public.client_errors set created_at = now() - interval '2 hours' where message = 'flood'`);
+await report(null, ['error', 'after the flood', null, null, null, null, null]);
+const after = (await db.query(`select (select count(*) from public.client_errors where message = 'old') old, (select count(*) from public.client_errors where message = 'after the flood') fresh`)).rows[0];
+check(Number(after.old) === 0 && Number(after.fresh) === 1, 'once the hour is quieter reports are kept again, and those older than 30 days are deleted');
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
