@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Group } from '@/content/types';
 import { BODY_FIGURES, HeadsDiagram } from './AnatomyFigures';
 import { GroupTabs } from './GroupTabs';
+import { ScrollRegion } from './ScrollRegion';
 import { Accent, SectionIntro } from './SectionIntro';
 
 /** "The Engagement Map": where each day's sets land, muscle by muscle. */
@@ -97,7 +98,7 @@ function ComparisonView({ comparison: cmp, first }: { comparison: Comparison; fi
           {cmp.intro}
         </p>
       ) : null}
-      <div className="reveal" style={{ overflowX: 'auto' }}>
+      <ScrollRegion label={`${cmp.title} (table)`}>
         <table className="comparison-table">
           <thead>
             <tr>
@@ -118,7 +119,7 @@ function ComparisonView({ comparison: cmp, first }: { comparison: Comparison; fi
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="source-note reveal" style={{ marginTop: '12px' }}>
         {cmp.source}
       </p>

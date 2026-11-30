@@ -87,3 +87,11 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px;
   border: none; border-radius: 50%; background: none; color: inherit; cursor: pointer;
 }
+
+/* Volume cards are buttons once the page is live (VolumeGrid): a keyboard user sees which one has the focus. */
+.volume-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-color: var(--accent); }
+
+/* An exercise card's chevron is its keyboard button once the page is live (TrainingExerciseCard):
+   the header holds the set buttons, so it can't be one itself. */
+.exercise-card .expand-icon[role='button'] { cursor: pointer; }
+.exercise-card .expand-icon[role='button']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -21,6 +21,8 @@ export const metadata: Metadata = {
 export default function TrainPage() {
   return (
     <>
+      {/* For screen readers and outlines: each session's own title is a level-2 heading. */}
+      <h1 className="visually-hidden">Train</h1>
       <TrainingMinibar pinned />
       <SessionStrip />
       <TrainingWorkout flow="app" />

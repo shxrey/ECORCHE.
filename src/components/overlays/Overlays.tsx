@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { closeHistory, useHistoryOpen } from '@/components/training/dataTools';
 import { RestDock } from '@/components/training/RestDock';
 import { adjustRest, finishWorkoutMode, formatClock, hideRest, inWorkoutMode, stopTempo, TEMPO_PHASES, useRest, useTempo } from '@/components/training/workout';
 import { useToday, useTraining } from '@/lib/training/client';
 import { fromDateKey } from '@/lib/training/dates';
 import { recentDays, weeklySetCounts } from '@/lib/training/progress';
-import { answerConfirm, dismissToast, useAnnouncement, useConfirmation, useToasts } from './feedback';
+import { answerConfirm, closeQuickReference, dismissToast, openQuickReference, useAnnouncement, useConfirmation, useQuickReference, useToasts } from './feedback';
 
 const VISUALLY_HIDDEN = {
   position: 'absolute',
@@ -54,7 +54,7 @@ export function Overlays({ standardsHref = '#standards', restDock = false }: { s
   const rest = useRest();
   const tempo = useTempo();
   const phase = TEMPO_PHASES[tempo.phase];
-  const [helpOpen, setHelpOpen] = useState(false);
+  const helpOpen = useQuickReference();
 
   // Escape closes whichever dialog is open (for "Are you sure?" that means
   // no); with none open, it leaves Workout Mode.
@@ -63,7 +63,7 @@ export function Overlays({ standardsHref = '#standards', restDock = false }: { s
       if (e.key !== 'Escape') return;
       if (document.getElementById('mobileDrawer')?.classList.contains('open')) return; // the menu closes itself
       if (document.querySelector('.app-modal-overlay.open')) {
-        setHelpOpen(false);
+        closeQuickReference();
         closeHistory();
         answerConfirm(false);
         return;
@@ -136,7 +136,7 @@ export function Overlays({ standardsHref = '#standards', restDock = false }: { s
         {announcement}
       </div>
 
-      <button className="standards-fab" id="standardsFab" onClick={() => setHelpOpen(true)} aria-label="Quick reference: rest, RIR and deload standards">
+      <button className="standards-fab" id="standardsFab" onClick={openQuickReference} aria-label="Quick reference: rest, RIR and deload standards">
         ?
       </button>
 
@@ -146,10 +146,10 @@ export function Overlays({ standardsHref = '#standards', restDock = false }: { s
         role="dialog"
         aria-modal="true"
         aria-label="Programming standards quick reference"
-        onClick={onBackdrop(() => setHelpOpen(false))}
+        onClick={onBackdrop(closeQuickReference)}
       >
         <div className="app-modal">
-          <button className="modal-close" onClick={() => setHelpOpen(false)} aria-label="Close">
+          <button className="modal-close" onClick={closeQuickReference} aria-label="Close">
             <CloseIcon size={16} />
           </button>
           <h3>Quick Reference</h3>
@@ -173,11 +173,11 @@ export function Overlays({ standardsHref = '#standards', restDock = false }: { s
           </div>
           {standardsHref.startsWith('/') ? (
             // Between app pages: a client-side move, so the timers keep running.
-            <Link href={standardsHref} onClick={() => setHelpOpen(false)} style={STANDARDS_LINK_STYLE}>
+            <Link href={standardsHref} onClick={closeQuickReference} style={STANDARDS_LINK_STYLE}>
               Jump to full Standards section →
             </Link>
           ) : (
-            <a href={standardsHref} onClick={() => setHelpOpen(false)} style={STANDARDS_LINK_STYLE}>
+            <a href={standardsHref} onClick={closeQuickReference} style={STANDARDS_LINK_STYLE}>
               Jump to full Standards section →
             </a>
           )}

@@ -158,7 +158,9 @@ test.describe('an open card starts with its boxes; the science is in "Form & sci
     await expect(inner.locator('.set-log-row')).toHaveCount(3);
 
     const button = card(page, 'legs-a1').getByRole('button', { name: 'Form & science' });
-    await button.click();
+    // From the keyboard first: Safari doesn't focus a button that's clicked, so only then is there a focus to give back.
+    await button.focus();
+    await page.keyboard.press('Enter');
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).locator('h3')).toHaveText('Seated Machine Shoulder Press');
     await expect(panel(page).locator('.detail-block h4').first()).toBeVisible();
@@ -236,9 +238,9 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     await expect(dock(page)).toHaveClass(/visible/);
     await expect(page.locator('#restNext')).toHaveText('Next: Seated Machine Shoulder Press, set 2');
 
-    const viewport = page.viewportSize()!;
-    // (It slides up into place.)
-    await expect.poll(async () => Math.round((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height)).toBe(viewport.height);
+    // The window's own height (Safari's engine on Windows can scale the page). It slides up into place.
+    const height = await page.evaluate(() => window.innerHeight);
+    await expect.poll(async () => Math.abs((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height - height)).toBeLessThanOrEqual(1);
     const box = (await dock(page).boundingBox())!;
     expect(Math.round(box.x)).toBe(236); // the sidebar's width
     // The page keeps that much room at its foot.
@@ -274,13 +276,13 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     await expect.poll(async () => Math.abs((await dock(page).boundingBox())!.y + (await dock(page).boundingBox())!.height - tabBar.y)).toBeLessThanOrEqual(2);
     const docked = (await dock(page).boundingBox())!;
 
-    // The set to do next was brought up above the timer and the "?" button.
-    const helpTop = (await page.locator('#standardsFab').boundingBox())!.y;
+    // No floating "?" over the ✓ buttons on Train (it's in the session bar), and the set to do next was brought up above the timer.
+    await expect(page.locator('#standardsFab')).toBeHidden();
     const bottomOf = async (n: number) => {
       const b = (await row(page, 'legs-a7', n).boundingBox())!;
       return b.y + b.height;
     };
-    await expect.poll(() => bottomOf(2)).toBeLessThanOrEqual(helpTop);
+    await expect.poll(() => bottomOf(2)).toBeLessThanOrEqual(docked.y);
 
     // At the very end of the page, everything (the footer too) ends above it.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -288,6 +290,21 @@ test.describe('the rest timer docks at the bottom and says what is next (C4)', (
     expect(await bottomOf(3)).toBeLessThanOrEqual(docked.y);
     const footer = (await page.locator('.app-footer').boundingBox())!;
     expect(footer.y + footer.height).toBeLessThanOrEqual(docked.y + 1);
+  });
+});
+
+test.describe('the quick reference', () => {
+  test('on Train it is in the session bar, not floating over the sets; other pages keep the floating "?"', async ({ page }) => {
+    await openPage(page, '/train#legsA');
+    await expect(page.locator('#standardsFab')).toBeHidden();
+    await page.locator('#sessionMinibar').getByRole('button', { name: /^Quick reference/ }).click();
+    await expect(page.locator('#standardsModalOverlay')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#standardsModalOverlay')).not.toHaveClass(/open/);
+    await goTo(page, 'Week');
+    await expect(page.locator('#standardsFab')).toBeVisible();
+    await page.locator('#standardsFab').click();
+    await expect(page.locator('#standardsModalOverlay')).toHaveClass(/open/);
   });
 });
 
@@ -306,4 +323,25 @@ test.describe('the long page keeps the original flow', () => {
     await expect(dock(page)).toHaveClass(/visible/);
     await expect(page.locator('#restNext')).toHaveCount(0);
   });
+});
+
+test.describe('an exercise card from the keyboard', () => {
+  for (const [where, open] of [
+    ['Train', (page: Page) => openPage(page, '/train#legsA')],
+    ['the long page', (page: Page) => openHome(page, '#legsA')],
+  ] as const) {
+    test(`its chevron is the button that opens it, so the set buttons aren't inside another button (${where})`, async ({ page }) => {
+      await open(page);
+      await expect(card(page, 'legs-a1').locator('.exercise-header')).not.toHaveAttribute('role', 'button');
+      const chevron = card(page, 'legs-a1').locator('.expand-icon');
+      await expect(chevron).toHaveAttribute('role', 'button');
+      await expect(chevron).toHaveAttribute('aria-label', 'Details of Seated Machine Shoulder Press');
+      await chevron.focus();
+      await page.keyboard.press('Enter');
+      await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+      await expect(card(page, 'legs-a1')).toHaveClass(/expanded/);
+      await page.keyboard.press(' ');
+      await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    });
+  }
 });

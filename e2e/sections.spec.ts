@@ -78,6 +78,24 @@ test.describe('reading sections', () => {
     await expect(quads).not.toHaveClass(/pulse-highlight/);
   });
 
+  test('a keyboard reaches the Volume cards and works them with Enter or Space', async ({ page }) => {
+    await openHome(page, '#legsA');
+    const quads = page.locator('.volume-card[data-muscle="Quads"]');
+    await expect(quads).toHaveAttribute('role', 'button');
+    await expect(quads).toHaveAttribute('aria-pressed', 'false');
+    await quads.focus();
+    await page.keyboard.press('Enter');
+    await expect(quads).toHaveClass(/pulse-highlight/);
+    await expect(quads).toHaveAttribute('aria-pressed', 'true');
+    const calves = page.locator('.volume-card[data-muscle="Calves"]');
+    await page.keyboard.press('Tab'); // on to the next card
+    await expect(page.locator('.volume-card[data-muscle="Hamstrings"]')).toBeFocused();
+    await calves.focus();
+    await page.keyboard.press(' ');
+    await expect(calves).toHaveAttribute('aria-pressed', 'true');
+    await expect(quads).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('the footer links to privacy, terms, contact and feedback', async ({ page }) => {
     await openHome(page);
     const footer = page.locator('footer.site-footer');
