@@ -63,8 +63,8 @@ test.describe('Train opens on the session to train next (C2)', () => {
     const page = await context.newPage();
     await page.goto('/train');
     await expect(page.locator('.session-strip')).toBeVisible();
-    await expect(page.locator('#legsA .section-title')).toBeHidden();
-    await expect(page.locator('#mbDay')).toBeHidden();
+    await expect(page.locator('#legsA')).toHaveCSS('opacity', '0');
+    await expect(page.locator('#mbDay')).toHaveCSS('opacity', '0');
     await context.close();
   });
 
@@ -126,6 +126,14 @@ test.describe('one tap logs and ticks a set (C1)', () => {
     await tickButton(page, 'legs-a2', 2).click();
     await expect(dot(page, 'legs-a2', 2)).toHaveClass(/done/);
     expect((await saved(page)).logMap['legs-a2'][today]['2']).toBeUndefined();
+  });
+
+  // A bug once: the day hidden until Train chose it (visibility: hidden) kept the inputs unfocusable a moment longer with reduced motion.
+  test('with "reduce motion" on, a tap straight after Train opens still puts the cursor in the weight box', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openPage(page, '/train#legsA');
+    await dot(page, 'legs-a2', 1).click();
+    await expect(weightBox(page, 'legs-a2', 1)).toBeFocused();
   });
 
   test('unticking keeps what was logged, and every ✓ has a screen-reader name', async ({ page }) => {
