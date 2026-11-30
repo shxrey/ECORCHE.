@@ -140,9 +140,12 @@
 /* Train never shows Legs A first and then jumps: the page knows the session
    it opens on only once its script runs (TrainEffects then marks #main
    data-day-chosen), so until then the day, the session bar's day and the
-   strip's highlight stay hidden. */
+   strip's highlight stay hidden. Transparent, not visibility: hidden, which
+   can't take focus and, with "reduce motion" on, lingers on the inputs a
+   moment after (every element gets a tiny transition then), so a quick tap's
+   cursor jump into the weight box would miss. */
 .app-main:not([data-day-chosen]) #workout .day-content,
-.app-main:not([data-day-chosen]) .session-minibar.pinned :is(.mb-day, .mb-progress, .mb-progress-ring, #mbSessionTimer) { visibility: hidden; }
+.app-main:not([data-day-chosen]) .session-minibar.pinned :is(.mb-day, .mb-progress, .mb-progress-ring, #mbSessionTimer) { opacity: 0 !important; } /* !important: beats the day's fade-in animation */
 .app-main:not([data-day-chosen]) .session-strip .tracker-day-card.active-day { border-color: var(--border); }
 .app-main:not([data-day-chosen]) .session-strip .tracker-day-card.active-day::after { animation: none; }
 
