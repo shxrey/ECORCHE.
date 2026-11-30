@@ -22,6 +22,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // The offline service worker (public/sw.js) stays out of the way, except in e2e/pwa.spec.ts.
+    serviceWorkers: 'block',
   },
   // (Until the switch-over on 25 Nov 2026 a second project ran these against
   // the rebuilt core at /preview, while "/" still ran the old script.)

@@ -146,12 +146,18 @@ export function TrainingExerciseCard({
     if ((e.target as Element).closest('.set-tracker')) return;
     onToggle();
   };
-  const onHeaderKey = (e: KeyboardEvent) => {
+  const onToggleKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
       e.preventDefault();
       onToggle();
     }
   };
+  // A tap anywhere on the header opens the card. For a keyboard and a screen
+  // reader, once the page is live, the chevron is the button: the header holds
+  // the set buttons, and a button mustn't hold other buttons. (The server HTML
+  // keeps the original page's header button, which verify:legacy checks.)
+  const headerAsButton = hydrated ? {} : { role: 'button', tabIndex: 0, 'aria-expanded': expanded };
+  const chevronAsButton = hydrated ? { role: 'button', tabIndex: 0, 'aria-expanded': expanded, 'aria-label': `Details of ${name}`, onKeyDown: onToggleKey } : {};
 
   const classes = ['exercise-card', 'reveal'];
   if (expanded) classes.push('expanded');
@@ -160,7 +166,7 @@ export function TrainingExerciseCard({
 
   return (
     <div ref={card} className={classes.join(' ')} data-exercise={ex.key}>
-      <div className="exercise-header" onClick={onHeaderClick} role="button" tabIndex={0} aria-expanded={expanded} onKeyDown={onHeaderKey}>
+      <div className="exercise-header" onClick={onHeaderClick} {...headerAsButton}>
         <div className="exercise-number">{ex.number}</div>
         <div className="exercise-info">
           <h3>
@@ -199,7 +205,7 @@ export function TrainingExerciseCard({
             </button>
           ))}
         </div>
-        <div className="expand-icon">
+        <div className="expand-icon" {...chevronAsButton}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <path d="M6 9l6 6 6-6" />
           </svg>

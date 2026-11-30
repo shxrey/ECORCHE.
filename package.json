@@ -13,6 +13,7 @@
     "test:db": "node supabase/tests/rls.test.mjs",
     "test:unit": "tsx --test \"src/**/*.test.ts\"",
     "test:e2e": "playwright test",
+    "test:e2e:safari": "playwright test -c playwright.safari.config.ts",
     "test:visual": "playwright test -c playwright.visual.config.ts"
   },
   "dependencies": {

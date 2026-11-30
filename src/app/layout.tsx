@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Anton, Inter, JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { FeedbackLinks } from '@/components/FeedbackLinks';
+import { ErrorReporter } from '@/components/shell/ErrorReporter';
+import { ServiceWorker } from '@/components/shell/ServiceWorker';
 import '@/styles/protocol.css';
 import '@/styles/overrides.css';
 import { SITE_URL } from '@/lib/site';
@@ -53,6 +55,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body data-group="legs" suppressHydrationWarning>
         {children}
         <FeedbackLinks />
+        {/* Pages already opened open again without a signal (public/sw.js). */}
+        <ServiceWorker />
+        {/* A short report when a page hits an error in our code; described on /privacy. */}
+        <ErrorReporter />
         {/* Anonymous, cookie-free visit counts (Vercel Web Analytics); described on /privacy. */}
         <Analytics />
       </body>

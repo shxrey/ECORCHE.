@@ -68,9 +68,12 @@ for (const seedNo of [11, 12]) {
     // Volume (Learn): "N logged so far · last trained …".
     await page.goto('/learn/volume');
     await appReady(page);
-    const lines = await page.locator('.volume-card').evaluateAll((cards) =>
-      cards.map((c) => [(c as HTMLElement).dataset.muscle!, c.querySelector('.volume-completed')?.textContent ?? null]),
-    );
-    for (const [muscle, line] of lines) expect(line, muscle!).toBe(volumeLine(muscle!, state.doneMap, state.logMap, TODAY));
+    // (Drawn once the page is live: wait for them.)
+    const lines = () =>
+      page.locator('.volume-card').evaluateAll((cards) =>
+        cards.map((c) => [(c as HTMLElement).dataset.muscle!, c.querySelector('.volume-completed')?.textContent ?? null]),
+      );
+    const expected = volumeCards.map((card) => [card.muscle, volumeLine(card.muscle, state.doneMap, state.logMap, TODAY)]);
+    await expect.poll(lines).toEqual(expected);
   });
 }

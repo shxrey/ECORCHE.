@@ -6,7 +6,7 @@ import { FEEDBACK_HREF } from '@/lib/feedback';
 import { SUPPORT_EMAIL } from '@/lib/site';
 
 export { SUPPORT_EMAIL };
-export const LEGAL_UPDATED = '24 November 2026';
+export const LEGAL_UPDATED = '30 November 2026';
 
 /** Shared layout for the Privacy Policy and Terms: logo bar, readable column, links between the two. */
 export function LegalPage({ eyebrow, title, summary, children }: { eyebrow: string; title: ReactNode; summary: ReactNode; children: ReactNode }) {

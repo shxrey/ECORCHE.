@@ -19,9 +19,10 @@ export default function PrivacyPage() {
       title={<>Privacy <span className="accent">Policy</span></>}
       summary={
         <p>
-          <strong>Short version:</strong> we collect only what&apos;s needed to run ÉCORCHÉ. Without an account, nothing leaves
+          <strong>Short version:</strong> we collect only what&apos;s needed to run ÉCORCHÉ. Without an account, nothing you enter leaves
           your device. With one, your email and training data are stored so they can sync. We count visits anonymously,
-          without cookies. No ads, no cross-site trackers, and we never sell your data.
+          without cookies, and a page that hits an error sends us a short report with nothing personal in it. No ads, no
+          cross-site trackers, and we never sell your data.
         </p>
       }
     >
@@ -58,6 +59,12 @@ export default function PrivacyPage() {
         doesn&apos;t identify you or follow you to other sites. Visitors are told apart only by a temporary code worked
         out from the request, which is thrown away within 24 hours.
       </p>
+      <p>
+        If a page hits an error in our code, your browser sends us a short error report: the error message and where in
+        our code it happened, the page&apos;s path (not anything after a &ldquo;?&rdquo; or &ldquo;#&rdquo;), your
+        browser and device type, and the app version. It holds no account, email or IP address, and we delete it after 30
+        days.
+      </p>
       <h3>If you email us</h3>
       <p>
         Your email address and whatever you write, so we can reply. A message started with <em>Send feedback</em> also
@@ -75,6 +82,7 @@ export default function PrivacyPage() {
         <li>To send sign-in codes. We don&apos;t send newsletters or marketing.</li>
         <li>To answer messages you send us.</li>
         <li>To keep ÉCORCHÉ secure and working, for example by blocking abuse.</li>
+        <li>To find and fix bugs, from those error reports.</li>
         <li>To see, in anonymous totals, how many people use ÉCORCHÉ and which pages they visit.</li>
       </ul>
       <p>
@@ -86,7 +94,7 @@ export default function PrivacyPage() {
       <h2>3. Who processes it, and where</h2>
       <p>We use a few trusted services to run ÉCORCHÉ. Each one only handles what it needs to do its job for us:</p>
       <ul>
-        <li><strong>Supabase</strong>: database and sign-in. Your account and training data are stored in <strong>Mumbai, India</strong>.</li>
+        <li><strong>Supabase</strong>: database and sign-in. Your account and training data, and error reports, are stored in <strong>Mumbai, India</strong>.</li>
         <li><strong>Vercel</strong>: hosts the website on a global network, including servers in the United States, and provides our anonymous visit counts.</li>
         <li><strong>Resend</strong>: sends sign-in emails, from servers in Japan.</li>
         <li><strong>ImprovMX</strong>: forwards emails sent to {SUPPORT_EMAIL} to our inbox.</li>
@@ -105,6 +113,11 @@ export default function PrivacyPage() {
         <li>
           <strong>Local storage</strong> on your device holds your training data and preferences, so the app works offline and
           loads instantly.
+        </li>
+        <li>
+          <strong>Saved copies of the site&apos;s pages and files</strong> (kept by a service worker), so pages you&apos;ve
+          opened open again without a signal. They&apos;re the same for everyone and hold nothing about you. Clearing this
+          site&apos;s data in your browser removes them.
         </li>
       </ul>
 

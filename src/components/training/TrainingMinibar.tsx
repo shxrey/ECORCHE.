@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { nudge } from '@/components/app/nudge';
+import { openQuickReference } from '@/components/overlays/feedback';
 import { days } from '@/content/program';
 import { trainingStore, useSecondClock, useTraining } from '@/lib/training/client';
 import { dayProgress } from '@/lib/training/progress';
@@ -150,6 +151,12 @@ export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
           <polyline points="12 6 12 12 16 14" />
         </svg>
       </button>
+      {pinned ? (
+        // On Train the quick reference lives here: the floating "?" would sit over the sets' ✓ buttons.
+        <button type="button" className="mb-audio-btn mb-help-btn" onClick={openQuickReference} aria-label="Quick reference: rest, RIR and deload standards" title="Quick reference">
+          ?
+        </button>
+      ) : null}
       <button type="button" className="minibar-kiosk-btn" id="kioskMinibarBtn" onClick={toggleWorkoutMode}>
         {workoutMode ? 'Finish Workout' : 'Start Workout'}
       </button>

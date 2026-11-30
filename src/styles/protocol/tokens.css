@@ -9,7 +9,9 @@
   --border-strong: rgba(255,255,255,0.15);
   --ink: #F4F5F0;
   --ink-muted: #969C8C;
-  --ink-dim: #5A6053;
+  /* Small labels: 4.6–5.7:1 on every background here, the WCAG AA minimum for small text
+     (was #5A6053, 2.5–3:1; redesign step 3, Nov 2026). Still well below --ink-muted. */
+  --ink-dim: #858C7E;
 
   --moss: #369973;
   --moss-bright: #6FC9A4;
