@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { VolumeCard } from '@/content/volume';
 import { useToday, useTraining } from '@/lib/training/client';
 import { volumeLine } from '@/lib/training/volume';
@@ -49,6 +49,11 @@ export function VolumeGrid({ cards }: { cards: VolumeCard[] }) {
     return () => observer.disconnect();
   }, []);
 
+  const pick = (muscle: string) => {
+    setHighlighted(muscle);
+    glowExercisesFor(muscle);
+  };
+
   return (
     <div className="volume-grid reveal" ref={grid}>
       {cards.map((card) => (
@@ -56,10 +61,20 @@ export function VolumeGrid({ cards }: { cards: VolumeCard[] }) {
           key={card.muscle}
           className={highlighted === card.muscle ? 'volume-card pulse-highlight' : 'volume-card'}
           data-muscle={card.muscle}
-          onClick={() => {
-            setHighlighted(card.muscle);
-            glowExercisesFor(card.muscle);
-          }}
+          onClick={() => pick(card.muscle)}
+          // A keyboard reaches and works it too, once the page is live (the server HTML stays the original's).
+          {...(hydrated
+            ? {
+                role: 'button',
+                tabIndex: 0,
+                'aria-pressed': highlighted === card.muscle,
+                onKeyDown: (e: KeyboardEvent) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  e.preventDefault();
+                  pick(card.muscle);
+                },
+              }
+            : {})}
         >
           <div className="volume-card-top">
             <h4>

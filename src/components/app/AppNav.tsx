@@ -98,11 +98,11 @@ export function AppNav({ pathname, auth }: { pathname: string; auth: AuthState }
 /**
  * "This week: 34 / 132 sets", with a bar. Wide screens only; Week has the
  * detail. A guest's week is on the long page's tracker, so theirs leads there.
+ * Its name for screen readers is the text it shows ("This week 34 / 132 sets").
  */
 function WeekMeter({ guest }: { guest: boolean }) {
   const doneMap = useTraining((s) => s.doneMap);
   const week = useMemo(() => weekProgress(doneMap), [doneMap]);
-  const label = `This week: ${week.done} of ${week.total} sets`;
   const content: ReactNode = (
     <>
       <span className="app-meter-label">This week</span>
@@ -119,11 +119,11 @@ function WeekMeter({ guest }: { guest: boolean }) {
     </>
   );
   return guest ? (
-    <DocumentLink href="/#tracker" className="app-meter" aria-label={label}>
+    <DocumentLink href="/#tracker" className="app-meter">
       {content}
     </DocumentLink>
   ) : (
-    <Link href="/week" className="app-meter" aria-label={label}>
+    <Link href="/week" className="app-meter">
       {content}
     </Link>
   );
