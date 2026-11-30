@@ -179,6 +179,7 @@ test.describe('nav, phone menu and scrolling', () => {
   });
 
   test('the hero has 18 drifting particles', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' }); // the Safari run has reduced motion on
     await openHome(page, '#legsA');
     await expect(page.locator('#heroParticles .hero-particle')).toHaveCount(18);
   });

@@ -25,7 +25,7 @@ test.describe('on a phone set to light', () => {
       await open(page);
       expect(await page.evaluate(() => (window as unknown as { __early: string }).__early)).toBe('light');
       expect(await theme(page)).toBe('light');
-      expect(await background(page)).toBe(LIGHT);
+      await expect.poll(() => background(page)).toBe(LIGHT);
       expect(await barColour(page)).toBe('#ECEBE5');
     }
   });
@@ -36,7 +36,8 @@ test.describe('on a phone set to light', () => {
     await expect(toggle.getByRole('button', { name: 'Phone' })).toHaveAttribute('aria-pressed', 'true');
     await toggle.getByRole('button', { name: 'Dark' }).click();
     await expect.poll(() => theme(page)).toBe('dark');
-    expect(await background(page)).toBe(DARK);
+    // (Waited for: with "reduce motion" on, every colour change takes a tiny transition.)
+    await expect.poll(() => background(page)).toBe(DARK);
     expect(await barColour(page)).toBe('#0A0B08');
 
     await openHome(page);
@@ -54,11 +55,11 @@ test.describe('on a phone set to dark', () => {
   test('everything stays dark, the original look, unless Light is picked', async ({ page }) => {
     await openHome(page);
     expect(await theme(page)).toBe('dark');
-    expect(await background(page)).toBe(DARK);
+    await expect.poll(() => background(page)).toBe(DARK);
     await openPage(page, '/you');
     await page.getByRole('group', { name: 'Colour theme' }).getByRole('button', { name: 'Light' }).click();
     await expect.poll(() => theme(page)).toBe('light');
-    expect(await background(page)).toBe(LIGHT);
+    await expect.poll(() => background(page)).toBe(LIGHT);
   });
 
   test('when the phone switches, a page following it switches too', async ({ page }) => {
