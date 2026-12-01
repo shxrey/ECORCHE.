@@ -19,10 +19,11 @@ import { measure, phaseAt, renderView, repLength, startOf, stepDuring, tempoOf, 
 const PLAY = 'M7 4.5v15l12.5-7.5z';
 const PAUSE = 'M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z';
 
-/** "3-1-X" from a tempo. */
+/** "3-1-X" from a tempo ("3 s down, brief touch" when the pause is only a touch). */
 function tempoName(t: Tempo): string {
   const get = (k: string) => t.find(([kk]) => kk === k)?.[1] ?? 0;
-  return `${get('ecc')}-${get('pause')}-X`;
+  const pause = get('pause');
+  return pause >= 1 ? `${get('ecc')}-${pause}-X` : `${get('ecc')} s down, brief touch`;
 }
 
 export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }) {
@@ -82,7 +83,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       } else if (ph.k === 'ecc') {
         text = String(Math.max(1, Math.ceil(ph.d * (1 - ph.u) - 1e-6)));
         big = true;
-      } else if (ph.k === 'pause') text = `${ph.d} s stretch`;
+      } else if (ph.k === 'pause') text = ph.d >= 1 ? `${ph.d} s stretch` : 'brief';
       else if (ph.k === 'top' && words.top) text = `${ph.d} s`;
       else text = 'fast';
       pc.textContent = text;
@@ -167,7 +168,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       <div className="fd-top">
         <div className="fd-eyebrow">How to do it</div>
         <div className={mistake ? 'fd-status bad' : 'fd-status'}>
-          {mistake ? 'Mistake shown · dashed = right form' : `Tempo ${tempoName(rightTempo)} · ${slow ? 'half speed' : 'real speed'}`}
+          {mistake ? 'Mistake shown · dashed = right form' : `${tempoName(rightTempo).includes('-') ? 'Tempo ' : ''}${tempoName(rightTempo)} · ${slow ? 'half speed' : 'real speed'}`}
         </div>
       </div>
 

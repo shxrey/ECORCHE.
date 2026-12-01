@@ -3,7 +3,7 @@
    (src/lib/formDemo/draw.ts). Colours come from the site's tokens, so light
    mode (light.css) and the group accents follow. */
 
-.fd {
+.fd, .muscle-map {
   /* the lifter lighter than the machine, so the body reads first */
   --fd-body: #59614F;
   --fd-body-far: #3A4035;
@@ -14,11 +14,9 @@
   --fd-metal: #A9B1A1;
   --fd-plate: #1E211B;
   --fd-cable: #8F978A;
-  margin: 20px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
 }
-:root[data-theme='light'] .fd {
+.fd { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--border); }
+:root[data-theme='light'] :is(.fd, .muscle-map) {
   --fd-body: #A9A496;
   --fd-body-far: #C9C5B9;
   --fd-eq: #CFCDC3;
@@ -28,6 +26,12 @@
   --fd-plate: #E7E5DD;
   --fd-cable: #6E7468;
 }
+
+/* ---------- the muscle map (MuscleMap.tsx): front and back side by side ---------- */
+.muscle-map { display: inline-flex; align-items: flex-end; gap: 3px; height: var(--map-h, 54px); }
+.muscle-map svg { display: block; height: 100%; width: auto; overflow: visible; }
+.muscle-map .fd-b { stroke-width: 2; }
+.muscle-map .fd-m { stroke-width: 0.8; }
 
 /* ---------- the drawing ---------- */
 .fd-b { fill: var(--fd-body); stroke: var(--fd-line); stroke-width: 1.1; stroke-linejoin: round; }

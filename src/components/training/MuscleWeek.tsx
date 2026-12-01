@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { MuscleMap } from '@/components/app/MuscleMap';
+import { WEEK_MUSCLES } from '@/content/muscleUse';
 import { volumeCards } from '@/content/volume';
 import { useToday, useTraining } from '@/lib/training/client';
 import { formatRecency } from '@/lib/training/dates';
@@ -30,10 +32,17 @@ export function MuscleWeek() {
     [doneMap],
   );
 
+  // the figure: each muscle as bright as the share of its planned sets done
+  const lit = rows.flatMap(({ card, planned, done }) => (WEEK_MUSCLES[card.muscle.toLowerCase()] ?? []).map((m) => ({ m, act: hydrated ? done / planned : 0 })));
+
   return (
     <section className="muscle-week" aria-labelledby="muscle-week-title">
       <h2 id="muscle-week-title">Sets by muscle</h2>
       <p className="muscle-week-lead">This week&apos;s ticked sets for each muscle, against what the program plans for it.</p>
+      <figure className="muscle-week-figure">
+        <MuscleMap uses={lit} className="week-map" label="Your week on the body: the more of a muscle's planned sets are done, the brighter it is." />
+        <figcaption>Brighter: more of that muscle&apos;s sets done this week.</figcaption>
+      </figure>
       <ul className="muscle-week-list">
         {rows.map(({ card, planned, done }) => {
           const last = hydrated && today ? lastTrainedDate(card.muscle, logMap) : null;

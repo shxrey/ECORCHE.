@@ -1,0 +1,67 @@
+# Form demos: checking and publishing them
+
+Every exercise's "Form & science" on Train opens with an animated demo of the lift (U2 in the redesign review): the lifter at the program's 3-1-X tempo, numbered steps, and the common mistakes drawn over a dashed outline of the right form. There are 37 demos for the 46 exercises; the calf routine and the pulldown superset get a switch between their two parts.
+
+The steps and mistakes are form advice for real people, so **each demo stays a draft until you've checked it**. Drafts show in development (`npm run dev`) and in the browser tests, marked "Draft", and are hidden on the live site.
+
+## How to check them
+
+1. Run `npm run dev` and open Train. For each exercise, open its card, tap **Form & science** and:
+   - press Play and watch a few reps (and try ½ speed);
+   - read the steps, and tap each one to see its moment;
+   - pick each mistake and read "Looks like / Why it matters / Fix".
+2. Or see them all at once: `npx tsx scripts/form-demo-sheet.tsx form-demos.html`, then open `form-demos.html` in a browser (every demo's frames, steps and mistakes on one page; don't commit the file).
+3. Tell Claude which demos are right, and what to change in the others.
+
+## How to publish one
+
+Add its id to `CHECKED` in `src/content/formDemos/index.ts`. The ids:
+
+| Day | Exercise | Demo id |
+|---|---|---|
+| Push | Seated Cable Incline Press (A1, B3) | `cable-incline-press` |
+| Push | Flat Barbell Bench Press (A2, B1) | `bench-press` |
+| Push | Incline Dumbbell Press (A3, B2) | `incline-db-press` |
+| Push | Slight-Incline Cable Bench Flyes (A4) | `incline-cable-fly` |
+| Push | Crossbody Cable Lateral Raise (A5) | `crossbody-lateral-raise` |
+| Push | Overhead Cable Extensions (A6) | `overhead-cable-extension` |
+| Push | Cable Pushdowns (A7) | `cable-pushdown` |
+| Push | Cable Crunches (A8) | `cable-crunch` |
+| Push | Adjustable Cable Crossovers (B4) | `cable-crossover` |
+| Push | Cable Lateral Raises (B5) | `cable-lateral-raise` |
+| Push | Crossbody Cable Extensions (B6) | `crossbody-cable-extension` |
+| Push | Overhead Rope Extensions (B7) | `overhead-rope-extension` |
+| Push | Hanging Leg Raises (B8) | `hanging-leg-raise` |
+| Pull | Lat Pulldown Superset, 1A wide (A1) and Wide-Grip Cable Pulldowns (B1) | `wide-pulldown` |
+| Pull | Lat Pulldown Superset, 1B close grip (A1) | `close-grip-pulldown` |
+| Pull | Seated Cable Lat Rows (A2) | `seated-cable-row` |
+| Pull | Seated Cable Flexion Rows (A3, B2) | `flexion-row` |
+| Pull | Unilateral Plate-Loaded Sagittal Row (A4) | `sagittal-row` |
+| Pull | Reverse Cable Crossovers (A5, B5) | `reverse-cable-crossover` |
+| Pull | Heavy Dumbbell Shrugs (A6) | `dumbbell-shrug` |
+| Pull | Face-Away Bayesian Cable Curls (A7, B7) | `bayesian-curl` |
+| Pull | EZ-Bar Preacher Curls (A8) | `ez-preacher-curl` |
+| Pull | Seated Close-Grip Cable Rows (B3) | `close-grip-row` |
+| Pull | Straight-Arm Cable Pullovers (B4) | `straight-arm-pullover` |
+| Pull | Heavy Barbell Shrugs (B6) | `barbell-shrug` |
+| Pull | Hammer-Grip Preacher Curls (B8) | `hammer-preacher-curl` |
+| Legs | Seated Machine Shoulder Press (A1) | `machine-shoulder-press` |
+| Legs | Barbell Back Squats (A2, B2) | `back-squat` |
+| Legs | Leg Press (A3, B3) | `leg-press` |
+| Legs | Barbell Romanian Deadlifts (A4) | `barbell-rdl` |
+| Legs | Leaned-Back Leg Extensions (A5, B5) | `leg-extension` |
+| Legs | Calf Routine 6A, standing (A6, B6) | `standing-calf-raise` |
+| Legs | Calf Routine 6B, seated (A6, B6) | `seated-calf-raise` |
+| Legs | Barbell Wrist Curls (A7) | `wrist-curl` |
+| Legs | Seated Dumbbell Shoulder Press (B1) | `db-shoulder-press` |
+| Legs | Dumbbell Romanian Deadlifts (B4) | `dumbbell-rdl` |
+| Legs | Reverse Barbell Curls (B7) | `reverse-wrist-curl` |
+
+## Questions for you (where the program's text left a choice)
+
+- **Adjustable Cable Crossovers (push-b4)**: the cue says "a low-to-high crossing path", but also "pulleys from a slightly higher position" and "meeting your hands in front of your hips", which is a high-to-low path. The demo follows the pulleys-high, hands-at-the-hips version.
+- **Cable Lateral Raises (push-b5)**: "cable positioned at the low pulley in front of you". The demo faces the low pulley and raises one arm out to the side.
+- **Reverse Barbell Curls (legs-b7)**: the cue describes reverse *wrist* curls (wrist only, forearms braced), so that's what the demo shows.
+- **Overhead Cable Extensions (push-a6)**: the cue doesn't say where the cable is. The demo faces away from a pulley at about head height, one foot forward, leaning forward (push-b7 is the low-pulley version).
+- **Seated Cable Incline Press (push-a1, push-b3)**: drawn on a ~35° incline bench between two low pulleys.
+- **Flat Barbell Bench Press**: "brief chest touch", so the demo touches for 0.4 s instead of the usual 1-second pause.
