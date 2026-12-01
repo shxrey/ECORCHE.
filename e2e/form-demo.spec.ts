@@ -60,3 +60,15 @@ test('the shoulder press demo plays at the program tempo, jumps to its steps and
   // still a draft, and says so
   await expect(demo(page)).toContainText('still being checked');
 });
+
+test('on Program, an opened exercise starts with its form demo, which goes when it closes', async ({ page }) => {
+  await openPage(page, '/program');
+  const squat = page.locator('.program-day .exercise-card[data-exercise="legs-a2"]');
+  await expect(squat.locator('.fd-player')).toHaveCount(0);
+  await squat.locator('.exercise-header').click();
+  const player = squat.locator('.fd-player');
+  await expect(player).toBeVisible();
+  await expect(player.getByRole('radiogroup', { name: 'Show' }).getByRole('radio')).toHaveText(['Right form', 'Knees caving in', 'Heels lifting', 'Back rounding', 'Hips first', 'Half reps']);
+  await squat.locator('.exercise-header').click();
+  await expect(player).toHaveCount(0);
+});
