@@ -2,9 +2,11 @@
 
 Every exercise's "Form & science" on Train opens with an animated demo of the lift (U2 in the redesign review): the lifter at the program's 3-1-X tempo, numbered steps, and the common mistakes drawn over a dashed outline of the right form. There are 37 demos for the 46 exercises; the calf routine and the pulldown superset get a switch between their two parts.
 
-The steps and mistakes are form advice for real people, so **each demo stays a draft until you've checked it**. Drafts show in development (`npm run dev`) and in the browser tests, marked "Draft", and are hidden on the live site.
+The steps and mistakes are form advice for real people, so a demo stays a draft until it's been checked: drafts show in development (`npm run dev`) and in the browser tests, marked "Draft", and are hidden on the live site.
 
-## How to check them
+**Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
+
+## How to check one (a new demo, or one you want to look at again)
 
 1. Run `npm run dev` and open Train. For each exercise, open its card, tap **Form & science** and:
    - press Play and watch a few reps (and try ½ speed);
@@ -13,9 +15,9 @@ The steps and mistakes are form advice for real people, so **each demo stays a d
 2. Or see them all at once: `npx tsx scripts/form-demo-sheet.tsx form-demos.html`, then open `form-demos.html` in a browser (every demo's frames, steps and mistakes on one page; don't commit the file).
 3. Tell Claude which demos are right, and what to change in the others.
 
-## How to publish one
+## How to publish one, or take one down
 
-Add its id to `CHECKED` in `src/content/formDemos/index.ts`. The ids:
+Add its id to `CHECKED` in `src/content/formDemos/index.ts` (remove it to hide the demo again). The ids:
 
 | Day | Exercise | Demo id |
 |---|---|---|
@@ -57,7 +59,9 @@ Add its id to `CHECKED` in `src/content/formDemos/index.ts`. The ids:
 | Legs | Dumbbell Romanian Deadlifts (B4) | `dumbbell-rdl` |
 | Legs | Reverse Barbell Curls (B7) | `reverse-wrist-curl` |
 
-## Questions for you (where the program's text left a choice)
+## Choices made where the program's text left one
+
+These are how the demos read the program. Say if any should change.
 
 - **Adjustable Cable Crossovers (push-b4)**: the cue says "a low-to-high crossing path", but also "pulleys from a slightly higher position" and "meeting your hands in front of your hips", which is a high-to-low path. The demo follows the pulleys-high, hands-at-the-hips version.
 - **Cable Lateral Raises (push-b5)**: "cable positioned at the low pulley in front of you". The demo faces the low pulley and raises one arm out to the side.

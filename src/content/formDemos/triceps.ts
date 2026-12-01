@@ -160,7 +160,7 @@ function makeOverhead(kind: 'high' | 'low'): Demo {
             id: 'arch',
             label: 'Back arching',
             looks: 'Your lower back arches to get your arms overhead.',
-            why: 'It loads your lower back and hides a lack of shoulder room; the stretch on the triceps stays the same.',
+            why: 'It loads your lower back, and the arch does part of the overhead reach for your shoulders, so the long head of your triceps stretches less.',
             fix: 'Ribs down and stomach braced. Kneel if that helps you stay still.',
           },
     ],
