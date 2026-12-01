@@ -86,6 +86,19 @@ export function reach(s: V3, t: V3, l1: number, l2: number, pole: V3): { mid: V3
   return { mid: madd(madd(s, u, a), pp, r), end, bend: pp };
 }
 
+/** The x in [lo, hi] where f(x) = 0 (f rising or falling through it), by halving. */
+export function solve(f: (x: number) => number, lo: number, hi: number, steps = 30): number {
+  let a = lo;
+  let b = hi;
+  const fa = f(a);
+  for (let i = 0; i < steps; i++) {
+    const m = (a + b) / 2;
+    if (f(m) > 0 === fa > 0) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+}
+
 /** A point on a circle: centre c, in the plane of unit vectors e1, e2, at deg degrees from e1 toward e2. */
 export const onCircle = (c: V3, e1: V3, e2: V3, r: number, deg: number): V3 =>
   madd(madd(c, e1, r * Math.cos(deg * DEG)), e2, r * Math.sin(deg * DEG));

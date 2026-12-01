@@ -60,7 +60,8 @@
 .fd-pad { fill: var(--fd-pad); stroke: var(--fd-line); stroke-width: 0.8; }
 .fd-metal { fill: var(--fd-metal); stroke: var(--fd-line); stroke-width: 0.6; }
 /* weight plates: see-through, so the hand and arm behind them still show */
-.fd-plate { fill: var(--fd-plate); fill-opacity: 0.55; stroke: var(--fd-metal); stroke-width: 0.9; }
+.fd-plate { fill: var(--fd-plate); fill-opacity: 0.22; stroke: var(--fd-metal); stroke-width: 0.9; stroke-opacity: 0.85; }
+.fd-plate.fd-db { fill-opacity: 0.9; }
 .fd-cable { fill: none; stroke: var(--fd-cable); stroke-width: 0.8; }
 .fd-floor { stroke: var(--border-strong); stroke-width: 1; }
 
@@ -77,7 +78,8 @@
 .fd-ghost { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-dasharray: 2.4 1.9; opacity: 0.7; }
 .fd-warn { fill: none; stroke: var(--danger); stroke-width: 1.6; }
 .fd-mk circle { fill: var(--ink); stroke: var(--bg-card); stroke-width: 1; }
-.fd-mk text { fill: var(--bg); font: 700 7px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.fd-mk { font-size: 7px; }
+.fd-mk text { fill: var(--bg); font-family: var(--font-mono); font-weight: 700; font-size: 1em; text-anchor: middle; dominant-baseline: central; }
 .fd-mk.on circle { fill: var(--accent-bright); }
 
 /* ---------- the player ---------- */
@@ -97,8 +99,14 @@
 .fd-parts button[aria-selected='true'] { background: var(--bg-card-hover); color: var(--ink); }
 
 .fd-stage { display: grid; gap: 10px; margin: 14px auto 0; max-width: 560px; }
+.fd-stage[data-views='1'] { max-width: 340px; }
 .fd-view { margin: 0; min-width: 0; }
 .fd-view svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fd svg.crop { overflow: hidden; border-radius: var(--radius-md); }
+/* a close-up is drawn bigger: thinner outlines */
+.fd svg.crop :is(.fd-b, .fd-eq, .fd-eq2, .fd-pad) { stroke-width: 0.45; }
+.fd svg.crop :is(.fd-m, .fd-metal) { stroke-width: 0.25; }
+.fd svg.crop .fd-ghost { stroke-width: 0.45; stroke-dasharray: 1.2 1; }
 .fd-view figcaption {
   margin-top: 4px; text-align: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim);

@@ -59,6 +59,8 @@ export class Canvas {
   minY = Infinity;
   maxX = -Infinity;
   maxY = -Infinity;
+  /** the size of guides, labels and markers (smaller in a close-up, which is drawn bigger) */
+  ui = 1;
   constructor(readonly cam: Cam) {}
 
   grow(x: number, y: number) {
@@ -485,7 +487,7 @@ function segments(P: Pose): Seg[] {
       caps: [1, 1],
       joints: [A.e, A.w],
     });
-    const hd = norm(sub(A.h, A.e));
+    const hd = norm(sub(A.h, A.w));
     out.push({
       id: 'hand' + s,
       side: s,
@@ -685,8 +687,12 @@ export function drawGhost(cv: Canvas, right: Pose, wrong: Pose) {
 
 /* ---------- guides and labels ---------- */
 
+/** A label's font size in a close-up (none needed at the normal size). */
+const fs = (cv: Canvas) => (cv.ui !== 1 ? ` style="font-size:${r1(7 * cv.ui)}px;stroke-width:${r1(2.4 * cv.ui)}px"` : '');
+
 /** An angle's arc at joint b (between a and c), with its value in degrees. */
-export function angleArc(cv: Canvas, a: V3, b: V3, c: V3, value: number, bad = false, r = 9, labelSide = 1): string {
+export function angleArc(cv: Canvas, a: V3, b: V3, c: V3, value: number, bad = false, radius = 9, labelSide = 1): string {
+  const r = radius * cv.ui;
   const B = cv.P(b);
   const A = cv.P(a);
   const C = cv.P(c);
@@ -697,42 +703,44 @@ export function angleArc(cv: Canvas, a: V3, b: V3, c: V3, value: number, bad = f
   const p1: V2 = [B[0] + r * Math.cos(a1), B[1] + r * Math.sin(a1)];
   const p2: V2 = [B[0] + r * Math.cos(a1 + da), B[1] + r * Math.sin(a1 + da)];
   const mid = a1 + da / 2;
-  const lx = B[0] + (r + 7.5) * Math.cos(mid) * labelSide;
-  const ly = B[1] + (r + 7.5) * Math.sin(mid) * labelSide;
-  cv.grow(lx - 9, ly - 5);
-  cv.grow(lx + 9, ly + 5);
+  const lx = B[0] + (r + 7.5 * cv.ui) * Math.cos(mid) * labelSide;
+  const ly = B[1] + (r + 7.5 * cv.ui) * Math.sin(mid) * labelSide;
+  cv.grow(lx - 9 * cv.ui, ly - 5 * cv.ui);
+  cv.grow(lx + 9 * cv.ui, ly + 5 * cv.ui);
   return (
     `<path class="fd-arc${bad ? ' bad' : ''}" d="M${pt(p1)}A${r} ${r} 0 0 ${da > 0 ? 1 : 0} ${pt(p2)}"/>` +
-    `<text class="fd-lbl${bad ? ' bad' : ''}" x="${r1(lx)}" y="${r1(ly)}" text-anchor="middle" dominant-baseline="central">${Math.round(value)}°</text>`
+    `<text class="fd-lbl${bad ? ' bad' : ''}" x="${r1(lx)}" y="${r1(ly)}"${fs(cv)} text-anchor="middle" dominant-baseline="central">${Math.round(value)}°</text>`
   );
 }
 
 /** A small text label at a point (dx, dy nudge it on the screen). */
 export function label(cv: Canvas, p: V3, text: string, opts: { dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end'; bad?: boolean } = {}): string {
   const q = cv.P(p);
-  const x = q[0] + (opts.dx ?? 0);
-  const y = q[1] + (opts.dy ?? 0);
+  const x = q[0] + (opts.dx ?? 0) * cv.ui;
+  const y = q[1] + (opts.dy ?? 0) * cv.ui;
   const anchor = opts.anchor ?? 'start';
-  const w = text.length * 4.3;
+  const w = text.length * 4.3 * cv.ui;
   const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
-  cv.grow(x0 - 1, y - 6);
-  cv.grow(x0 + w + 1, y + 3);
-  return `<text class="fd-lbl${opts.bad ? ' bad' : ''}" x="${r1(x)}" y="${r1(y)}" text-anchor="${anchor}">${text}</text>`;
+  cv.grow(x0 - 1, y - 6 * cv.ui);
+  cv.grow(x0 + w + 1, y + 3 * cv.ui);
+  return `<text class="fd-lbl${opts.bad ? ' bad' : ''}" x="${r1(x)}" y="${r1(y)}"${fs(cv)} text-anchor="${anchor}">${text}</text>`;
 }
 
 /** A dashed guide line (a depth level, a vertical over the mid-foot). */
-export const guide = (cv: Canvas, a: V3, b: V3, bad = false) => `<path class="fd-guide${bad ? ' bad' : ''}" d="${line(cv, a, b)}"/>`;
+export const guide = (cv: Canvas, a: V3, b: V3, bad = false) =>
+  `<path class="fd-guide${bad ? ' bad' : ''}" d="${line(cv, a, b)}"${cv.ui !== 1 ? ` style="stroke-width:${r1(0.9 * cv.ui)}"` : ''}/>`;
 
 /** A red ring around something going wrong. */
 export function warn(cv: Canvas, p: V3, r = 7): string {
   const q = cv.P(p);
-  return `<circle class="fd-warn" cx="${r1(q[0])}" cy="${r1(q[1])}" r="${r}"/>`;
+  return `<circle class="fd-warn" cx="${r1(q[0])}" cy="${r1(q[1])}" r="${r1(r * cv.ui)}"${cv.ui !== 1 ? ` style="stroke-width:${r1(1.6 * cv.ui)}"` : ''}/>`;
 }
 
 /** A dotted path (the line a bar or hand travels). */
 export const track = (cv: Canvas, pts: V3[]) => `<path class="fd-track" d="${polyline(cv, pts)}"/>`;
 
 /** A numbered checkpoint marker on the screen. */
-export function marker(x: number, y: number, n: number, on: boolean): string {
-  return `<g class="fd-mk${on ? ' on' : ''}"><circle cx="${r1(x)}" cy="${r1(y)}" r="6.2"/><text x="${r1(x)}" y="${r1(y + 0.3)}">${n}</text></g>`;
+export function marker(x: number, y: number, n: number, on: boolean, ui = 1): string {
+  const style = ui !== 1 ? ` style="font-size:${r1(7 * ui)}px"` : '';
+  return `<g class="fd-mk${on ? ' on' : ''}"${style}><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(6.2 * ui)}"/><text x="${r1(x)}" y="${r1(y + 0.3 * ui)}">${n}</text></g>`;
 }
