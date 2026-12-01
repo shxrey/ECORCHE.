@@ -203,6 +203,20 @@
 .set-log-panel[data-flow='app'] .warmup-calc { margin-top: 10px; }
 .set-log-panel[data-flow='app'] .last-session { margin-top: 14px; }
 
+/* Program's exercise cards (ExerciseInfoCard) carry the muscle map between the
+   number and the name; on a phone it sits at the end of the sets/reps row. */
+.exercise-card[data-readonly] .exercise-header { grid-template-columns: auto auto 1fr auto auto; }
+.exercise-card[data-readonly] .card-map { --map-h: 58px; }
+@media (max-width: 768px) {
+  .exercise-card[data-readonly] .exercise-header { grid-template-areas: "num info expand" "meta meta map"; }
+  .exercise-card[data-readonly] .card-map { grid-area: map; --map-h: 46px; }
+}
+
+/* Week's figure: the week on the body, above the bars (MuscleWeek). */
+.muscle-week-figure { margin: 18px 0 22px; text-align: center; }
+.muscle-week-figure .week-map { --map-h: clamp(190px, 42vw, 260px); gap: 14px; }
+.muscle-week-figure figcaption { margin-top: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-dim); }
+
 /* "Form & science" (FormSciencePanel): the exercise's cues and research, in
    the site's dialog look (.app-modal). In the middle of a wide screen; on a
    phone it rises from the bottom. */

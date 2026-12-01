@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
+import { MuscleMap } from '@/components/app/MuscleMap';
 import { animateBody } from '@/components/training/cardBody';
+import { musclesOf } from '@/content/muscleUse';
 import { DetailBlockView, MetaPill } from '@/components/training/ExerciseDetails';
 import type { Exercise } from '@/content/types';
 
@@ -35,10 +37,12 @@ export function ExerciseInfoCard({ exercise: ex, expanded, onToggle }: { exercis
   };
 
   const pillClass = ex.pillVariant ? `meta-pill ${ex.pillVariant}` : 'meta-pill';
+  const muscles = useMemo(() => musclesOf(ex), [ex]);
   return (
     <div ref={card} className={expanded ? 'exercise-card reveal expanded' : 'exercise-card reveal'} data-exercise={ex.key} data-readonly="">
       <div className="exercise-header" onClick={onToggle} role="button" tabIndex={0} aria-expanded={expanded} onKeyDown={onKey}>
         <div className="exercise-number">{ex.number}</div>
+        <MuscleMap uses={muscles} className="card-map" label={`Works: ${ex.tags.map((t) => t.label).join(', ')}`} />
         <div className="exercise-info">
           <h3>
             {ex.name}
