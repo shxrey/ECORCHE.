@@ -212,6 +212,9 @@
   .exercise-card[data-readonly] .card-map { grid-area: map; --map-h: 46px; }
 }
 
+/* An opened Program card starts with the form demo (FormDemoSlot), above the cues. */
+.exercise-card[data-readonly] .exercise-body-inner > .fd { margin-top: 0; padding-top: 4px; border-top: 0; }
+
 /* Week's figure: the week on the body, above the bars (MuscleWeek). */
 .muscle-week-figure { margin: 18px 0 22px; text-align: center; }
 .muscle-week-figure .week-map { --map-h: clamp(190px, 42vw, 260px); gap: 14px; }
