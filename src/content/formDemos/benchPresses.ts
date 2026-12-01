@@ -108,7 +108,7 @@ export const benchPress: Demo = {
       cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), false, 8));
       if (mode === 'butt' && p > 0.05 && p < 0.9) cv.over.push(warn(cv, madd(P.hip, P.pelvis.f, -10), 8));
       if (mode === 'wrists') cv.over.push(warn(cv, A.w, 5.5));
-      if (p < 0.25) cv.over.push(label(cv, barOf(P), mode === 'flare' ? 'too high: neck end' : 'lower chest', { dx: 8, dy: -6, bad: mode === 'flare' }));
+      if (p < 0.25) cv.over.push(label(cv, barOf(P), mode === 'flare' ? 'toward the neck' : 'lower chest', { dx: 8, dy: -6, bad: mode === 'flare' }));
     } else {
       for (const s of SIDES) {
         const A = P.arms[s];
