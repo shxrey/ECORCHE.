@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { exerciseByKey } from '@/content/program';
 import { createSignal } from '@/lib/signal';
 import { DetailBlockView } from './ExerciseDetails';
+import { FormDemoSlot } from './FormDemoSlot';
 
 /** Which exercise's "Form & science" is open, if any. */
 const shown = createSignal<string | null>(null);
@@ -19,7 +20,8 @@ export const openFormScience = (exKey: string) => shown.set(exKey);
  * look. It rises from the bottom on a phone and sits in the middle of a wide
  * screen. A native <dialog>: the focus stays inside, Escape closes it (and
  * only it: Workout Mode stays on), and the focus goes back to the button
- * that opened it. The form demos (U2 in the review) will live here too.
+ * that opened it. The form demo (U2 in the review), when the exercise has
+ * one, sits above the cues (FormDemoSlot).
  */
 export function FormSciencePanel() {
   const key = shown.use();
@@ -73,6 +75,7 @@ export function FormSciencePanel() {
               </span>
             ))}
           </div>
+          <FormDemoSlot key={ex.key} exKey={ex.key} />
           <div className="body-grid">
             {ex.blocks.map((block, i) => (
               <DetailBlockView key={i} block={block} />
