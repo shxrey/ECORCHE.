@@ -272,7 +272,7 @@ export const polyline = (cv: Canvas, pts: V3[]) => (pts.length ? `M${pts.map((p)
 /** The floor: a line at y = 0 through c, across the screen (none when seen from above). */
 export function floor(cv: Canvas, c: V3, half: number): string {
   const g: V3 = [cv.cam.R[0], 0, cv.cam.R[2]];
-  if (len(g) < 0.5) return '';
+  if (len(g) < 0.5 || Math.abs(cv.cam.D[1]) > 0.7) return '';
   const n = norm(g);
   return `<path class="fd-floor" d="${line(cv, madd([c[0], 0, c[2]], n, -half), madd([c[0], 0, c[2]], n, half))}"/>`;
 }

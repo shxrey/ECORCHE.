@@ -1,4 +1,4 @@
-import { box, capsule, disc, path, type Canvas } from './draw';
+import { ball, box, capsule, disc, line, path, type Canvas } from './draw';
 import { cross, madd, norm, sub, type V3 } from './math';
 
 /**
@@ -49,6 +49,37 @@ export function benchPad(cv: Canvas, top: V3, along: V3, up: V3 = [0, 1, 0], len
   const az = norm(cross(ax, ay));
   const c = madd(top, ay, -thick / 2);
   cv.push(z ?? cv.depth(c) - 30, path('fd-pad', box(cv, c, ax, ay, az, length, thick, width)));
+}
+
+/** A cable column: an upright post at (x, z) up to `top`, with its pulley at height y nudged toward `toward`. Returns the pulley. */
+export function column(cv: Canvas, x: number, z: number, y: number, toward: V3 = [0, 0, 0], top = 215): V3 {
+  // one standing between the viewer and the lifter is see-through
+  const near = cv.depth([x, 0, z]) > 30;
+  post(cv, [x, 0, z], [x, top, z], 7, near ? 'fd-eq2 fd-see' : 'fd-eq2', cv.depth([x, 0, z]) - 20);
+  const pulley = madd([x, y, z], toward, 1);
+  cv.push(cv.depth(pulley) - 15, path('fd-eq', ball(cv, pulley, 3.2)));
+  return pulley;
+}
+
+/** A cable between two points (drawn behind the hands, in front of the column). */
+export function cableLine(cv: Canvas, a: V3, b: V3, z?: number) {
+  cv.push(z ?? (cv.depth(a) + cv.depth(b)) / 2 - 1, `<path class="fd-cable" d="${line(cv, a, b)}"/>`);
+}
+
+/** A D-handle (or any short grip) through the hand along axis. */
+export function handle(cv: Canvas, h: V3, axis: V3, half = 6) {
+  const a = norm(axis);
+  cv.push(cv.depth(h) - 0.5, path('fd-metal', capsule(cv, madd(h, a, -half), 1.6, madd(h, a, half), 1.6)));
+}
+
+/** A rope attachment: from where the cable clips on to each hand. */
+export function rope(cv: Canvas, clip: V3, ends: V3[]) {
+  for (const e of ends) cv.push((cv.depth(clip) + cv.depth(e)) / 2 - 0.5, path('fd-rope', capsule(cv, clip, 1.3, e, 1.5)));
+}
+
+/** A straight bar between two points (a pulldown or pushdown bar). */
+export function rod(cv: Canvas, a: V3, b: V3, r = 1.5, z?: number) {
+  cv.push(z ?? (cv.depth(a) + cv.depth(b)) / 2 - 0.5, path('fd-metal', capsule(cv, a, r, b, r)));
 }
 
 /** A post or strut: a box from a to b, w across. */
