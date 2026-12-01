@@ -261,6 +261,43 @@ export function stance(t: Trunk, x: number, half: number, toeOut = 8, y = 0, kne
   };
 }
 
+/** The whole pose turned about a line (through c, along the unit axis) by deg: a body swinging from a bar. */
+export function swingPose(P: Pose, c: V3, axis: V3, deg: number): Pose {
+  if (!deg) return P;
+  const pt = (v: V3): V3 => add(c, rot(sub(v, c), axis, deg));
+  const dir = (v: V3): V3 => rot(v, axis, deg);
+  const fr = (F: Frame): Frame => ({ f: dir(F.f), u: dir(F.u), r: dir(F.r) });
+  const sides = <T,>(o: Sides<T>, f: (x: T) => T): Sides<T> => ({ R: f(o.R), L: f(o.L) });
+  return {
+    ...P,
+    hip: pt(P.hip),
+    pelvis: fr(P.pelvis),
+    lumbar: fr(P.lumbar),
+    thorax: fr(P.thorax),
+    headF: fr(P.headF),
+    base: pt(P.base),
+    waist: pt(P.waist),
+    neck: pt(P.neck),
+    neckTop: pt(P.neckTop),
+    head: pt(P.head),
+    shoulder: sides(P.shoulder, pt),
+    hipJoint: sides(P.hipJoint, pt),
+    arms: sides(P.arms, (A) => ({ ...A, s: pt(A.s), e: pt(A.e), w: pt(A.w), h: pt(A.h), ant: dir(A.ant), palm: dir(A.palm) })),
+    legs: sides(P.legs, (L) => ({
+      ...L,
+      hip: pt(L.hip),
+      knee: pt(L.knee),
+      ankle: pt(L.ankle),
+      heel: pt(L.heel),
+      ball: pt(L.ball),
+      toe: pt(L.toe),
+      ant: dir(L.ant),
+      dir: dir(L.dir),
+      up: dir(L.up),
+    })),
+  };
+}
+
 /** A point in a frame: o + f·x + u·y + r·z. */
 export const inFrame = (o: V3, F: Frame, x: number, y: number, z: number): V3 => madd(madd(madd(o, F.f, x), F.u, y), F.r, z);
 

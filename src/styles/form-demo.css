@@ -63,7 +63,10 @@
 .fd-plate { fill: var(--fd-plate); fill-opacity: 0.22; stroke: var(--fd-metal); stroke-width: 0.9; stroke-opacity: 0.85; }
 .fd-plate.fd-db { fill-opacity: 0.9; }
 .fd-cable { fill: none; stroke: var(--fd-cable); stroke-width: 0.8; }
+.fd-rope { fill: #8A7B5E; stroke: var(--fd-line); stroke-width: 0.5; }
+:root[data-theme='light'] .fd-rope { fill: #A8936A; }
 .fd-floor { stroke: var(--border-strong); stroke-width: 1; }
+.fd-see { opacity: 0.3; }
 
 .fd-track { fill: none; stroke: var(--ink-dim); stroke-width: 1.1; stroke-dasharray: 0.1 2.6; stroke-linecap: round; }
 .fd-guide { stroke: var(--ink-dim); stroke-width: 0.9; stroke-dasharray: 2.6 2.2; fill: none; }

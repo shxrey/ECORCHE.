@@ -33,8 +33,40 @@ const seatedCalfRaise = entry('seated-calf-raise', () => import('./calfRaise').t
 const wristCurl = entry('wrist-curl', () => import('./wristCurl').then((m) => m.wristCurl));
 const reverseWristCurl = entry('reverse-wrist-curl', () => import('./wristCurl').then((m) => m.reverseWristCurl));
 const dbShoulderPress = entry('db-shoulder-press', () => import('./dbShoulderPress').then((m) => m.dbShoulderPress));
+const benchPress = entry('bench-press', () => import('./benchPresses').then((m) => m.benchPress));
+const inclineDbPress = entry('incline-db-press', () => import('./benchPresses').then((m) => m.inclineDbPress));
+const cableInclinePress = entry('cable-incline-press', () => import('./benchPresses').then((m) => m.cableInclinePress));
+const cableFly = entry('incline-cable-fly', () => import('./flyes').then((m) => m.cableFly));
+const cableCrossover = entry('cable-crossover', () => import('./flyes').then((m) => m.cableCrossover));
+const reverseCrossover = entry('reverse-cable-crossover', () => import('./flyes').then((m) => m.reverseCrossover));
+const crossbodyLateralRaise = entry('crossbody-lateral-raise', () => import('./raises').then((m) => m.crossbodyLateralRaise));
+const cableLateralRaise = entry('cable-lateral-raise', () => import('./raises').then((m) => m.cableLateralRaise));
+const overheadCableExtension = entry('overhead-cable-extension', () => import('./triceps').then((m) => m.overheadCableExtension));
+const pushdown = entry('cable-pushdown', () => import('./triceps').then((m) => m.pushdown));
+const crossbodyExtension = entry('crossbody-cable-extension', () => import('./triceps').then((m) => m.crossbodyExtension));
+const overheadRopeExtension = entry('overhead-rope-extension', () => import('./triceps').then((m) => m.overheadRopeExtension));
+const cableCrunch = entry('cable-crunch', () => import('./core').then((m) => m.cableCrunch));
+const hangingLegRaise = entry('hanging-leg-raise', () => import('./core').then((m) => m.hangingLegRaise));
 
 const DEMOS: Record<string, DemoEntry[]> = {
+  'push-a1': [cableInclinePress],
+  'push-a2': [benchPress],
+  'push-a3': [inclineDbPress],
+  'push-a4': [cableFly],
+  'push-a5': [crossbodyLateralRaise],
+  'push-a6': [overheadCableExtension],
+  'push-a7': [pushdown],
+  'push-a8': [cableCrunch],
+  'push-b1': [benchPress],
+  'push-b2': [inclineDbPress],
+  'push-b3': [cableInclinePress],
+  'push-b4': [cableCrossover],
+  'push-b5': [cableLateralRaise],
+  'push-b6': [crossbodyExtension],
+  'push-b7': [overheadRopeExtension],
+  'push-b8': [hangingLegRaise],
+  'pull-a5': [reverseCrossover],
+  'pull-b5': [reverseCrossover],
   'legs-a1': [machineShoulderPress],
   'legs-a2': [backSquat],
   'legs-a3': [legPress],
