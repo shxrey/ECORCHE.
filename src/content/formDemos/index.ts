@@ -5,12 +5,51 @@ import type { Demo } from '@/lib/formDemo/demo';
  * demo loads on its own, only when its "Form & science" opens, so the rest
  * of the site never downloads them.
  *
- * CHECKED: demos whose steps and mistakes the program's author has checked.
- * Only those show on the live site; the others show in development and in
- * the browser tests (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts.
- * To publish one, add its id here.
+ * CHECKED: demos whose steps and mistakes have been checked. Only those show
+ * on the live site; the others show in development and in the browser tests
+ * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
+ * id here. All 37 were read through against the program's cues and published
+ * on 2 Dec 2026, at the program's author's request (docs/form-demos.md).
  */
-const CHECKED = new Set<string>([]);
+const CHECKED = new Set<string>([
+  'cable-incline-press',
+  'bench-press',
+  'incline-db-press',
+  'incline-cable-fly',
+  'crossbody-lateral-raise',
+  'overhead-cable-extension',
+  'cable-pushdown',
+  'cable-crunch',
+  'cable-crossover',
+  'cable-lateral-raise',
+  'crossbody-cable-extension',
+  'overhead-rope-extension',
+  'hanging-leg-raise',
+  'wide-pulldown',
+  'close-grip-pulldown',
+  'seated-cable-row',
+  'flexion-row',
+  'sagittal-row',
+  'reverse-cable-crossover',
+  'dumbbell-shrug',
+  'bayesian-curl',
+  'ez-preacher-curl',
+  'close-grip-row',
+  'straight-arm-pullover',
+  'barbell-shrug',
+  'hammer-preacher-curl',
+  'machine-shoulder-press',
+  'back-squat',
+  'leg-press',
+  'barbell-rdl',
+  'leg-extension',
+  'standing-calf-raise',
+  'seated-calf-raise',
+  'wrist-curl',
+  'db-shoulder-press',
+  'dumbbell-rdl',
+  'reverse-wrist-curl',
+]);
 
 export interface DemoEntry {
   id: string;

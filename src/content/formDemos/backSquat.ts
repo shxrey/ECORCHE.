@@ -159,7 +159,7 @@ export const backSquat: Demo = {
     },
     {
       title: 'Down',
-      text: 'Break at your hips and knees together and sit down between your heels for 3 seconds, keeping the bar over the middle of your foot.',
+      text: 'Break at your hips and knees together and sit back and down for 3 seconds, keeping the bar over the middle of your foot.',
       at: startOf(T, 'ecc') + 1.5,
       during: ['ecc'],
       mark: ({ cv, pose: P }) => {
@@ -201,7 +201,7 @@ export const backSquat: Demo = {
       label: 'Heels lifting',
       looks: 'At the bottom your heels come up, your knees shoot forward and the bar drifts in front of your foot.',
       why: 'Your balance tips onto your toes, so you lose the drive from your heels and hips, and the knees take extra strain.',
-      fix: 'Sit down between your heels and keep your whole foot on the floor. If your ankles are stiff, a slightly wider stance helps.',
+      fix: 'Sit back and down with your weight over the middle of your foot, whole foot on the floor. If your ankles are stiff, a slightly wider stance helps.',
     },
     {
       id: 'round',
