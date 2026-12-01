@@ -177,7 +177,7 @@ export const hangingLegRaise: Demo = {
     rod(cv, [0, BAR_Y, -60], [0, BAR_Y, 60], 1.8, -5);
     if (mode === 'legs' && p > 0.7) cv.over.push(label(cv, P.hip, 'pelvis not curling', { dx: -12, anchor: 'end', bad: true }));
     if (mode === 'right' && p > 0.85) cv.over.push(label(cv, P.hip, 'pelvis curls up', { dx: -12, anchor: 'end' }));
-    if (mode === 'swing') cv.over.push(warn(cv, P.hip, 8));
+    if (mode === 'swing' && p > 0.08 && p < 0.92) cv.over.push(warn(cv, P.hip, 8));
   },
   readouts: [
     {
