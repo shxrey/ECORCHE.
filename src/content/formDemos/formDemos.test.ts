@@ -4,6 +4,7 @@ import { exerciseByKey } from '@/content/program';
 import { measure, phaseAt, PROGRAM_TEMPO, progressOf, renderView, repLength, startOf, tempoOf } from '@/lib/formDemo/demo';
 import { dist, reach } from '@/lib/formDemo/math';
 import { ALL_DEMOS } from './all';
+import { BOXES } from './boxes';
 import { DEMO_TABLE, demosFor } from './index';
 
 /** The form demos (U2): the joint maths, the rep's timing, and every demo's data. */
@@ -89,14 +90,14 @@ describe('every demo', () => {
 
     test(`${demo.id}: its stored view boxes still fit the whole rep`, () => {
       const want = measure(demo);
-      const got = demo.boxes;
-      assert.ok(got, `no boxes: add boxes: ${JSON.stringify(want)}`);
+      const got = BOXES[demo.id];
+      assert.ok(got, 'no boxes: run npx tsx scripts/form-demo-boxes.ts');
       assert.equal(got.length, demo.views.length);
       got.forEach((b, i) => {
         const w = want[i];
         const fits = b[0] <= w[0] + 1 && b[1] <= w[1] + 1 && b[0] + b[2] >= w[0] + w[2] - 1 && b[1] + b[3] >= w[1] + w[3] - 1;
         const snug = w[0] - b[0] < 10 && w[1] - b[1] < 10 && b[0] + b[2] - (w[0] + w[2]) < 10 && b[1] + b[3] - (w[1] + w[3]) < 10;
-        assert.ok(fits && snug, `${demo.views[i].id}: boxes need updating to ${JSON.stringify(want)}`);
+        assert.ok(fits && snug, `${demo.views[i].id}: the boxes have drifted: run npx tsx scripts/form-demo-boxes.ts`);
       });
     });
   }

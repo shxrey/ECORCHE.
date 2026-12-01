@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { BOXES } from '@/content/formDemos/boxes';
 import { measure, phaseAt, renderView, repLength, startOf, stepDuring, tempoOf, type Demo, type PhaseAt, type Tempo } from '@/lib/formDemo/demo';
 
 /**
@@ -25,7 +26,8 @@ function tempoName(t: Tempo): string {
 }
 
 export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }) {
-  const boxes = useMemo(() => demo.boxes ?? measure(demo), [demo]);
+  // measured ahead (scripts/form-demo-boxes.ts), so a phone doesn't redo it on every open
+  const boxes = useMemo(() => BOXES[demo.id] ?? measure(demo), [demo]);
   const [mode, setMode] = useState('right');
   const [playing, setPlaying] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -169,10 +171,10 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
         </div>
       </div>
 
-      <div className="fd-stage" style={{ gridTemplateColumns: boxes.map((b) => `${(b[2] / b[3]).toFixed(3)}fr`).join(' ') }}>
+      <div className="fd-stage" data-views={demo.views.length} style={{ gridTemplateColumns: boxes.map((b) => `${(b[2] / b[3]).toFixed(3)}fr`).join(' ') }}>
         {demo.views.map((v, vi) => (
           <figure className="fd-view" key={v.id}>
-            <svg viewBox={boxes[vi].join(' ')} role="img" aria-label={`${v.label} view of the lifter`}>
+            <svg viewBox={boxes[vi].join(' ')} className={v.crop ? 'crop' : undefined} role="img" aria-label={`${v.label} view of the lifter`}>
               <g
                 ref={(el) => {
                   views.current[vi] = el;

@@ -70,6 +70,8 @@ export interface ViewSpec {
   /** the caption under it ("Side", "Front") */
   label: string;
   cam: Cam;
+  /** a close-up: this part of the scene only [x, y, width, height], the rest cut off */
+  crop?: [number, number, number, number];
 }
 
 /** What a demo's scene and marks get to work with, per view and frame. */
@@ -126,20 +128,13 @@ export interface Demo {
   /** the phases' names: what lowering and lifting are called for this lift */
   words: { ecc: string; conc: string; pause?: string; top?: string };
   muscles: readonly MuscleUse[];
-  /** the lifter at p (0 = stretch, 1 = top) in a mode ('right' or a mistake's id) */
-  pose: (p: number, mode: string) => Pose;
+  /** the lifter at p (0 = stretch, 1 = top) in a mode ('right' or a mistake's id); phase tells lowering from lifting */
+  pose: (p: number, mode: string, phase: PhaseKind) => Pose;
   /** the equipment, guides and labels for a view */
   scene: (ctx: Ctx) => void;
   readouts?: Readout[];
   steps: Step[];
   mistakes: Mistake[];
-  /**
-   * Each view's box [x, y, width, height], big enough for the whole rep in
-   * every mode. Worked out by measure(); written into the demo so phones
-   * don't redo it on every open (src/content/formDemos/formDemos.test.ts checks
-   * they still fit, and prints new ones when they don't).
-   */
-  boxes?: [number, number, number, number][];
 }
 
 export const tempoOf = (demo: Demo, mode: string): Tempo => demo.mistakes.find((m) => m.id === mode)?.tempo ?? demo.tempo ?? PROGRAM_TEMPO;
@@ -168,9 +163,11 @@ export function renderView(demo: Demo, vi: number, t: number, mode: string, opts
   const tempo = tempoOf(demo, mode);
   const ph = phaseAt(t, tempo);
   const p = progressOf(ph);
-  const P = demo.pose(p, mode);
-  const right = mode === 'right' ? P : demo.pose(progressOf(phaseAt(t, tempoOf(demo, 'right'))), 'right');
+  const P = demo.pose(p, mode, ph.k);
+  const rph = phaseAt(t, tempoOf(demo, 'right'));
+  const right = mode === 'right' ? P : demo.pose(progressOf(rph), 'right', rph.k);
   const cv = new Canvas(view.cam);
+  if (view.crop) cv.ui = Math.min(1, view.crop[2] / 170);
   drawFigure(cv, P, { muscles: demo.muscles, glow: opts.still ? 0.85 : GLOW[ph.k] });
   const ctx: Ctx = { cv, view: view.id, pose: P, right, mode, p, phase: ph.k, bad: mode !== 'right' };
   demo.scene(ctx);
@@ -179,9 +176,9 @@ export function renderView(demo: Demo, vi: number, t: number, mode: string, opts
     demo.steps.forEach((s, i) => {
       if (!opts.allMarkers && i !== opts.step) return;
       const [x, y] = s.mark(ctx);
-      cv.grow(x - 7, y - 7);
-      cv.grow(x + 7, y + 7);
-      cv.over.push(marker(x, y, i + 1, i === opts.step));
+      cv.grow(x - 7 * cv.ui, y - 7 * cv.ui);
+      cv.grow(x + 7 * cv.ui, y + 7 * cv.ui);
+      cv.over.push(marker(x, y, i + 1, i === opts.step, cv.ui));
     });
   }
   return { svg: cv.svg(), bounds: [cv.minX, cv.minY, cv.maxX, cv.maxY], ph, pose: P };
@@ -189,7 +186,8 @@ export function renderView(demo: Demo, vi: number, t: number, mode: string, opts
 
 /** Each view's box, big enough for the whole rep in every mode, with a margin. */
 export function measure(demo: Demo): [number, number, number, number][] {
-  return demo.views.map((_, vi) => {
+  return demo.views.map((view, vi) => {
+    if (view.crop) return view.crop;
     let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const mode of ['right', ...demo.mistakes.map((m) => m.id)]) {
       const total = repLength(tempoOf(demo, mode));

@@ -27,9 +27,11 @@ function demoHtml(d: Demo): string {
   const warnings: string[] = [];
   for (const mode of modes) {
     const tempo = tempoOf(d, mode);
+    const len = (k: string) => tempo.find(([kk]) => kk === k)?.[1] ?? 0;
     const moments: [string, number][] = [
       ['stretch', startOf(tempo, 'pause') + 0.01],
-      ['halfway', startOf(tempo, 'ecc') + (tempo.find(([k]) => k === 'ecc')?.[1] ?? 1) / 2],
+      ['lowering', startOf(tempo, 'ecc') + len('ecc') / 2],
+      ['lifting', startOf(tempo, 'conc') + len('conc') * 0.4],
       ['top', startOf(tempo, 'top') + 0.01],
     ];
     let cells = '';
@@ -43,7 +45,7 @@ function demoHtml(d: Demo): string {
             if (f.pose.legs[s].miss > 0.6) warnings.push(`${mode} ${name}: ${s} foot misses by ${f.pose.legs[s].miss.toFixed(1)} cm`);
           }
         }
-        cells += `<figure><svg viewBox="${b.join(' ')}" style="aspect-ratio:${b[2]}/${b[3]}">${f.svg}</svg><figcaption>${name} · ${d.views[vi].label}</figcaption></figure>`;
+        cells += `<figure><svg viewBox="${b.join(' ')}"${d.views[vi].crop ? ' class="crop"' : ''} style="aspect-ratio:${b[2]}/${b[3]}">${f.svg}</svg><figcaption>${name} · ${d.views[vi].label}</figcaption></figure>`;
       }
     }
     const m = d.mistakes.find((x) => x.id === mode);

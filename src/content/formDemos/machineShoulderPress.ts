@@ -235,8 +235,4 @@ export const machineShoulderPress: Demo = {
       ],
     },
   ],
-  boxes: [
-    [-59, -175, 158, 179],
-    [-79, -176, 158, 180],
-  ],
 };

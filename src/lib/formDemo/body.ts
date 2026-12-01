@@ -142,12 +142,32 @@ export interface ArmSpec {
   palm?: V3;
   /** which way the elbow's crease (the biceps) faces while the arm is nearly straight (default: the chest's forward) */
   crease?: V3;
+  /** the hand bent at the wrist: the direction from the wrist to the middle of the fist (default: straight on from the forearm) */
+  handDir?: V3;
 }
 
 export function arm(t: Trunk, side: Side, spec: ArmSpec): Arm {
   const s = t.shoulder[side];
-  const { mid: e, end: h, bend } = reach(s, spec.hand, BODY.upperArm, BODY.forearmGrip, spec.elbow);
-  const w = madd(e, norm(sub(h, e)), BODY.forearm);
+  const grip = BODY.forearmGrip - BODY.forearm;
+  let e: V3;
+  let h: V3;
+  let w: V3;
+  let bend: V3;
+  if (spec.handDir) {
+    // a bent wrist: reach for the wrist, then the hand goes its own way
+    const hd = norm(spec.handDir);
+    const r = reach(s, madd(spec.hand, hd, -grip), BODY.upperArm, BODY.forearm, spec.elbow);
+    e = r.mid;
+    w = r.end;
+    h = madd(w, hd, grip);
+    bend = r.bend;
+  } else {
+    const r = reach(s, spec.hand, BODY.upperArm, BODY.forearmGrip, spec.elbow);
+    e = r.mid;
+    h = r.end;
+    bend = r.bend;
+    w = madd(e, norm(sub(h, e)), BODY.forearm);
+  }
   const axis = norm(sub(e, s));
   // The biceps face the inside of the elbow's bend; with the arm nearly
   // straight that's poorly defined, so lean on the crease hint instead.
@@ -197,6 +217,9 @@ export function footAngles(side: Side, pitch = 0, toeOut = 0): { dir: V3; up: V3
   const lateral = norm(cross(flat, [0, 1, 0]));
   return { dir: rot(flat, lateral, -pitch), up: rot([0, 1, 0], lateral, -pitch) };
 }
+
+/** Where the ankle joint sits for the ball of a foot placed at `ball`, facing dir, sole up `up`. */
+export const ankleOver = (ball: V3, dir: V3, up: V3): V3 => madd(madd(ball, norm(dir), -BODY.ballAhead), norm(up), BODY.ankleUp);
 
 export function leg(t: Trunk, side: Side, spec: LegSpec): Leg {
   const dir = norm(spec.dir ?? [1, 0, 0]);
