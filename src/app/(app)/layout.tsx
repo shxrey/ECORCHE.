@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AppFrame } from '@/components/app/AppFrame';
 import '@/styles/auth.css';
 import '@/styles/app.css';
+import '@/styles/form-demo.css';
 
 /**
  * The app pages (Train, Week, Program, Learn, You) share one frame: the menu
