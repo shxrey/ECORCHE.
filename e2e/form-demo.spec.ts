@@ -4,10 +4,10 @@ import { card, expand, openPage } from './helpers';
 /**
  * The form demos (U2 in the redesign review): at the top of an exercise's
  * "Form & science" on Train, the lift drawn at the program's tempo, with
- * numbered steps and the common mistakes. Demos still waiting for their cues
- * to be checked show here because the test build sets
- * NEXT_PUBLIC_FORM_DEMO_DRAFTS=1 (playwright.config.ts); on the live site
- * only checked ones do (src/content/formDemos/index.ts, unit-tested).
+ * numbered steps and the common mistakes. Only checked demos show on the
+ * live site (src/content/formDemos/index.ts, unit-tested); the test build
+ * also shows any still waiting to be checked (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1,
+ * playwright.config.ts), marked as drafts.
  */
 
 const demo = (page: Page) => page.locator('dialog.science-panel .fd-player');
@@ -57,8 +57,8 @@ test('the shoulder press demo plays at the program tempo, jumps to its steps and
   await expect(arched).toHaveAttribute('aria-checked', 'true');
   await expect(demo(page)).toContainText('lower back peels off the pad');
 
-  // still a draft, and says so
-  await expect(demo(page)).toContainText('still being checked');
+  // checked and published: no draft note
+  await expect(demo(page)).not.toContainText('still being checked');
 });
 
 test('on Program, an opened exercise starts with its form demo, which goes when it closes', async ({ page }) => {
