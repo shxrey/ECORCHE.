@@ -47,6 +47,18 @@ const crossbodyExtension = entry('crossbody-cable-extension', () => import('./tr
 const overheadRopeExtension = entry('overhead-rope-extension', () => import('./triceps').then((m) => m.overheadRopeExtension));
 const cableCrunch = entry('cable-crunch', () => import('./core').then((m) => m.cableCrunch));
 const hangingLegRaise = entry('hanging-leg-raise', () => import('./core').then((m) => m.hangingLegRaise));
+const widePulldown = entry('wide-pulldown', () => import('./pulldowns').then((m) => m.widePulldown), '1A · Wide grip');
+const closeGripPulldown = entry('close-grip-pulldown', () => import('./pulldowns').then((m) => m.closeGripPulldown), '1B · Close grip');
+const straightArmPullover = entry('straight-arm-pullover', () => import('./pulldowns').then((m) => m.straightArmPullover));
+const seatedCableRow = entry('seated-cable-row', () => import('./rows').then((m) => m.seatedCableRow));
+const flexionRow = entry('flexion-row', () => import('./rows').then((m) => m.flexionRow));
+const closeGripRow = entry('close-grip-row', () => import('./rows').then((m) => m.closeGripRow));
+const sagittalRow = entry('sagittal-row', () => import('./rows').then((m) => m.sagittalRow));
+const dumbbellShrug = entry('dumbbell-shrug', () => import('./shrugs').then((m) => m.dumbbellShrug));
+const barbellShrug = entry('barbell-shrug', () => import('./shrugs').then((m) => m.barbellShrug));
+const bayesianCurl = entry('bayesian-curl', () => import('./curls').then((m) => m.bayesianCurl));
+const ezPreacherCurl = entry('ez-preacher-curl', () => import('./curls').then((m) => m.ezPreacherCurl));
+const hammerPreacherCurl = entry('hammer-preacher-curl', () => import('./curls').then((m) => m.hammerPreacherCurl));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -65,8 +77,22 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'push-b6': [crossbodyExtension],
   'push-b7': [overheadRopeExtension],
   'push-b8': [hangingLegRaise],
+  'pull-a1': [widePulldown, closeGripPulldown],
+  'pull-a2': [seatedCableRow],
+  'pull-a3': [flexionRow],
+  'pull-a4': [sagittalRow],
   'pull-a5': [reverseCrossover],
+  'pull-a6': [dumbbellShrug],
+  'pull-a7': [bayesianCurl],
+  'pull-a8': [ezPreacherCurl],
+  'pull-b1': [widePulldown],
+  'pull-b2': [flexionRow],
+  'pull-b3': [closeGripRow],
+  'pull-b4': [straightArmPullover],
   'pull-b5': [reverseCrossover],
+  'pull-b6': [barbellShrug],
+  'pull-b7': [bayesianCurl],
+  'pull-b8': [hammerPreacherCurl],
   'legs-a1': [machineShoulderPress],
   'legs-a2': [backSquat],
   'legs-a3': [legPress],

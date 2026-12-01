@@ -53,6 +53,11 @@ describe('every demo', () => {
     for (const entries of Object.values(DEMO_TABLE)) for (const e of entries) assert.equal((await e.load()).id, e.id);
   });
 
+  test('every exercise in the program has one', () => {
+    const missing = Object.keys(exerciseByKey).filter((k) => !DEMO_TABLE[k]?.length);
+    assert.deepEqual(missing, []);
+  });
+
   test('only checked demos show on the live site', () => {
     for (const [key, entries] of Object.entries(DEMO_TABLE)) {
       assert.deepEqual(

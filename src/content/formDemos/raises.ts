@@ -2,7 +2,7 @@ import { arm, footAngles, handOnHip, leg, pose, sign, STAND_HIP, trunk, type Pos
 import { CAMS, floor, guide, label, warn } from '@/lib/formDemo/draw';
 import { startOf, type Demo, type PhaseKind, type Tempo } from '@/lib/formDemo/demo';
 import { cableLine, column, handle } from '@/lib/formDemo/kit';
-import { add, angleAt, DEG, madd, mix, mul, norm, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { add, angleAt, DEG, madd, mul, norm, smooth, sub, type V3 } from '@/lib/formDemo/math';
 
 /**
  * Cable lateral raises, push day: Crossbody Cable Lateral Raise (push-a5,
