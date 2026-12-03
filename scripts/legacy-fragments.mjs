@@ -1,7 +1,7 @@
 // The original page's sections as HTML (from reference/protocol.html), with the
 // rebrand edits applied. Used by verify-legacy.tsx, which proves each section's
 // React component still renders the same markup, and extract-program.mjs, which
-// reads the workout region.
+// reads the workout region. Both apply workoutFixes to the workout.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,29 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export function readReference() {
   return readFileSync(resolve(root, 'reference/protocol.html'), 'utf8').replace(/\r\n/g, '\n');
+}
+
+/**
+ * Corrections to the program's own words in the original workout, as [from, to].
+ * reference/protocol.html stays frozen: extract-program.mjs writes these into
+ * src/content/program.ts, and verify-legacy.tsx compares the workout with the
+ * corrected original.
+ */
+export const workoutFixes = [
+  // push-b4, Cable Crossovers (2026-12-04): pulleys set higher with the hands meeting
+  // in front of the hips is a high-to-low path, as its form demo (cable-crossover) shows.
+  ['for a low-to-high crossing path, meeting your hands in front of your hips',
+    'for a high-to-low crossing path, meeting your hands in front of your hips'],
+];
+
+/** The workout's HTML with workoutFixes applied; throws unless each `from` is there exactly once. */
+export function fixWorkout(html) {
+  for (const [from, to] of workoutFixes) {
+    const parts = html.split(from);
+    if (parts.length !== 2) throw new Error(`workout fix: expected 1 "${from}", found ${parts.length - 1}`);
+    html = parts.join(to);
+  }
+  return html;
 }
 
 /** The page body split at its "<!-- ===== NAME ===== -->" markers. */
