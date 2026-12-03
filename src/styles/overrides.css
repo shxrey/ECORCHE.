@@ -95,3 +95,11 @@
    the header holds the set buttons, so it can't be one itself. */
 .exercise-card .expand-icon[role='button'] { cursor: pointer; }
 .exercise-card .expand-icon[role='button']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A training card's header holds five things (number, name, sets/reps/RIR, the set
+   buttons, the chevron), but the original's grid has four columns, so wider than a
+   phone the chevron wrapped onto a row of its own. Phones keep their layout
+   (responsive.css, up to 768px); Program's cards have no set buttons (app.css). */
+@media (min-width: 769px) {
+  .exercise-header:has(> .set-tracker) { grid-template-columns: auto 1fr auto auto auto; }
+}

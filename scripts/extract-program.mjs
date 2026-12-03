@@ -6,6 +6,9 @@
 // does not know about throws, so nothing is silently dropped. After running,
 // `npm run verify:legacy` proves the page still renders the original markup.
 //
+// Corrections to the program's words go in workoutFixes (legacy-fragments.mjs),
+// applied to the workout before it is read; never edit program.ts by hand.
+//
 // (Until Phase 4 of docs/react-rebuild-plan.md this was extract-legacy.mjs and
 // also generated the stylesheet, the sections not yet in React and the old
 // page script; those are gone or maintained by hand now.)
@@ -15,7 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as cheerio from 'cheerio';
-import { legacyRegions } from './legacy-fragments.mjs';
+import { fixWorkout, legacyRegions } from './legacy-fragments.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(resolve(root, 'reference/protocol.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -35,7 +38,7 @@ function fail(msg, el) {
 
 // ---------- the workout ----------
 const { regions } = legacyRegions(src);
-$ = cheerio.load(regions['WORKOUT SESSIONS'], null, false);
+$ = cheerio.load(fixWorkout(regions['WORKOUT SESSIONS']), null, false);
 const text = el => $(el).text();
 const inner = el => $(el).html().trim();
 const classesOf = el => ($(el).attr('class') || '').split(/\s+/).filter(Boolean);

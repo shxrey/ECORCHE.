@@ -34,7 +34,7 @@ import { TrainingMinibar } from '../src/components/training/TrainingMinibar';
 import { TrainingWorkout } from '../src/components/training/TrainingWorkout';
 import { Hero } from '../src/components/shell/Hero';
 import { TopNav } from '../src/components/shell/TopNav';
-import { legacyFragments } from './legacy-fragments.mjs';
+import { fixWorkout, legacyFragments } from './legacy-fragments.mjs';
 
 /** The component(s) for each section of the original page, in page order. */
 const SECTIONS: Record<string, ReactElement> = {
@@ -120,9 +120,9 @@ function compare(name: string, original: string, rendered: string, moved: Set<st
   return a.length;
 }
 
-// The workout, against the original page.
+// The workout, against the original page with its corrections (workoutFixes).
 const src = readFileSync(resolve(__dirname, '../reference/protocol.html'), 'utf8').replace(/\r\n/g, '\n');
-const workoutHtml = src.slice(src.indexOf('<!-- ===== WORKOUT SESSIONS ===== -->'), src.indexOf('<!-- ===== ANATOMY / ENGAGEMENT MAP ===== -->'));
+const workoutHtml = fixWorkout(src.slice(src.indexOf('<!-- ===== WORKOUT SESSIONS ===== -->'), src.indexOf('<!-- ===== ANATOMY / ENGAGEMENT MAP ===== -->')));
 const rendered = renderToStaticMarkup(<TrainingWorkout />);
 const workoutMoved = new Set<string>();
 const nodes = compare('workout', workoutHtml, rendered, workoutMoved);
