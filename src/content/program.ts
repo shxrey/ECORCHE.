@@ -1085,7 +1085,7 @@ export const exercises: Exercise[] = [
         "items": [
           {
             "kind": "text",
-            "html": "Run the pulleys from a slightly higher position than Day A's fly for a low-to-high crossing path, meeting your hands in front of your hips. This angle emphasizes the lower/outer pec fibers differently than the flat cable fly, rounding out the week's chest stimulus at a higher rep range."
+            "html": "Run the pulleys from a slightly higher position than Day A's fly for a high-to-low crossing path, meeting your hands in front of your hips. This angle emphasizes the lower/outer pec fibers differently than the flat cable fly, rounding out the week's chest stimulus at a higher rep range."
           },
           {
             "kind": "intensity",

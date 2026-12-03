@@ -63,7 +63,7 @@ Add its id to `CHECKED` in `src/content/formDemos/index.ts` (remove it to hide t
 
 These are how the demos read the program. Say if any should change.
 
-- **Adjustable Cable Crossovers (push-b4)**: the cue says "a low-to-high crossing path", but also "pulleys from a slightly higher position" and "meeting your hands in front of your hips", which is a high-to-low path. The demo follows the pulleys-high, hands-at-the-hips version.
+- **Adjustable Cable Crossovers (push-b4)**: the cue said "a low-to-high crossing path", but also "pulleys from a slightly higher position" and "meeting your hands in front of your hips", which is a high-to-low path. The demo follows the pulleys-high, hands-at-the-hips version. Settled on 4 Dec 2026: the cue now says "high-to-low" too, so the program's text matches the demo (the correction is in `workoutFixes`, `scripts/legacy-fragments.mjs`).
 - **Cable Lateral Raises (push-b5)**: "cable positioned at the low pulley in front of you". The demo faces the low pulley and raises one arm out to the side.
 - **Reverse Barbell Curls (legs-b7)**: the cue describes reverse *wrist* curls (wrist only, forearms braced), so that's what the demo shows.
 - **Overhead Cable Extensions (push-a6)**: the cue doesn't say where the cable is. The demo faces away from a pulley at about head height, one foot forward, leaning forward (push-b7 is the low-pulley version).
