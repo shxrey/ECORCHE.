@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { exercises } from './program';
 import { MUSCLE_MAP } from './muscleMap';
@@ -40,4 +42,13 @@ test("every muscle on Week has its place on the figure", () => {
     assert.ok(ids?.length, `${card.muscle} has no muscles on the figure`);
     for (const m of ids) assert.ok(drawn(m), `${card.muscle}: ${m} isn't on the figure`);
   }
+});
+
+test('the figure keeps the MIT credit of the art it is adapted from', () => {
+  // The licence asks that its notice travel with the copied paths (scripts/muscle-map/body-highlighter).
+  const file = readFileSync(join(__dirname, 'muscleMap.ts'), 'utf8');
+  assert.match(file, /^\/\*! The figure is adapted from react-native-body-highlighter/m);
+  assert.match(file, /MIT License/);
+  assert.match(file, /Copyright \(c\) 2022 ELABBASSI Hicham/);
+  assert.match(file, /Permission is hereby granted, free of charge/);
 });

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import type { DayLetter, Group } from '@/content/types';
 import { legacyAnchorTarget } from '@/lib/app/routes';
 import { trainingStore } from '@/lib/training/client';
+import { parseExerciseHash, requestOpenExercise } from '@/lib/training/jump';
 import { nextSession } from '@/lib/training/next';
 import { parseDayHash, viewStore } from '@/lib/view';
 
@@ -32,6 +33,9 @@ function pickNextSession() {
  * - a day the lifter picks lives in the address ("/train#pushB"), as it did
  *   on the long page, and typing or pasting another day's address switches
  *   to it;
+ * - one exercise in the address ("/train#push-a3", from Week's muscle
+ *   detail) shows its day and opens that card (lib/training/jump.ts); the
+ *   address then keeps just the day;
  * - an old long-page link that reached Train ("/#volume": the server sends a
  *   signed-in lifter from "/" to Train, and the browser keeps the "#volume")
  *   goes on to the page that holds that section now.
@@ -58,12 +62,22 @@ export function TrainEffects() {
       document.removeEventListener('keydown', stopPicking, true);
       stopFollowingSync();
     };
+    /** True when the address names one exercise ("#push-a3", from Week): shows its day and opens it. */
+    const openExercise = () => {
+      const target = parseExerciseHash(window.location.hash);
+      if (!target) return false;
+      picking = 'off';
+      viewStore.show(target.group, target.day, { writeAddress: false });
+      viewStore.writeAddress(); // "#pushA": a reload keeps the day, not the jump
+      requestOpenExercise(target.key);
+      return true;
+    };
     const onHashChange = () => {
       stopPicking();
-      if (!forwardOldAnchor()) viewStore.followAddress();
+      if (!openExercise() && !forwardOldAnchor()) viewStore.followAddress();
     };
 
-    if (forwardOldAnchor()) return;
+    if (!openExercise() && forwardOldAnchor()) return;
     if (picking === 'not yet') picking = parseDayHash(window.location.hash) ? 'off' : 'on';
     if (picking === 'on') {
       pickNextSession();
