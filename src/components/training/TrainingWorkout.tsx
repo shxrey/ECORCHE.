@@ -6,6 +6,7 @@ import { displayName } from '@/content/names';
 import { days, exerciseByKey } from '@/content/program';
 import type { Day } from '@/content/types';
 import { trainingStore, useTraining } from '@/lib/training/client';
+import { subscribeOpenRequest, takeOpenRequest } from '@/lib/training/jump';
 import { nextSet } from '@/lib/training/next';
 import { dayProgress, setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -94,6 +95,28 @@ function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
       }),
     [],
   );
+
+  // Train: a link to one of this day's exercises ("/train#push-a3", from Week) opens it and brings it into view.
+  useEffect(() => {
+    if (flow !== 'app' || !hydrated || !shown) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const take = () => {
+      const key = takeOpenRequest(day.exerciseKeys);
+      if (!key) return;
+      setOpenCard(key);
+      clearTimeout(timer);
+      // after the day is drawn and its entrance has started, so the card is where it'll stay
+      timer = setTimeout(() => {
+        if (root.current) scrollToCard(root.current, key, key);
+      }, 120);
+    };
+    take();
+    const stop = subscribeOpenRequest(take);
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [flow, hydrated, shown, day.exerciseKeys]);
 
   // Train: a moment after the open exercise's last tick (long enough to see it land), on to the next.
   const openRef = useRef(openCard);

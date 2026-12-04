@@ -3,7 +3,7 @@
  * Muscles map to the exercises' muscle tags (the same tags shown on each
  * card), so the two can't drift apart.
  */
-import { exercises } from '@/content/program';
+import { days, exerciseByKey, exercises } from '@/content/program';
 import { formatRecency } from './dates';
 import { setKey } from './progress';
 import type { DoneMap, LogMap } from './types';
@@ -63,6 +63,47 @@ export function completedSetsFor(muscle: string, done: DoneMap): number | null {
   const list = exercisesFor(muscle);
   if (!list) return null;
   return list.reduce((n, ex) => n + ex.setDots.filter((dot) => done[setKey(ex.key, dot.idx)]).length, 0);
+}
+
+/** One exercise that works a muscle, with this week's ticked sets: a line of Week's muscle detail. */
+export interface ExerciseSets {
+  ex: Exercise;
+  /** the day it's on, e.g. "pushA" */
+  dayId: string;
+  /** "Push A" */
+  dayLabel: string;
+  done: number;
+  total: number;
+}
+
+/** The exercises that count toward `muscle`, in the week's order (Push A first), with their sets done this week. */
+export function exerciseSetsFor(muscle: string, done: DoneMap): ExerciseSets[] {
+  const counted = new Set((exercisesFor(muscle) ?? []).map((ex) => ex.key));
+  const out: ExerciseSets[] = [];
+  for (const day of days) {
+    const dayLabel = `${day.group.charAt(0).toUpperCase()}${day.group.slice(1)} ${day.letter}`;
+    for (const key of day.exerciseKeys) {
+      if (!counted.has(key)) continue;
+      const ex = exerciseByKey[key];
+      out.push({ ex, dayId: day.id, dayLabel, done: ex.setDots.filter((dot) => done[setKey(key, dot.idx)]).length, total: ex.setDots.length });
+    }
+  }
+  return out;
+}
+
+/** The weekly hard-set range Learn → Volume calls the growth zone. */
+export const GROWTH_ZONE = { min: 10, max: 20 } as const;
+
+/**
+ * How brightly Week's figure lights a muscle: `share` is the part of its
+ * planned sets done (0–1), `surge` the extra bloom once its sets reach the
+ * growth zone (0 below 10 sets, from 0.35 at 10 up to 1 at 20), so heavily
+ * trained muscles blaze rather than just fill.
+ */
+export function muscleGlow(done: number, planned: number): { share: number; surge: number } {
+  const share = planned > 0 ? Math.min(1, Math.max(0, done / planned)) : 0;
+  const surge = done < GROWTH_ZONE.min ? 0 : Math.min(1, 0.35 + (0.65 * (done - GROWTH_ZONE.min)) / (GROWTH_ZONE.max - GROWTH_ZONE.min));
+  return { share, surge };
 }
 
 /** The latest date anything training `muscle` was logged (logs are the only dated record). */
