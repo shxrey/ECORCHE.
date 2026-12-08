@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { showToast } from '@/components/overlays/feedback';
 import { onTrainingWriteError, trainingStore, useTraining } from '@/lib/training/client';
-import type { TrainingStore } from '@/lib/training/store';
+import { isTrainingKey, type TrainingStore } from '@/lib/training/store';
 
 declare global {
   interface Window {
@@ -16,7 +16,8 @@ declare global {
  * Keeps the rebuilt training core's data safe, drawing nothing:
  * - saves at once when the page is hidden or closed (saves are otherwise
  *   half a second after the last change);
- * - picks up a save made in another tab;
+ * - picks up a save of training data made in another tab (not sync's own
+ *   bookkeeping, which changes on every sync);
  * - warns once if the browser's storage is full;
  * - applies the high-contrast preference to the page.
  */
@@ -34,7 +35,7 @@ export function TrainingRuntime() {
       if (document.visibilityState === 'hidden') store.flush();
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.storageArea === localStorage && (e.key === null || e.key.startsWith('hb_'))) store.reload();
+      if (e.storageArea === localStorage && isTrainingKey(e.key)) store.reload();
     };
     let warned = false;
     const stopErrors = onTrainingWriteError((error) => {

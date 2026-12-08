@@ -33,8 +33,16 @@ export interface SyncMeta {
 export interface SyncStore {
   load(): SyncMeta | null;
   save(meta: SyncMeta): void;
+  /** Whether any bookkeeping is saved on the device (cheap: nothing is parsed). */
+  exists(): boolean;
   /** Keeps a copy of another account's progress before this device switches accounts. */
   backup(owner: string, state: LegacyState): void;
+  /**
+   * Runs one sync step while no other tab of the site is running one, so
+   * open tabs take turns instead of overwriting each other's bookkeeping.
+   * Without it, steps just run.
+   */
+  exclusive?<T>(step: () => Promise<T>): Promise<T>;
 }
 
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error';
@@ -45,9 +53,14 @@ export class SyncError extends Error {
   }
 }
 
+/** Unwinds a step quietly once the engine has stopped. */
+class Stopped extends Error {}
+
 /** Seconds of overlap between pulls, so a row committed just after a pull is never skipped. */
 const PULL_OVERLAP_MS = 10_000;
 const PUSH_BATCH = 400;
+/** A request still unanswered after this long counts as offline, so it never holds up other tabs' syncs. */
+const REQUEST_TIMEOUT_MS = 30_000;
 /**
  * Timestamp for progress that was on a device before its first sync. Just
  * after the epoch, so it beats an account value that was never set (the
@@ -57,6 +70,9 @@ const PUSH_BATCH = 400;
 const UNKNOWN_AGE = 1;
 
 const fresh = (owner: string | null): SyncMeta => ({ v: 1, owner, cursor: null, shadow: null, pending: {} });
+
+/** Any of the lifter's training data: everything but the settings record. */
+const hasProgress = (records: RecordMap) => Object.keys(records).some(key => key !== 's');
 
 /**
  * A snapshot saved before a preference existed (e.g. the weight unit) gets
@@ -74,8 +90,8 @@ function withCurrentPrefs(meta: SyncMeta): SyncMeta {
 
 /**
  * Offline-first, last-write-wins sync between this device and the lifter's
- * account. The device always works on its own copy (the legacy app never
- * waits on the network); the engine catches up whenever it can:
+ * account. The device always works on its own copy (the app never waits on
+ * the network); the engine catches up whenever it can:
  *
  *   capture  diff the app's state against the last snapshot; every change
  *            goes into the outbox stamped with the time it was noticed.
@@ -86,11 +102,27 @@ function withCurrentPrefs(meta: SyncMeta): SyncMeta {
  * The first sync on a device stamps existing local progress as "age
  * unknown" (UNKNOWN_AGE): it uploads anything the account doesn't have, but
  * never overrides what the account already has. Ties go to the account.
+ *
+ * Several tabs can be open on one device, each with its own engine. They
+ * share the bookkeeping in storage, so every step re-reads it first and runs
+ * while no other tab is mid-step (SyncStore.exclusive). An engine stops for
+ * good when the lifter signs out (stop(), or the bookkeeping disappearing
+ * under it in another tab), and from then on writes nothing anywhere.
  */
 export class SyncEngine {
   private meta: SyncMeta;
-  private running: Promise<void> | null = null;
+  private running: Promise<boolean> | null = null;
   private again = false;
+  /** The first step has decided whose progress this device holds. */
+  private started = false;
+  /** The next capture is this engine's first (see startOver). */
+  private firstCapture = true;
+  /** This account's bookkeeping is on the device, so finding none later means another tab signed out. */
+  private saved = false;
+  private stopped = false;
+  /** Fails as soon as the engine stops, so a step waiting on the network lets go of the sync lock at once. */
+  private readonly whenStopped: Promise<never>;
+  private signalStop: () => void = () => {};
 
   constructor(
     private readonly userId: string,
@@ -100,69 +132,161 @@ export class SyncEngine {
     private readonly onStatus: (status: SyncStatus, pending: number) => void = () => {},
     private readonly now: () => number = Date.now,
   ) {
-    const saved = store.load();
-    if (saved?.v === 1 && saved.owner === userId) {
-      this.meta = withCurrentPrefs(saved);
-    } else if (saved?.owner && saved.owner !== userId) {
-      // This device was synced to a different account. Keep a copy of that
-      // progress, then start this lifter from their own cloud data.
-      store.backup(saved.owner, bridge.readState());
-      const blank = emptyState(bridge.readState().prefs);
-      bridge.applyState(blank);
-      this.meta = fresh(userId);
-      this.meta.shadow = flatten(blank);
-    } else {
-      // Never synced: whatever is on this device becomes this lifter's.
-      this.meta = { ...fresh(userId), cursor: saved?.cursor ?? null };
-    }
-    this.store.save(this.meta);
+    this.meta = fresh(userId);
+    this.whenStopped = new Promise<never>((_, reject) => {
+      this.signalStop = () => reject(new Stopped());
+    });
+    this.whenStopped.catch(() => {}); // only ever raced against a request
   }
 
   get pendingCount(): number {
     return Object.keys(this.meta.pending).length;
   }
 
-  /** Runs capture → pull → push. Calls made while one is running coalesce into one more run. */
-  sync(): Promise<void> {
+  get isStopped(): boolean {
+    return this.stopped;
+  }
+
+  /**
+   * Runs capture → pull → push. Calls made while one is running coalesce into
+   * one more run. Resolves true if the last run got all the way through (so
+   * pendingCount is what the account is still missing); false if it couldn't
+   * (offline, another tab stuck mid-step, stopped), and then the outbox may
+   * not even hold the latest edits yet.
+   */
+  sync(): Promise<boolean> {
+    if (this.stopped) return Promise.resolve(false);
     if (this.running) {
       this.again = true;
       return this.running;
     }
-    this.running = (async () => {
+    const run = async () => {
+      let done = false;
       try {
         do {
           this.again = false;
-          await this.cycle();
-        } while (this.again);
+          done = await this.step();
+        } while (this.again && !this.stopped);
       } finally {
         this.running = null;
       }
-    })();
-    return this.running;
+      return done && !this.stopped;
+    };
+    return (this.running = run());
   }
 
-  private async cycle(): Promise<void> {
+  /**
+   * Stops for good. A step waiting on the network gives up waiting right
+   * away (so signing out isn't held up), and whatever the answer is, it
+   * writes nothing to the device and sends nothing more to the account.
+   */
+  stop(): void {
+    this.stopped = true;
+    this.signalStop();
+  }
+
+  /**
+   * Moves edits made since the last step into the outbox right away: when the
+   * page is being hidden, so they keep the time they were made even if the
+   * tab is closed before the next sync. Doesn't wait for the other tabs (it
+   * must finish before the page goes); if one of them is mid-step and saves
+   * over this, the edits are still on the device and get picked up again,
+   * just stamped a little later.
+   */
+  capture(): void {
+    if (this.stopped || !this.started) return;
     try {
-      this.capture();
-      // Only uploads show as "syncing": background catch-up pulls stay silent.
-      if (this.pendingCount) this.onStatus('syncing', this.pendingCount);
-      await this.pull();
-      await this.push();
-      this.onStatus('synced', this.pendingCount);
+      if (this.refresh()) this.takeChanges();
     } catch (e) {
-      this.onStatus(e instanceof SyncError && e.kind === 'network' ? 'offline' : 'error', this.pendingCount);
-      if (!(e instanceof SyncError)) throw e;
+      if (!(e instanceof Stopped)) throw e;
     }
   }
 
+  /** One run, taking turns with the other tabs. True if it got all the way through. */
+  private async step(): Promise<boolean> {
+    try {
+      return await (this.store.exclusive ? this.store.exclusive(() => this.cycle()) : this.cycle());
+    } catch (e) {
+      if (e instanceof Stopped) return false;
+      this.onStatus(e instanceof SyncError && e.kind === 'network' ? 'offline' : 'error', this.pendingCount);
+      if (!(e instanceof SyncError)) throw e;
+      return false;
+    }
+  }
+
+  private async cycle(): Promise<boolean> {
+    if (this.stopped || !this.refresh()) return false;
+    this.takeChanges();
+    // Only uploads show as "syncing": background catch-up pulls stay silent.
+    if (this.pendingCount) this.onStatus('syncing', this.pendingCount);
+    await this.pull();
+    await this.push();
+    this.onStatus('synced', this.pendingCount);
+    return true;
+  }
+
+  /**
+   * Re-reads the bookkeeping, which another tab may have moved on since this
+   * engine last looked. False (and stopped) if the lifter signed out in
+   * another tab, which removes it, or another account took over the device.
+   */
+  private refresh(): boolean {
+    const saved = this.store.load();
+    if (!this.started) {
+      this.start(saved);
+      return true;
+    }
+    if (!saved) {
+      // Never got saved (storage full): carry on from memory, as before.
+      if (!this.saved) return true;
+      this.stopped = true;
+      return false;
+    }
+    if (saved.owner !== this.userId) {
+      this.stopped = true;
+      return false;
+    }
+    this.meta = withCurrentPrefs(saved);
+    return true;
+  }
+
+  /** The first step: whose progress is on this device? */
+  private start(saved: SyncMeta | null): void {
+    this.started = true;
+    if (saved?.v === 1 && saved.owner === this.userId) {
+      this.meta = withCurrentPrefs(saved);
+      this.saved = true;
+      return;
+    }
+    if (saved?.owner && saved.owner !== this.userId) {
+      // This device was synced to a different account. Keep a copy of that
+      // progress, then start this lifter from their own cloud data.
+      this.store.backup(saved.owner, this.bridge.readState());
+      const blank = emptyState(this.bridge.readState().prefs);
+      this.bridge.applyState(blank);
+      this.meta = fresh(this.userId);
+      this.meta.shadow = flatten(blank);
+    } else {
+      // Never synced: whatever is on this device becomes this lifter's.
+      this.meta = { ...fresh(this.userId), cursor: saved?.cursor ?? null };
+    }
+    this.persist();
+  }
+
   /** Moves any local edits since the last snapshot into the outbox. Synchronous by design. */
-  capture(): void {
+  private takeChanges(): void {
     const now = this.now();
     // Timers too old to be a live session are left out on both sides: one
     // quietly expiring here is not a reset (see withoutStaleTimers).
     const current = withoutStaleTimers(flatten(this.bridge.readState()), now);
+    if (this.firstCapture) {
+      this.firstCapture = false;
+      if (this.meta.shadow && hasProgress(this.meta.shadow) && !hasProgress(current)) this.startOver();
+    }
     const first = this.meta.shadow === null;
-    for (const c of diff(withoutStaleTimers(this.meta.shadow ?? {}, now), current, first ? UNKNOWN_AGE : now)) {
+    const changes = diff(withoutStaleTimers(this.meta.shadow ?? {}, now), current, first ? UNKNOWN_AGE : now);
+    if (!first && !changes.length) return; // nothing new: nothing to save
+    for (const c of changes) {
       // A timer start happened when that day's first set was ticked, not when
       // it was noticed here, so one carried over from before an update (or
       // from offline) can never beat a session started later elsewhere.
@@ -170,17 +294,34 @@ export class SyncEngine {
       this.meta.pending[c.key] = { value: c.value, ts };
     }
     this.meta.shadow = current;
-    this.store.save(this.meta);
+    this.persist();
+  }
+
+  /**
+   * The engine has just started, the device holds none of the lifter's
+   * training data, yet the snapshot saved last time is full of it. Diffing
+   * the two would read as "the lifter deleted everything" and wipe the
+   * account. Only a device emptied behind sync's back looks like this (a
+   * sign-out that left a snapshot behind, storage cleared), so start over as
+   * a fresh device instead: no deletions, and the account's copy comes back
+   * down. Removals waiting in the outbox are dropped for the same reason;
+   * edits not uploaded yet are kept. (A lifter's own reset during a session
+   * is captured by a later step, so it still syncs as usual.)
+   */
+  private startOver(): void {
+    const kept = Object.fromEntries(Object.entries(this.meta.pending).filter(([, p]) => p.value !== null));
+    this.meta = { ...fresh(this.userId), pending: kept };
   }
 
   private async pull(): Promise<void> {
     if (this.bridge.isBusy()) return; // try again next cycle; the cursor doesn't move
     const since = this.meta.cursor ? new Date(Date.parse(this.meta.cursor) - PULL_OVERLAP_MS).toISOString() : null;
-    const result = await this.remote.pull(since);
+    const result = await this.request(() => this.remote.pull(since));
+    this.checkpoint();
 
     // The fetch took time: take in anything typed meanwhile, so it's in the
     // outbox (and wins if newer) before remote rows are applied.
-    this.capture();
+    this.takeChanges();
     if (this.bridge.isBusy()) return;
 
     const now = this.now();
@@ -201,23 +342,25 @@ export class SyncEngine {
       this.meta.shadow = withoutStaleTimers(flatten(this.bridge.readState()), now);
     }
     this.meta.cursor = result.server_time;
-    this.store.save(this.meta);
+    this.persist();
   }
 
   private async push(): Promise<void> {
     const batch = Object.entries(this.meta.pending).map(([key, p]) => ({ key, value: p.value, ts: p.ts }));
     for (let i = 0; i < batch.length; i += PUSH_BATCH) {
       const chunk = batch.slice(i, i + PUSH_BATCH);
+      this.checkpoint();
       try {
-        await this.remote.push(toPushPayload(chunk));
+        await this.request(() => this.remote.push(toPushPayload(chunk)));
         this.confirm(chunk);
       } catch (e) {
         if (!(e instanceof SyncError) || e.kind !== 'data') throw e;
         // One bad record must not block everything behind it forever:
         // send the chunk one record at a time and drop only what's rejected.
         for (const c of chunk) {
+          this.checkpoint();
           try {
-            await this.remote.push(toPushPayload([c]));
+            await this.request(() => this.remote.push(toPushPayload([c])));
           } catch (err) {
             if (!(err instanceof SyncError) || err.kind !== 'data') throw err;
             console.warn('[sync] server rejected', c.key, err.message);
@@ -234,6 +377,35 @@ export class SyncEngine {
       const p = this.meta.pending[c.key];
       if (p && p.ts === c.ts && sameValue(p.value, c.value)) delete this.meta.pending[c.key];
     }
+    this.persist();
+  }
+
+  /** A request to the server that counts as offline if no answer comes, and is let go of if the engine stops. */
+  private async request<T>(send: () => Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new SyncError('no answer from the server', 'network')), REQUEST_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([send(), timeout, this.whenStopped]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Called after every wait and before every write: once this engine is
+   * stopped, or the lifter has signed out in another tab (the bookkeeping is
+   * gone), the step ends here without touching anything.
+   */
+  private checkpoint(): void {
+    if (!this.stopped && this.saved && !this.store.exists()) this.stopped = true;
+    if (this.stopped) throw new Stopped();
+  }
+
+  private persist(): void {
+    this.checkpoint();
     this.store.save(this.meta);
+    this.saved ||= this.store.exists();
   }
 }

@@ -95,8 +95,9 @@ export function AccountPanel() {
   }
 
   // Signing out also clears this device's copy of the lifter's progress, so the
-  // next person on a shared phone or laptop can't see it. Upload first, so
-  // nothing is lost; if that fails, ask before throwing changes away.
+  // next person on a shared phone or laptop can't see it. Upload first (the
+  // page's latest edits included), so nothing is lost; if that fails, ask
+  // before throwing changes away. Clearing stops sync first (device.ts).
   async function signOut(force = false) {
     if (!supabase || !userId) return;
     setBusy(true);
@@ -120,7 +121,7 @@ export function AccountPanel() {
       setSignOutError("Couldn't sign out. Check your connection and try again.");
       return;
     }
-    forgetDeviceProgress();
+    await forgetDeviceProgress();
     // Full load, not router.replace: nothing from the signed-out account stays in memory.
     window.location.replace('/');
   }
@@ -214,7 +215,7 @@ function DeleteAccount({ disabled, onBusy }: { disabled: boolean; onBusy: (busy:
     }
     // The account is gone on the server; drop this browser's session and its copy of the data too.
     await supabase.auth.signOut({ scope: 'local' });
-    forgetDeviceProgress();
+    await forgetDeviceProgress();
     // Back to the long page, which says so (AccountDeletedNote).
     window.location.replace('/?deleted=1');
   }
