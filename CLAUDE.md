@@ -22,6 +22,8 @@ npm run test:visual     # pixel comparison against an older build you serve your
 
 To run one test file: `npx tsx --test src/lib/sync/sync.test.ts`. To run one case, add `--test-name-pattern "<name>"`.
 
+**CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs lint, typecheck, `test:unit`, `test:db` and `verify:legacy` (job "Lint, types, unit, DB, legacy DOM") and `test:e2e` in Chromium (job "End-to-end (Chromium)"), with no secrets. Those two job names are the status checks `main`'s rules require before a merge: rename a job only together with the rules. Safari and the pixel check aren't in CI (run them by hand).
+
 Without `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, the app runs local-only (localStorage) and hides account features (`src/lib/supabase/config.ts`). Both values are public. Never add a service_role/secret key to this app.
 
 ## Architecture
