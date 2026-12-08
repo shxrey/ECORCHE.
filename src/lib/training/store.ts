@@ -44,6 +44,18 @@ export const STORAGE_KEYS = {
   unit: 'hb_weightUnit_v1',
 } as const;
 
+const TRAINING_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
+
+/**
+ * Whether another tab changing this localStorage key (the window "storage"
+ * event) can change the training data. null means the whole storage was
+ * cleared. Sync's bookkeeping (hb_sync_v1) changes on every sync and is not
+ * training data: reloading for it is how two open tabs kept waking each other.
+ */
+export function isTrainingKey(key: string | null): boolean {
+  return key === null || TRAINING_KEYS.has(key);
+}
+
 /** localStorage, or a stand-in for tests. */
 export interface KeyValueStorage {
   getItem(key: string): string | null;
@@ -55,6 +67,14 @@ export function emptyTrainingState(): TrainingState {
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+
+/** The same data, whatever order the keys are in. */
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!isObject(a) || !isObject(b) || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameData(a[k], b[k]));
+}
 
 function readJson(storage: KeyValueStorage, key: string): unknown {
   try {
@@ -149,6 +169,7 @@ export class TrainingStore {
   private readonly onWriteError: (error: unknown) => void;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private mapsDirty = false;
+  private takingInOtherTab = false;
 
   constructor(private readonly storage: KeyValueStorage, options: TrainingStoreOptions = {}) {
     this.now = options.now ?? (() => new Date());
@@ -359,12 +380,35 @@ export class TrainingStore {
     this.flush();
   };
 
-  /** Re-reads storage, e.g. after another tab saved (the window "storage" event). */
+  /**
+   * Re-reads storage after another tab saved (the window "storage" event).
+   * Parts that didn't change keep their objects, and if nothing changed
+   * nobody is told: a save that changes nothing costs nothing. Nothing is
+   * written back (it all came from storage).
+   */
   reload(): void {
     this.flush();
-    this.commit(loadTrainingState(this.storage, this.now()).state);
-    this.mapsDirty = false;
-    if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = null;
+    const loaded = loadTrainingState(this.storage, this.now()).state;
+    const prev = this.state;
+    const next = { ...prev };
+    let changed = false;
+    for (const part of Object.keys(loaded) as (keyof TrainingState)[]) {
+      if (sameData(prev[part], loaded[part])) continue;
+      (next as Record<keyof TrainingState, unknown>)[part] = loaded[part];
+      changed = true;
+    }
+    if (!changed) return;
+    this.state = next;
+    this.takingInOtherTab = true;
+    try {
+      for (const listener of this.listeners) listener();
+    } finally {
+      this.takingInOtherTab = false;
+    }
+  }
+
+  /** True while subscribers hear about another tab's save (see reload): cloud sync leaves those to that tab. */
+  get reloading(): boolean {
+    return this.takingInOtherTab;
   }
 }

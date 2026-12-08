@@ -9,7 +9,7 @@ import { describe, mock, test } from 'node:test';
 import { exercises } from '@/content/program';
 import { readBackup } from './backup';
 import { flatten } from '../sync/model';
-import { emptyTrainingState, loadTrainingState, STORAGE_KEYS, TrainingStore, type KeyValueStorage } from './store';
+import { emptyTrainingState, isTrainingKey, loadTrainingState, STORAGE_KEYS, TrainingStore, type KeyValueStorage } from './store';
 
 const EXERCISES = new Set(exercises.map((e) => e.key));
 const NOW = new Date(2026, 10, 24, 18, 30); // Tuesday 24 Nov 2026, 6:30pm
@@ -330,5 +330,50 @@ describe('cloud sync', () => {
     tab2.flush();
     tab1.reload();
     assert.deepEqual(tab1.getState().doneMap, { 'push-b1-set1': true });
+  });
+
+  test('reload() with nothing new changes nothing and tells nobody', () => {
+    const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
+    const tab1 = storeOn(storage);
+    tab1.toggleSet('pushB', 'push-b1', 1);
+    tab1.logSet('push-b1', 1, { w: '60', r: '10', rir: '2' });
+    tab1.setNote('push-b1', 'slow negatives');
+    tab1.flush();
+    const tab2 = storeOn(storage);
+    const before = tab2.getState();
+    let told = 0;
+    tab2.subscribe(() => told++);
+    const writes = storage.writes;
+
+    tab2.reload(); // e.g. tab 1 saved again without changing anything
+    assert.equal(tab2.getState(), before, 'the very same state');
+    assert.equal(told, 0, 'nobody re-renders, and cloud sync is not woken');
+    assert.equal(storage.writes, writes, 'nothing written back');
+  });
+
+  test('reload() swaps in only what changed, and says it is reloading while it tells', () => {
+    const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
+    const tab1 = storeOn(storage);
+    tab1.setNote('legs-a1', 'brace first');
+    tab1.flush();
+    const tab2 = storeOn(storage);
+    tab2.toggleSet('legsA', 'legs-a1', 1);
+    tab2.flush();
+    const before = tab1.getState();
+    const during: boolean[] = [];
+    tab1.subscribe(() => during.push(tab1.reloading));
+
+    tab1.reload();
+    assert.deepEqual(during, [true], 'told once, as a reload');
+    assert.equal(tab1.reloading, false);
+    assert.deepEqual(tab1.getState().doneMap, { 'legs-a1-set1': true });
+    assert.equal(tab1.getState().notesMap, before.notesMap, 'unchanged parts keep their objects');
+    assert.equal(tab1.getState().prefs, before.prefs);
+  });
+
+  test('only training data wakes another tab: sync bookkeeping and voice settings do not', () => {
+    for (const key of Object.values(STORAGE_KEYS)) assert.equal(isTrainingKey(key), true, key);
+    assert.equal(isTrainingKey(null), true, 'storage cleared');
+    for (const key of ['hb_sync_v1', 'hb_sync_backup_v1', 'sb-auth-token', 'ecorche-theme']) assert.equal(isTrainingKey(key), false, key);
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { loadSupabase } from '@/lib/supabase/load';
 import { useUser } from '@/lib/supabase/useUser';
+import { setRunningSync } from '@/lib/sync/active';
 import type { SyncEngine } from '@/lib/sync/engine';
 import { setSyncState } from '@/lib/sync/status';
 
@@ -16,7 +17,9 @@ const POLL_MS = 45_000;
  * nothing: the app keeps working on its own local copy exactly as before,
  * and this quietly keeps that copy and the account in step. The sync code
  * and the client library are only downloaded once someone is signed in.
- * It syncs the training store (src/lib/training/client.ts).
+ * It syncs the training store (src/lib/training/client.ts). Every open tab
+ * runs one; they take turns (see SyncEngine), and each syncs only the edits
+ * made in it. Signing out stops it (src/lib/sync/device.ts).
  */
 export function CloudSync() {
   const auth = useUser();
@@ -52,6 +55,7 @@ export function CloudSync() {
       engine = new SyncEngine(userId, connected.bridge, adapters.supabaseRemote(supabase), adapters.localSyncStore,
         (status, pending) => setSyncState({ status, pending }),
       );
+      cleanups.push(setRunningSync(userId, engine));
       run();
 
       on(window, 'online', run);
@@ -70,6 +74,12 @@ export function CloudSync() {
     return () => {
       stopped = true;
       clearTimeout(debounce);
+      // Record edits not synced yet (e.g. a reset just before moving between
+      // pages: the next page's sync then sends it, rather than mistaking an
+      // emptied device for one cleared behind its back). Then stop: a step
+      // still waiting on the network writes nothing once it's back.
+      engine?.capture();
+      engine?.stop();
       cleanups.forEach(c => c());
       setSyncState({ status: 'off', pending: 0 });
     };

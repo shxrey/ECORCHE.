@@ -1,36 +1,94 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SyncError, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore } from './engine';
+import { SyncError, type SyncBridge, type SyncRemote, type SyncStore } from './engine';
 import type { LegacyState, PullResult, PushPayload } from './model';
 
 const META_KEY = 'hb_sync_v1';
 const BACKUP_KEY = 'hb_sync_backup_v1';
+/** The one lock every open tab's sync takes turns on (Web Locks API). A name, not a storage key. */
+const LOCK = 'ecorche-sync';
+/** How long a sync step waits for another tab's step before trying again later. */
+const STEP_WAIT_MS = 20_000;
 
-/** Sync bookkeeping lives next to the app's own data in localStorage. */
-export const localSyncStore: SyncStore = {
-  load() {
-    try {
-      const raw = localStorage.getItem(META_KEY);
-      return raw ? (JSON.parse(raw) as SyncMeta) : null;
-    } catch {
-      return null;
-    }
-  },
-  save(meta) {
-    try {
-      localStorage.setItem(META_KEY, JSON.stringify(meta));
-    } catch {
-      // Storage full: the outbox stays in memory for this visit; the legacy
-      // app already warns the lifter to export a backup in this case.
-    }
-  },
-  backup(owner, state) {
-    try {
-      localStorage.setItem(BACKUP_KEY, JSON.stringify({ owner, savedAt: new Date().toISOString(), state }));
-    } catch {
-      /* best effort */
-    }
-  },
-};
+/** localStorage, or a stand-in for tests. */
+export interface SyncStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/**
+ * Runs `fn` while no other tab of the site holds the sync lock, so one tab's
+ * sync step never interleaves with another's, and signing out never clears
+ * the device in the middle of one. Browsers without Web Locks just run it.
+ * If the lock doesn't come within `waitMs` (a tab is stuck), 'fail' gives up
+ * as if offline (sync tries again later) and 'run' goes ahead anyway.
+ */
+export async function withSyncLock<T>(
+  fn: () => Promise<T> | T,
+  { waitMs, onTimeout }: { waitMs: number; onTimeout: 'fail' | 'run' },
+): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  if (!locks) return fn();
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), waitMs);
+  let granted = false;
+  try {
+    return await locks.request(LOCK, { signal: waiting.signal }, async () => {
+      granted = true;
+      clearTimeout(timer);
+      return fn();
+    });
+  } catch (e) {
+    if (granted) throw e; // fn itself failed
+    if (onTimeout === 'run') return fn();
+    throw new SyncError('another tab is still syncing', 'network');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Sync bookkeeping, kept next to the app's own data. Every tab of the site
+ * shares it, and takes turns on it through the sync lock.
+ */
+export function storageSyncStore(storage: () => SyncStorage): SyncStore {
+  return {
+    load() {
+      try {
+        const raw = storage().getItem(META_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    save(meta) {
+      try {
+        storage().setItem(META_KEY, JSON.stringify(meta));
+      } catch {
+        // Storage full: the outbox stays in memory for this visit; the app
+        // already warns the lifter to export a backup in this case.
+      }
+    },
+    exists() {
+      try {
+        return storage().getItem(META_KEY) !== null;
+      } catch {
+        return false;
+      }
+    },
+    backup(owner, state) {
+      try {
+        storage().setItem(BACKUP_KEY, JSON.stringify({ owner, savedAt: new Date().toISOString(), state }));
+      } catch {
+        /* best effort */
+      }
+    },
+    exclusive: step => withSyncLock(step, { waitMs: STEP_WAIT_MS, onTimeout: 'fail' }),
+  };
+}
+
+/** The browser's own (read when used, so tests can put a stand-in in its place). */
+export const localSyncStore: SyncStore = storageSyncStore(() => localStorage);
 
 function classify(error: { code?: string; message?: string }): SyncError {
   const code = error.code ?? '';
@@ -66,6 +124,7 @@ export function supabaseRemote(supabase: SupabaseClient): SyncRemote {
 
 /** True while the lifter is typing in the workout, so a pull never yanks a box out from under them. */
 function typingInWorkout(): boolean {
+  if (typeof document === 'undefined') return false;
   const el = document.activeElement;
   return !!el && el.matches('input, textarea') && !!el.closest('.exercise-card, #workout');
 }
@@ -75,11 +134,15 @@ interface TrainingStoreHandle {
   readState(): LegacyState;
   applyState(state: LegacyState): void;
   subscribe(listener: () => void): () => void;
+  /** True while the store takes in another tab's save (TrainingStore.reload). */
+  readonly reloading?: boolean;
 }
 
 /**
  * The training store, as sync sees it. `onChange` reports the lifter's own
- * changes, not the ones sync applies.
+ * changes in this tab: not the ones sync applies, and not another tab's
+ * saves picked up by reload() (that tab syncs its own edits, and answering
+ * them here is how two open tabs used to keep waking each other).
  */
 export function trainingStoreBridge(store: TrainingStoreHandle): { bridge: SyncBridge; onChange(listener: () => void): () => void } {
   let applying = false;
@@ -97,7 +160,7 @@ export function trainingStoreBridge(store: TrainingStoreHandle): { bridge: SyncB
       isBusy: typingInWorkout,
     },
     onChange: listener => store.subscribe(() => {
-      if (!applying) listener();
+      if (!applying && !store.reloading) listener();
     }),
   };
 }
