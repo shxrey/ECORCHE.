@@ -1,0 +1,101 @@
+# Checks every pull request and every push to main with the same commands
+# you run by hand (CLAUDE.md, "Commands"), so a red check here is the same red
+# check on your own machine.
+#
+# No secrets: nothing here reaches the real Supabase project. The database
+# tests run on an in-memory Postgres (PGlite), and the end-to-end tests build
+# the app with the Supabase settings left blank (accounts off), as
+# playwright.config.ts does everywhere. GitHub sets CI=true, which that config
+# reads: 2 workers, 1 retry, and a stray test.only fails the run.
+#
+# The two jobs run side by side. Their names are the status checks that the
+# repository's rules require before a pull request can merge into main:
+# rename a job only together with those rules.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button, for a run on demand
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # A newer push to a pull request replaces its older run; runs on main all finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Lint, types, unit, DB, legacy DOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm # npm's download cache, keyed on package-lock.json
+
+      - name: Install
+        id: install
+        run: npm ci
+
+      # Each check runs even if an earlier one failed, so one run reports
+      # every problem at once (the job still fails if any of them does).
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:unit
+
+      - name: Database tests (migrations, RLS, sync_push / sync_pull)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:db
+
+      - name: Same DOM as the original page
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run verify:legacy
+
+  e2e:
+    name: End-to-end (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Not cached: Playwright advises against it, since restoring the cache
+      # takes about as long as downloading the browser.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Builds the app and serves it on 127.0.0.1:3100 (playwright.config.ts).
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      # Traces of failed tests (open with: npx playwright show-trace <zip>).
+      # They hold only the test build's made-up data, never anyone's account.
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
