@@ -238,6 +238,17 @@ export function withoutStaleTimers(records: RecordMap, now: number): RecordMap {
   return out;
 }
 
+/**
+ * Moves workout timer starts by `ms`. On a device a start is on that
+ * device's own clock (the app times the session with it); in the account
+ * it's on the server's, so every device reads the same moment. Sync adds the
+ * device's clock offset on the way out and takes it off on the way in.
+ */
+export function shiftTimerStarts<T extends Pick<Change, 'key' | 'value'>>(changes: T[], ms: number): T[] {
+  if (!ms) return changes;
+  return changes.map(c => (c.key.startsWith('t|') && typeof c.value === 'number' ? { ...c, value: c.value + ms } : c));
+}
+
 // ---------- records ↔ database rows ----------
 
 export interface PushPayload {

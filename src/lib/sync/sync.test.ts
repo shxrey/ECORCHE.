@@ -1,9 +1,12 @@
 // npm run test:sync — the sync model and engine, with simulated devices
 // talking to an in-memory server that follows the same last-write-wins
-// rules as supabase/migrations/0002_sync.sql.
+// rules as supabase/migrations/0002_sync.sql (and 0007_sync_server_time.sql).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { SyncEngine, SyncError, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore } from './engine';
+import {
+  nextClockEstimate, SyncEngine, SyncError,
+  type ClockEstimate, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore,
+} from './engine';
 import {
   applyChanges, emptyState, flatten, fromPullResult, normalizeLog, normalizePrefs, toPushPayload,
   type LegacyPrefs, type LegacyState, type PullResult, type PushPayload,
@@ -26,45 +29,55 @@ const rowKey: Record<Table, (r: Record<string, unknown>) => string> = {
   timers: r => `${r.day_id}`,
 };
 
-/** One lifter's account on the server. */
+/** As 0007_sync_server_time.sql: no change can claim a later time than the server's clock. */
+const upTo = <T extends { ts: string }>(serverTime: number, row: T): T =>
+  Date.parse(row.ts) > serverTime ? { ...row, ts: new Date(serverTime).toISOString() } : row;
+
+/**
+ * One lifter's account on the server. Its clock is the true time: each
+ * request says when it reaches the server (a device's clock, less that
+ * clock's error), or else it comes at the last time the server saw.
+ */
 class FakeServer {
-  clock = Date.parse('2026-11-23T00:00:00Z');
+  clock = Date.now();
   rows = new Map<string, { table: Table; row: Record<string, unknown>; updated: number }>();
   settings: { row: NonNullable<PushPayload['settings']>; updated: number } = {
     row: {
       auto_rest: true, voice_announcements: true, high_contrast: false, mesocycle_week: 1, weight_unit: 'kg',
       ts: new Date(0).toISOString(),
     },
-    updated: this.clock,
+    updated: 0,
   };
   reject: (row: Record<string, unknown>) => boolean = () => false;
 
-  push(p: PushPayload) {
-    this.clock += 1000;
+  push(p: PushPayload, at = this.clock) {
+    this.clock = at;
     for (const table of TABLES) {
       for (const row of (p[table] ?? []) as Record<string, unknown>[]) {
         if (this.reject(row)) throw new SyncError('check constraint', 'data');
       }
     }
     for (const table of TABLES) {
-      for (const row of (p[table] ?? []) as Record<string, unknown>[]) {
+      for (const sent of (p[table] ?? []) as { ts: string }[]) {
+        const row: Record<string, unknown> = upTo(at, sent);
         const key = `${table}|${rowKey[table](row)}`;
         const existing = this.rows.get(key);
         if (!existing || Date.parse(existing.row.ts as string) <= Date.parse(row.ts as string)) {
-          this.rows.set(key, { table, row, updated: this.clock });
+          this.rows.set(key, { table, row, updated: at });
         }
       }
     }
-    if (p.settings && Date.parse(this.settings.row.ts) <= Date.parse(p.settings.ts)) {
-      this.settings = { row: p.settings, updated: this.clock };
+    const settings = p.settings && upTo(at, p.settings);
+    if (settings && Date.parse(this.settings.row.ts) <= Date.parse(settings.ts)) {
+      this.settings = { row: settings, updated: at };
     }
   }
 
-  pull(since: string | null): PullResult {
-    this.clock += 1000;
+  pull(since: string | null, at = this.clock): PullResult {
+    this.clock = at;
     const after = since ? Date.parse(since) : -Infinity;
     const result: PullResult = {
-      server_time: new Date(this.clock).toISOString(), checks: [], logs: [], notes: [], days: [], timers: [],
+      server_time: new Date(at).toISOString(), checks: [], logs: [], notes: [], days: [], timers: [],
       settings: this.settings.updated > after ? this.settings.row : null,
     };
     for (const { table, row, updated } of this.rows.values()) {
@@ -82,7 +95,10 @@ class Device {
   state: LegacyState = emptyState();
   busy = false;
   online = true;
+  /** This device's clock: what its app and its sync read. */
   time = Date.parse('2026-11-23T08:00:00Z');
+  /** How far that clock is ahead of the true time (behind, if negative). */
+  clockError = 0;
   stored: SyncMeta | null = null;
   backups: { owner: string; state: LegacyState }[] = [];
 
@@ -99,14 +115,16 @@ class Device {
   };
 
   remoteFor(server: FakeServer): SyncRemote {
+    // A request reaches the server at the true time.
+    const at = () => this.time - this.clockError;
     return {
       push: async p => {
         if (!this.online) throw new SyncError('offline', 'network');
-        server.push(p);
+        server.push(p, at());
       },
       pull: async since => {
         if (!this.online) throw new SyncError('offline', 'network');
-        return server.pull(since);
+        return server.pull(since, at());
       },
     };
   }
@@ -417,6 +435,133 @@ describe('engine', () => {
   });
 });
 
+// ---------- clocks that are wrong ----------
+
+const DAY = 24 * 60 * 60_000;
+
+describe("measuring a device's clock", () => {
+  /** A pull asked at 0 on the device's clock and answered `roundTrip` ms later by a server `gap` ms ahead. */
+  const pull = (clock: ClockEstimate | undefined, gap: number, roundTrip = 300) =>
+    nextClockEstimate(clock, gap + roundTrip / 2, 0, roundTrip);
+
+  it('corrects a clock that is off from the first answer, and leaves one that is right alone', () => {
+    assert.equal(pull(undefined, -DAY)?.offset, -DAY);
+    assert.equal(pull(undefined, 2 * 60_000)?.offset, 2 * 60_000);
+    assert.equal(pull(undefined, 1500)?.offset, 0, 'a second and a half off: as good as right');
+  });
+
+  it('ignores a slow answer, and one odd answer among quick ones', () => {
+    let clock = pull(undefined, -DAY);
+    clock = pull(clock, 0, 9000);
+    assert.deepEqual(clock, { offset: -DAY, samples: [-DAY] }, 'a 9-second round trip says nothing');
+    clock = pull(clock, 0);
+    assert.equal(clock?.offset, -DAY, 'one quick answer that disagrees');
+    clock = pull(clock, -DAY + 400);
+    assert.equal(clock?.offset, -DAY, "a small wobble doesn't move it either");
+  });
+
+  it('follows the clock once it has really changed (the lifter set it right)', () => {
+    let clock: ClockEstimate | undefined;
+    for (let i = 0; i < 5; i++) clock = pull(clock, -DAY);
+    clock = pull(clock, 0);
+    clock = pull(clock, 0);
+    assert.equal(clock?.offset, -DAY, 'two answers could still be odd ones');
+    clock = pull(clock, 0);
+    assert.equal(clock?.offset, 0, 'three of the last five agree');
+  });
+});
+
+describe('a phone whose clock is wrong, and a laptop whose clock is right', () => {
+  const USER = 'user-1';
+  const DATE = '2026-11-23';
+
+  /**
+   * Both signed in and synced once, so the phone has measured its clock.
+   * at(minutes) moves the true time to that many minutes in, on both.
+   */
+  async function laptopAndPhone(error: number) {
+    const server = new FakeServer();
+    const laptop = new Device(), phone = new Device();
+    const start = laptop.time;
+    phone.clockError = error;
+    const at = (minutes: number) => {
+      laptop.time = start + minutes * 60_000;
+      phone.time = laptop.time + error;
+    };
+    at(0);
+    const l = laptop.connect(USER, server);
+    await l.sync();
+    await phone.connect(USER, server).sync();
+    return { server, laptop, phone, l, at, start };
+  }
+
+  for (const [clock, error] of [['a day ahead', DAY], ['a day behind', -DAY]] as const) {
+    describe(`the phone's clock ${clock}`, () => {
+      it("the phone's edit loses to a newer one made on the laptop", async () => {
+        const { server, laptop, phone, l, at } = await laptopAndPhone(error);
+        // The phone's next visit is offline: its edit is stamped from the gap it measured last time.
+        phone.online = false;
+        const p = phone.connect(USER, server);
+        at(1);
+        log(phone.state, 'push-b1', DATE, 1, '50', '10');
+        await p.sync();
+        at(5);
+        log(laptop.state, 'push-b1', DATE, 1, '55', '10');
+        await l.sync();
+
+        at(10);
+        phone.online = true;
+        await p.sync();
+        await l.sync();
+        assert.equal(server.get(`logs|push-b1|${DATE}|1`)?.weight, 55, "the laptop's newer edit is the account's");
+        assert.equal(phone.state.logMap['push-b1'][DATE][1].w, '55');
+        assert.equal(laptop.state.logMap['push-b1'][DATE][1].w, '55');
+      });
+
+      it("the phone's edit beats an older one made on the laptop", async () => {
+        const { server, laptop, phone, l, at } = await laptopAndPhone(error);
+        const p = phone.connect(USER, server);
+        at(1);
+        log(laptop.state, 'push-b1', DATE, 1, '50', '10');
+        await l.sync();
+        at(5);
+        log(phone.state, 'push-b1', DATE, 1, '55', '10');
+        await p.sync();
+
+        at(10);
+        await l.sync();
+        assert.equal(server.get(`logs|push-b1|${DATE}|1`)?.weight, 55, "the phone's newer edit is the account's");
+        assert.equal(phone.state.logMap['push-b1'][DATE][1].w, '55');
+        assert.equal(laptop.state.logMap['push-b1'][DATE][1].w, '55');
+      });
+
+      it("a workout the phone starts reaches the laptop with its true start, and an older reset can't cancel it", async () => {
+        const { server, laptop, phone, l, at, start } = await laptopAndPhone(error);
+        const p = phone.connect(USER, server);
+        // On the laptop, leg day was started by mistake and reset.
+        at(1);
+        laptop.state.timers.legsA = laptop.time;
+        await l.sync();
+        at(2);
+        delete laptop.state.timers.legsA;
+        await l.sync();
+        // Later the lifter starts it on the phone.
+        at(5);
+        phone.state.timers.legsA = phone.time;
+        await p.sync();
+
+        at(6);
+        await l.sync();
+        await p.sync();
+        const started = start + 5 * 60_000;
+        assert.equal(server.get('timers|legsA')?.started_at, new Date(started).toISOString(), 'the account has the true start');
+        assert.equal(laptop.state.timers.legsA, started, 'the laptop times the session from it');
+        assert.equal(phone.state.timers.legsA, started + error, 'the phone still times it on its own clock');
+      });
+    });
+  }
+});
+
 // ---------- a device emptied behind sync's back ----------
 
 describe('empty device, full snapshot', () => {
@@ -544,8 +689,11 @@ class Tab {
   }
 }
 
-/** The account's server as tabs reach it: counts requests, can go offline, can hold a pull "on the network". */
-function network(server: FakeServer) {
+/**
+ * The account's server as tabs reach it (at the time `now` says): counts
+ * requests, can go offline, can hold a pull "on the network".
+ */
+function network(server: FakeServer, now: () => number = Date.now) {
   const net = {
     calls: { pull: 0, push: 0 },
     online: true,
@@ -563,12 +711,12 @@ function network(server: FakeServer) {
         net.held = null;
         if (held) await held;
         if (!net.online) throw new SyncError('offline', 'network');
-        return server.pull(since);
+        return server.pull(since, now());
       },
       push: async p => {
         net.calls.push++;
         if (!net.online) throw new SyncError('offline', 'network');
-        server.push(p);
+        server.push(p, now());
       },
     } as SyncRemote,
   };
@@ -585,13 +733,13 @@ async function settle(ms = 25) {
   while (performance.now() < until);
 }
 
-/** Just enough of a Supabase client for the two sync RPCs. */
+/** Just enough of a Supabase client for the two sync RPCs (at the real time, the clock of the syncs it serves). */
 function fakeSupabase(server: FakeServer, online = () => true) {
   return {
     rpc: async (fn: string, args: { p?: PushPayload; since?: string | null }) => {
       if (!online()) throw new TypeError('Failed to fetch');
-      if (fn === 'sync_push') { server.push(args.p!); return { data: null, error: null }; }
-      return { data: server.pull(args.since ?? null), error: null };
+      if (fn === 'sync_push') { server.push(args.p!, Date.now()); return { data: null, error: null }; }
+      return { data: server.pull(args.since ?? null, Date.now()), error: null };
     },
   } as unknown as Parameters<typeof uploadBeforeSignOut>[0];
 }
@@ -617,8 +765,8 @@ describe('two tabs on one device', () => {
   async function twoTabs() {
     const server = new FakeServer();
     const browser = new Browser();
-    const net = network(server);
     const clock = { time: START };
+    const net = network(server, () => clock.time);
     const a = new Tab(browser, net.remote, () => clock.time);
     const b = new Tab(browser, net.remote, () => clock.time);
     await Promise.all([a.engine.sync(), b.engine.sync()]); // both pages open
