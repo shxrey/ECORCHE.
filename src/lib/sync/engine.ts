@@ -1,6 +1,6 @@
 import {
-  applyChanges, diff, emptyState, flatten, fromPullResult, isStaleTimer, normalizePrefs, sameValue, toPushPayload,
-  withoutStaleTimers,
+  applyChanges, diff, emptyState, flatten, fromPullResult, isStaleTimer, normalizePrefs, sameValue, shiftTimerStarts,
+  toPushPayload, withoutStaleTimers,
   type Change, type LegacyState, type PullResult, type PushPayload, type RecordMap, type RecordValue,
 } from './model';
 
@@ -28,6 +28,22 @@ export interface SyncMeta {
   shadow: RecordMap | null;
   /** Changes not yet confirmed by the server (the offline outbox). */
   pending: Record<string, { value: RecordValue | null; ts: number }>;
+  /** How far this device's clock is from the server's. Missing until a pull has measured it. */
+  clock?: ClockEstimate;
+}
+
+/**
+ * Last-write-wins needs every device to say "when" on one clock, and a
+ * phone's own clock can be hours or days off (set by hand, a dead clock
+ * battery). So every pull also measures the gap between this device's clock
+ * and the server's, and edits are stamped with the server's time: a phone
+ * whose clock is wrong neither wins nor loses a conflict because of it.
+ */
+export interface ClockEstimate {
+  /** Milliseconds to add to this device's clock to read the server's. */
+  offset: number;
+  /** The latest measurements of that gap, oldest first. */
+  samples: number[];
 }
 
 export interface SyncStore {
@@ -68,8 +84,55 @@ const REQUEST_TIMEOUT_MS = 30_000;
  * including another device's unknown-age upload (ties go to the account).
  */
 const UNKNOWN_AGE = 1;
+/**
+ * A pull's server_time is the server's clock while it answered: somewhere
+ * between this device asking and the answer arriving. Measured against the
+ * middle of those two moments, the gap is off by at most half the round
+ * trip, so a slower answer is ignored.
+ */
+const CLOCK_MAX_ROUND_TRIP_MS = 4_000;
+/** Measurements kept. The estimate follows their middle value, so one odd answer can't move it. */
+const CLOCK_SAMPLES = 5;
+/**
+ * The correction moves only when the measurements put it further off than
+ * one measurement can err. So a device whose clock is right is never
+ * "corrected" by a slow answer, and the correction holds still (a device's
+ * own edits stay in order) instead of wobbling with every pull.
+ */
+const CLOCK_TOLERANCE_MS = CLOCK_MAX_ROUND_TRIP_MS / 2;
 
-const fresh = (owner: string | null): SyncMeta => ({ v: 1, owner, cursor: null, shadow: null, pending: {} });
+/**
+ * Bookkeeping for a device that hasn't synced this account yet. The clock
+ * estimate belongs to the device, not the account, so it carries over.
+ */
+const fresh = (owner: string | null, clock?: ClockEstimate): SyncMeta => ({
+  v: 1, owner, cursor: null, shadow: null, pending: {}, ...(clock && { clock }),
+});
+
+const offsetOf = (clock: ClockEstimate | undefined) =>
+  clock && typeof clock.offset === 'number' && Number.isFinite(clock.offset) ? clock.offset : 0;
+
+/**
+ * The clock estimate after one more pull: `serverTime` is the server_time it
+ * answered with (ms), `sent` and `received` this device's clock when it asked
+ * and when the answer came. Returns `clock` itself if the answer can't tell.
+ */
+export function nextClockEstimate(
+  clock: ClockEstimate | undefined, serverTime: number, sent: number, received: number,
+): ClockEstimate | undefined {
+  const roundTrip = received - sent;
+  // (A round trip under 0: this device's clock was changed while it waited.)
+  if (!Number.isFinite(serverTime) || !(roundTrip >= 0 && roundTrip <= CLOCK_MAX_ROUND_TRIP_MS)) return clock;
+  const current = offsetOf(clock);
+  const kept = Array.isArray(clock?.samples) ? clock.samples.filter(s => Number.isFinite(s)) : [];
+  const samples = [...kept, Math.round(serverTime - (sent + received) / 2)].slice(-CLOCK_SAMPLES);
+  // The middle measurement; of an even number, the middle one nearer the current offset.
+  const sorted = [...samples].sort((a, b) => a - b);
+  const low = sorted[Math.floor((sorted.length - 1) / 2)];
+  const high = sorted[Math.floor(sorted.length / 2)];
+  const middle = Math.abs(low - current) <= Math.abs(high - current) ? low : high;
+  return { offset: Math.abs(middle - current) > CLOCK_TOLERANCE_MS ? middle : current, samples };
+}
 
 /** Any of the lifter's training data: everything but the settings record. */
 const hasProgress = (records: RecordMap) => Object.keys(records).some(key => key !== 's');
@@ -94,8 +157,10 @@ function withCurrentPrefs(meta: SyncMeta): SyncMeta {
  * the network); the engine catches up whenever it can:
  *
  *   capture  diff the app's state against the last snapshot; every change
- *            goes into the outbox stamped with the time it was noticed.
- *   pull     fetch rows changed on the server since last time. A remote row
+ *            goes into the outbox stamped with the time it was noticed,
+ *            on the server's clock (see ClockEstimate).
+ *   pull     fetch rows changed on the server since last time, and measure
+ *            this device's clock against the server's. A remote row
  *            replaces the local one unless the outbox holds a newer edit.
  *   push     send the outbox; the server keeps whichever edit is newest.
  *
@@ -145,6 +210,16 @@ export class SyncEngine {
 
   get isStopped(): boolean {
     return this.stopped;
+  }
+
+  /** Milliseconds to add to this device's clock to read the server's (0 until a pull has measured it). */
+  private get offset(): number {
+    return offsetOf(this.meta.clock);
+  }
+
+  /** The time now on the server's clock: what edits are stamped with. */
+  private time(): number {
+    return this.now() + this.offset;
   }
 
   /**
@@ -264,17 +339,19 @@ export class SyncEngine {
       this.store.backup(saved.owner, this.bridge.readState());
       const blank = emptyState(this.bridge.readState().prefs);
       this.bridge.applyState(blank);
-      this.meta = fresh(this.userId);
+      this.meta = fresh(this.userId, saved.clock);
       this.meta.shadow = flatten(blank);
     } else {
       // Never synced: whatever is on this device becomes this lifter's.
-      this.meta = { ...fresh(this.userId), cursor: saved?.cursor ?? null };
+      this.meta = { ...fresh(this.userId, saved?.clock), cursor: saved?.cursor ?? null };
     }
     this.persist();
   }
 
   /** Moves any local edits since the last snapshot into the outbox. Synchronous by design. */
   private takeChanges(): void {
+    // On the device, workout timer starts are on its own clock (the app times
+    // the session with it), so that's the clock that judges their age.
     const now = this.now();
     // Timers too old to be a live session are left out on both sides: one
     // quietly expiring here is not a reset (see withoutStaleTimers).
@@ -284,13 +361,16 @@ export class SyncEngine {
       if (this.meta.shadow && hasProgress(this.meta.shadow) && !hasProgress(current)) this.startOver();
     }
     const first = this.meta.shadow === null;
-    const changes = diff(withoutStaleTimers(this.meta.shadow ?? {}, now), current, first ? UNKNOWN_AGE : now);
+    const changes = diff(withoutStaleTimers(this.meta.shadow ?? {}, now), current, first ? UNKNOWN_AGE : this.time());
     if (!first && !changes.length) return; // nothing new: nothing to save
     for (const c of changes) {
       // A timer start happened when that day's first set was ticked, not when
       // it was noticed here, so one carried over from before an update (or
-      // from offline) can never beat a session started later elsewhere.
-      const ts = c.key.startsWith('t|') && typeof c.value === 'number' ? Math.min(c.ts, c.value) : c.ts;
+      // from offline) can never beat a session started later elsewhere. The
+      // start is on this device's clock, so it's corrected like the stamp:
+      // otherwise a phone whose clock is behind would lose the session it
+      // just started to an older reset from another device.
+      const ts = c.key.startsWith('t|') && typeof c.value === 'number' ? Math.min(c.ts, c.value + this.offset) : c.ts;
       this.meta.pending[c.key] = { value: c.value, ts };
     }
     this.meta.shadow = current;
@@ -310,14 +390,18 @@ export class SyncEngine {
    */
   private startOver(): void {
     const kept = Object.fromEntries(Object.entries(this.meta.pending).filter(([, p]) => p.value !== null));
-    this.meta = { ...fresh(this.userId), pending: kept };
+    this.meta = { ...fresh(this.userId, this.meta.clock), pending: kept };
   }
 
   private async pull(): Promise<void> {
     if (this.bridge.isBusy()) return; // try again next cycle; the cursor doesn't move
     const since = this.meta.cursor ? new Date(Date.parse(this.meta.cursor) - PULL_OVERLAP_MS).toISOString() : null;
+    const sent = this.now();
     const result = await this.request(() => this.remote.pull(since));
+    const received = this.now();
     this.checkpoint();
+    const clock = nextClockEstimate(this.meta.clock, Date.parse(result.server_time), sent, received);
+    if (clock) this.meta.clock = clock;
 
     // The fetch took time: take in anything typed meanwhile, so it's in the
     // outbox (and wins if newer) before remote rows are applied.
@@ -327,7 +411,8 @@ export class SyncEngine {
     const now = this.now();
     const current = this.meta.shadow ?? {};
     const toApply: Change[] = [];
-    for (const change of fromPullResult(result)) {
+    // The account holds timer starts on the server's clock; this device keeps them on its own.
+    for (const change of shiftTimerStarts(fromPullResult(result), -this.offset)) {
       // A timer too old to be a live session counts as no timer at all.
       const incoming = isStaleTimer(change.key, change.value, now) ? { ...change, value: null } : change;
       const mine = this.meta.pending[incoming.key];
@@ -347,11 +432,14 @@ export class SyncEngine {
 
   private async push(): Promise<void> {
     const batch = Object.entries(this.meta.pending).map(([key, p]) => ({ key, value: p.value, ts: p.ts }));
+    // Timer starts go to the account on the server's clock (see pull).
+    const send = (changes: Change[]) =>
+      this.request(() => this.remote.push(toPushPayload(shiftTimerStarts(changes, this.offset))));
     for (let i = 0; i < batch.length; i += PUSH_BATCH) {
       const chunk = batch.slice(i, i + PUSH_BATCH);
       this.checkpoint();
       try {
-        await this.request(() => this.remote.push(toPushPayload(chunk)));
+        await send(chunk);
         this.confirm(chunk);
       } catch (e) {
         if (!(e instanceof SyncError) || e.kind !== 'data') throw e;
@@ -360,7 +448,7 @@ export class SyncEngine {
         for (const c of chunk) {
           this.checkpoint();
           try {
-            await this.request(() => this.remote.push(toPushPayload([c])));
+            await send([c]);
           } catch (err) {
             if (!(err instanceof SyncError) || err.kind !== 'data') throw err;
             console.warn('[sync] server rejected', c.key, err.message);
