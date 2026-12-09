@@ -4,6 +4,7 @@
 // data already in it, then 0002 onwards), and proves:
 //   • constraints and row-level security isolate every lifter
 //   • sync_push / sync_pull are last-write-wins and can't be abused
+//   • no device can stamp a change later than the server's clock (0007)
 //   npm run test:db
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -24,22 +25,6 @@ await db.exec(`
 // tables automatically" turned off, every permission must come from the migrations.
 await db.exec(migration('0001_init.sql'));
 
-const A = '11111111-1111-1111-1111-111111111111';
-const B = '22222222-2222-2222-2222-222222222222';
-await db.exec(`insert into auth.users values ('${A}','a@x'), ('${B}','b@x');`);
-// A row that already exists in production before 0002 runs.
-await db.exec(`insert into public.set_logs (user_id, exercise_key, log_date, set_idx, completed, weight)
-               values ('${B}','legs-a1','2026-11-01',1,true,100)`);
-await db.exec(migration('0002_sync.sql'));
-await db.exec(migration('0003_delete_account.sql'));
-await db.exec(migration('0004_weight_unit.sql'));
-await db.exec(migration('0005_session_timers.sql'));
-await db.exec(migration('0006_client_errors.sql'));
-console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0006)');
-
-const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
-console.log('✓ signup trigger created rows:', counts.rows[0]);
-
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '✓ ' : '✗ ') + msg); if (!ok) failures++; };
 async function as(uid, sql, params) {
@@ -49,6 +34,35 @@ async function as(uid, sql, params) {
 async function fails(uid, sql, params) { try { await as(uid, sql, params); return false; } catch { return true; } }
 const push = (uid, payload) => as(uid, `select public.sync_push($1::jsonb)`, [JSON.stringify(payload)]);
 const pull = async (uid, since = null) => (await as(uid, `select public.sync_pull($1::timestamptz) as r`, [since])).rows[0].r;
+
+const A = '11111111-1111-1111-1111-111111111111';
+const B = '22222222-2222-2222-2222-222222222222';
+const C = '33333333-3333-3333-3333-333333333333'; // the lifter with a fast phone clock (0007)
+await db.exec(`insert into auth.users values ('${A}','a@x'), ('${B}','b@x'), ('${C}','c@x');`);
+// A row that already exists in production before 0002 runs.
+await db.exec(`insert into public.set_logs (user_id, exercise_key, log_date, set_idx, completed, weight)
+               values ('${B}','legs-a1','2026-11-01',1,true,100)`);
+await db.exec(migration('0002_sync.sql'));
+await db.exec(migration('0003_delete_account.sql'));
+await db.exec(migration('0004_weight_unit.sql'));
+await db.exec(migration('0005_session_timers.sql'));
+await db.exec(migration('0006_client_errors.sql'));
+// Before 0007, a phone whose clock ran a year ahead could already stamp rows in the future (in every table).
+const YEAR_AHEAD = new Date(Date.now() + 365 * 86_400_000).toISOString();
+const fastPhonePush = ts => ({
+  checks: [{ exercise_key: 'pull-b2', set_idx: 1, checked: true, ts }],
+  logs: [{ exercise_key: 'pull-b2', log_date: '2026-12-09', set_idx: 1, weight: 40, reps: 10, rir: 2, ts }],
+  notes: [{ exercise_key: 'pull-b2', note_date: '2026-12-09', body: 'from the fast phone', ts }],
+  days: [{ day: '2026-12-09', sets: 1, ts }],
+  timers: [{ day_id: 'pullB', started_at: new Date().toISOString(), ts }],
+  settings: { mesocycle_week: 5, ts },
+});
+await push(C, fastPhonePush(YEAR_AHEAD));
+await db.exec(migration('0007_sync_server_time.sql'));
+console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0007)');
+
+const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
+console.log('✓ signup trigger created rows:', counts.rows[0]);
 
 // ---------- row-level security ----------
 await as(A, `insert into public.set_logs (exercise_key, log_date, set_idx, weight, reps, rir) values ('push-a1','2026-11-21',1,60,10,1)`);
@@ -195,6 +209,48 @@ await db.exec(`update public.client_errors set created_at = now() - interval '2 
 await report(null, ['error', 'after the flood', null, null, null, null, null]);
 const after = (await db.query(`select (select count(*) from public.client_errors where message = 'old') old, (select count(*) from public.client_errors where message = 'after the flood') fresh`)).rows[0];
 check(Number(after.old) === 0 && Number(after.fresh) === 1, 'once the hour is quieter reports are kept again, and those older than 30 days are deleted');
+
+// ---------- the server's clock caps sync timestamps (0007) ----------
+// (Every sync check above already ran on 0007's sync_push: last-write-wins,
+// isolation and permissions are unchanged.)
+const stamps = r => [...r.checks, ...r.logs, ...r.notes, ...r.days, ...r.timers, r.settings].map(x => Date.parse(x.ts));
+r = await pull(C);
+check(stamps(r).length === 6 && stamps(r).every(t => t <= Date.parse(r.server_time)),
+  'rows stamped in the future before 0007 are brought back to the present by the migration, in every table');
+
+await push(C, fastPhonePush(new Date(Date.now() + 365 * 86_400_000).toISOString()));
+r = await pull(C);
+check(stamps(r).every(t => t <= Date.parse(r.server_time)) && r.checks[0].checked === true && r.settings.mesocycle_week === 5,
+  "a change stamped a year ahead is stored at the server's time instead, in every table");
+
+await db.exec(`select pg_sleep(0.01)`);
+const honest = new Date().toISOString(); // a laptop with the right time, editing after the fast phone
+await push(C, {
+  checks: [{ exercise_key: 'pull-b2', set_idx: 1, checked: false, ts: honest }],
+  logs: [{ exercise_key: 'pull-b2', log_date: '2026-12-09', set_idx: 1, weight: 42.5, reps: 10, rir: 2, ts: honest }],
+  notes: [{ exercise_key: 'pull-b2', note_date: '2026-12-09', body: 'from the laptop', ts: honest }],
+  days: [{ day: '2026-12-09', sets: 3, ts: honest }],
+  timers: [{ day_id: 'pullB', started_at: null, ts: honest }],
+  settings: { mesocycle_week: 2, ts: honest },
+});
+r = await pull(C);
+check(r.checks[0].checked === false && Number(r.logs[0].weight) === 42.5 && r.notes[0].body === 'from the laptop'
+  && r.days[0].sets === 3 && r.timers[0].started_at === null && r.settings.mesocycle_week === 2,
+  "a later edit from a device with the right time wins (before 0007 the fast phone's edits won for a year)");
+
+const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+await push(C, {
+  checks: [{ exercise_key: 'pull-b3', set_idx: 1, checked: true, ts: yesterday }],
+  notes: [{ exercise_key: 'pull-b3', note_date: '2026-12-08', body: 'first sync', ts: '1970-01-01T00:00:00.001Z' }],
+});
+r = await pull(C);
+check(Date.parse(r.checks.find(c => c.exercise_key === 'pull-b3').ts) === Date.parse(yesterday)
+  && Date.parse(r.notes.find(n => n.exercise_key === 'pull-b3').ts) === 1,
+  'earlier times are kept exactly (an edit made offline yesterday, a first sync\'s "age unknown")');
+check(await fails(C, `select public.sync_push($1::jsonb)`, [JSON.stringify({ checks: [{ exercise_key: 'pull-b4', set_idx: 1, checked: true }] })]),
+  'a change with no time at all is still refused');
+check(await fails(null, `select public.sync_push('{}'::jsonb)`) && (await pull(B)).checks.every(c => c.exercise_key !== 'pull-b2'),
+  "after 0007, visitors still can't push, and one lifter's pushes never reach another's rows");
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
