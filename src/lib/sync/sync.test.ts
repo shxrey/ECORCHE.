@@ -8,7 +8,11 @@ import {
   applyChanges, emptyState, flatten, fromPullResult, normalizeLog, normalizePrefs, toPushPayload,
   type LegacyPrefs, type LegacyState, type PullResult, type PushPayload,
 } from './model';
+import { setRunningSync } from './active';
+import { localSyncStore, storageSyncStore, trainingStoreBridge, withSyncLock, type SyncStorage } from './adapters';
 import { forgetDeviceProgress, uploadBeforeSignOut } from './device';
+import { dateKey } from '../training/dates';
+import { isTrainingKey, TrainingStore } from '../training/store';
 
 // ---------- fakes ----------
 
@@ -90,6 +94,7 @@ class Device {
   store: SyncStore = {
     load: () => (this.stored ? JSON.parse(JSON.stringify(this.stored)) : null),
     save: m => { this.stored = JSON.parse(JSON.stringify(m)); },
+    exists: () => this.stored !== null,
     backup: (owner, state) => { this.backups.push({ owner, state }); },
   };
 
@@ -412,31 +417,365 @@ describe('engine', () => {
   });
 });
 
+// ---------- a device emptied behind sync's back ----------
+
+describe('empty device, full snapshot', () => {
+  const USER = 'user-1';
+
+  it('starts over as a fresh device: nothing is deleted from the account, and it all comes back', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    phone.edit(s => {
+      tick(s, 'push-a1', 1);
+      log(s, 'push-a1', '2026-11-23', 1, '80', '8', '1');
+      s.notesMap['push-a1'] = { '2026-11-23': 'elbows in' };
+    });
+    await phone.connect(USER, server).sync();
+
+    // Signing out emptied the device, but a sync step still under way saved
+    // its bookkeeping back afterwards: the full snapshot, plus the removals it
+    // had just "noticed" in the emptied device, and one edit never uploaded.
+    const leftover = phone.stored!;
+    leftover.pending['c|push-a1|1'] = { value: null, ts: phone.time + 60_000 };
+    leftover.pending['l|push-a1|2026-11-23|1'] = { value: null, ts: phone.time + 60_000 };
+    leftover.pending['l|pull-a2|2026-11-22|1'] = { value: normalizeLog({ w: '30', r: '12' })!, ts: phone.time };
+    phone.state = emptyState();
+
+    // The lifter signs back in on this device.
+    phone.time += 60 * 60_000;
+    const p = phone.connect(USER, server);
+    await p.sync();
+    assert.equal(server.get('checks|push-a1|1')?.checked, true, 'the tick is still in the account');
+    assert.equal(server.get('logs|push-a1|2026-11-23|1')?.weight, 80, 'so is the log');
+    assert.equal(server.get('notes|push-a1|2026-11-23')?.body, 'elbows in', 'and the note');
+    assert.equal(phone.state.doneMap['push-a1-set1'], true, 'the device has its progress back');
+    assert.equal(phone.state.logMap['push-a1']['2026-11-23'][1].w, '80');
+    assert.equal(phone.state.notesMap['push-a1']['2026-11-23'], 'elbows in');
+    assert.equal(server.get('logs|pull-a2|2026-11-22|1')?.weight, 30, 'the edit never uploaded still is');
+    assert.equal(p.pendingCount, 0);
+  });
+
+  it("the lifter's own reset still syncs, even when it leaves nothing at all", async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    phone.edit(s => { tick(s, 'legs-a1', 1); s.sessionsMap['2026-11-23'] = 1; });
+    await p.sync();
+    await l.sync();
+    assert.equal(laptop.state.doneMap['legs-a1-set1'], true);
+
+    // A brand-new account's "Reset Entire Week": no ticks, no logs, no notes left.
+    phone.edit(s => { s.doneMap = {}; s.sessionsMap = {}; });
+    await p.sync();
+    await l.sync();
+    assert.equal(server.get('checks|legs-a1|1')?.checked, false, 'the reset reached the account');
+    assert.equal(laptop.state.doneMap['legs-a1-set1'], undefined, 'and the other device');
+  });
+
+  it('a reset just before moving to another page still syncs (the page records it as its sync stops)', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const onLongPage = phone.connect(USER, server);
+    phone.edit(s => { tick(s, 'legs-a1', 1); s.sessionsMap['2026-11-23'] = 1; });
+    await onLongPage.sync();
+
+    phone.edit(s => { s.doneMap = {}; s.sessionsMap = {}; }); // "Reset Entire Week"…
+    onLongPage.capture(); // …then straight to the workout page: CloudSync's cleanup
+    onLongPage.stop();
+    await phone.connect(USER, server).sync(); // the workout page's own sync
+    assert.equal(server.get('checks|legs-a1|1')?.checked, false, 'the reset reached the account');
+    assert.deepEqual(phone.state.doneMap, {}, 'and stays reset here');
+  });
+});
+
+// ---------- two tabs on one device ----------
+
+/**
+ * One browser's localStorage, shared by its tabs. As in a real browser, a
+ * change fires the "storage" event in every other tab (a moment later), and
+ * writing a value that's already there fires nothing.
+ */
+class Browser {
+  readonly data = new Map<string, string>([['hb_schemaVersion_v1', '3']]);
+  private readonly tabs = new Set<Tab>();
+
+  storageFor(tab: Tab): SyncStorage {
+    this.tabs.add(tab);
+    const tellOthers = (key: string) => {
+      for (const other of this.tabs) if (other !== tab) setTimeout(() => other.onStorage(key), 0);
+    };
+    return {
+      getItem: k => this.data.get(k) ?? null,
+      setItem: (k, v) => {
+        if (this.data.get(k) === v) return;
+        this.data.set(k, String(v));
+        tellOthers(k);
+      },
+      removeItem: k => {
+        if (!this.data.delete(k)) return;
+        tellOthers(k);
+      },
+    };
+  }
+}
+
+/** One open page: the training store, TrainingRuntime's storage listener and CloudSync's sync. */
+class Tab {
+  readonly storage: SyncStorage;
+  readonly store: TrainingStore;
+  readonly engine: SyncEngine;
+
+  constructor(browser: Browser, remote: SyncRemote, clock: () => number) {
+    this.storage = browser.storageFor(this);
+    this.store = new TrainingStore(this.storage, { now: () => new Date(clock()), saveDelayMs: 0 });
+    const { bridge, onChange } = trainingStoreBridge(this.store);
+    this.engine = new SyncEngine('user-1', bridge, remote, storageSyncStore(() => this.storage), () => {}, clock);
+    // CloudSync syncs once the lifter's own edits pause (1.5 s there, a moment here).
+    let pause: ReturnType<typeof setTimeout> | undefined;
+    onChange(() => {
+      clearTimeout(pause);
+      pause = setTimeout(() => void this.engine.sync(), 0);
+    });
+  }
+
+  /** TrainingRuntime: another tab saved. */
+  onStorage(key: string) {
+    if (isTrainingKey(key)) this.store.reload();
+  }
+}
+
+/** The account's server as tabs reach it: counts requests, can go offline, can hold a pull "on the network". */
+function network(server: FakeServer) {
+  const net = {
+    calls: { pull: 0, push: 0 },
+    online: true,
+    held: null as Promise<void> | null,
+    /** The next pull waits on the network until the returned call. */
+    hold(): () => void {
+      let release = () => {};
+      net.held = new Promise<void>(resolve => { release = resolve; });
+      return release;
+    },
+    remote: {
+      pull: async since => {
+        net.calls.pull++;
+        const held = net.held;
+        net.held = null;
+        if (held) await held;
+        if (!net.online) throw new SyncError('offline', 'network');
+        return server.pull(since);
+      },
+      push: async p => {
+        net.calls.push++;
+        if (!net.online) throw new SyncError('offline', 'network');
+        server.push(p);
+      },
+    } as SyncRemote,
+  };
+  return net;
+}
+
+/**
+ * Lets every queued storage event, save and sync step run: keeps the event
+ * loop turning for `ms` (an idle wait would cost ~15 ms a timer on Windows).
+ */
+async function settle(ms = 25) {
+  const until = performance.now() + ms;
+  do await new Promise(resolve => setImmediate(resolve));
+  while (performance.now() < until);
+}
+
+/** Just enough of a Supabase client for the two sync RPCs. */
+function fakeSupabase(server: FakeServer, online = () => true) {
+  return {
+    rpc: async (fn: string, args: { p?: PushPayload; since?: string | null }) => {
+      if (!online()) throw new TypeError('Failed to fetch');
+      if (fn === 'sync_push') { server.push(args.p!); return { data: null, error: null }; }
+      return { data: server.pull(args.since ?? null), error: null };
+    },
+  } as unknown as Parameters<typeof uploadBeforeSignOut>[0];
+}
+
+const installLocalStorage = (storage: SyncStorage) => {
+  (globalThis as { localStorage?: unknown }).localStorage = storage;
+};
+
+/** As in a browser without Web Locks (Safari before 15.4): tabs don't take turns. */
+async function withoutWebLocks(run: () => Promise<void>) {
+  Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
+  try {
+    await run();
+  } finally {
+    delete (navigator as { locks?: unknown }).locks;
+  }
+}
+
+describe('two tabs on one device', () => {
+  const USER = 'user-1';
+  const START = Date.parse('2026-11-23T08:00:00Z');
+
+  async function twoTabs() {
+    const server = new FakeServer();
+    const browser = new Browser();
+    const net = network(server);
+    const clock = { time: START };
+    const a = new Tab(browser, net.remote, () => clock.time);
+    const b = new Tab(browser, net.remote, () => clock.time);
+    await Promise.all([a.engine.sync(), b.engine.sync()]); // both pages open
+    await settle();
+    return { server, browser, net, clock, a, b };
+  }
+
+  it('settle down after an edit instead of waking each other forever', async () => {
+    const { server, net, clock, a, b } = await twoTabs();
+    const before = { ...net.calls };
+
+    clock.time += 60_000;
+    a.store.toggleSet('pushA', 'push-a1', 1); // the lifter ticks a set in tab A
+    await settle();
+    assert.equal(server.get('checks|push-a1|1')?.checked, true, 'the tick reached the account');
+    assert.equal(b.store.getState().doneMap['push-a1-set1'], true, 'tab B shows it');
+    const after = { pull: before.pull + 1, push: before.push + 1 };
+    assert.deepEqual(net.calls, after, 'one sync, by the tab where the set was ticked');
+
+    await settle(250);
+    assert.deepEqual(net.calls, after, 'then quiet: tab B never answers tab A, nor tab A tab B');
+  });
+
+  it("a change one tab pulled in isn't sent back by the other as its own, newer edit", async () => {
+    const { server, net, clock, a, b } = await twoTabs();
+    // The lifter's laptop logged a set five minutes ago; tab A's poll brings it in.
+    const laptopTs = new Date(clock.time - 5 * 60_000).toISOString();
+    server.push({
+      checks: [], notes: [], days: [], timers: [],
+      logs: [{ exercise_key: 'legs-b1', log_date: '2026-11-23', set_idx: 1, weight: 100, reps: 5, rir: 2, is_pr: false, ts: laptopTs }],
+    });
+    await a.engine.sync();
+    await settle();
+    assert.equal(b.store.getState().logMap['legs-b1']?.['2026-11-23']?.[1]?.w, '100', 'tab B shows it too');
+
+    const pushes = net.calls.push;
+    clock.time += 60_000;
+    await b.engine.sync(); // tab B's own poll
+    assert.equal(net.calls.push, pushes, 'tab B uploads nothing');
+    assert.equal(server.get('logs|legs-b1|2026-11-23|1')?.ts, laptopTs, "the laptop's edit keeps its time, so it can't wrongly beat a later one");
+  });
+
+  it("offline, each tab's edits stay in the shared outbox with the time they were made", async () => {
+    const { server, browser, net, clock, a, b } = await twoTabs();
+    net.online = false;
+    const today = dateKey(new Date(clock.time));
+
+    clock.time += 60_000;
+    const inA = clock.time;
+    a.store.logSet('push-a1', 1, { w: '80', r: '8', rir: '1' });
+    await settle();
+    clock.time += 60_000;
+    const inB = clock.time;
+    b.store.logSet('pull-a1', 1, { w: '60', r: '10', rir: '2' });
+    await settle();
+    clock.time += 60_000;
+    await a.engine.sync(); // tab A tries again, still offline
+    await settle();
+
+    const outbox = (JSON.parse(browser.data.get('hb_sync_v1')!) as SyncMeta).pending;
+    assert.equal(outbox[`l|push-a1|${today}|1`]?.ts, inA);
+    assert.equal(outbox[`l|pull-a1|${today}|1`]?.ts, inB, "tab A kept tab B's entry as it was");
+
+    net.online = true;
+    await b.engine.sync();
+    assert.equal(server.get(`logs|push-a1|${today}|1`)?.ts, new Date(inA).toISOString());
+    assert.equal(server.get(`logs|pull-a1|${today}|1`)?.ts, new Date(inB).toISOString());
+  });
+
+  /** Both tabs synced with a ticked and logged set; tab B's next poll is out on the network. */
+  async function signedInWithTabBPolling() {
+    const tabs = await twoTabs();
+    const { server, clock, a } = tabs;
+    clock.time += 60_000;
+    a.store.toggleSet('legsA', 'legs-a1', 1);
+    a.store.logSet('legs-a1', 1, { w: '100', r: '8', rir: '1' });
+    await settle();
+    assert.equal(server.get('checks|legs-a1|1')?.checked, true);
+    const release = tabs.net.hold();
+    const bPoll = tabs.b.engine.sync();
+    await settle();
+    return { ...tabs, release, bPoll, today: dateKey(new Date(clock.time)) };
+  }
+
+  /** The lifter signs out in tab A (the You page: device.ts, as AccountPanel calls it). */
+  async function signOutInTabA(server: FakeServer, a: Tab) {
+    installLocalStorage(a.storage);
+    const unregister = setRunningSync(USER, a.engine);
+    try {
+      assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, a.store), 0);
+      await forgetDeviceProgress();
+    } finally {
+      unregister();
+    }
+  }
+
+  it("signing out while the other tab is mid-sync: its step ends first, then the device is cleared and stays cleared", async () => {
+    const { server, browser, a, b, release, bPoll, today } = await signedInWithTabBPolling();
+
+    const signingOut = signOutInTabA(server, a);
+    await settle();
+    assert.ok(browser.data.has('hb_state_v1'), "nothing is cleared while tab B's step is out");
+    release();
+    await Promise.all([signingOut, bPoll]);
+    await settle();
+    for (const key of ['hb_sync_v1', 'hb_state_v1', 'hb_sessionTimerStarts_v1']) assert.equal(browser.data.has(key), false, `${key} is gone`);
+
+    // Later, tab B polls again and is hidden.
+    await b.engine.sync();
+    b.engine.capture();
+    await settle();
+    assert.equal(browser.data.has('hb_sync_v1'), false, 'tab B never writes the old snapshot back');
+    assert.equal(browser.data.has('hb_state_v1'), false);
+    assert.ok(b.engine.isStopped, "tab B's sync stopped when it found the bookkeeping gone");
+    assert.equal(server.get('checks|legs-a1|1')?.checked, true, 'nothing was deleted from the account');
+    assert.equal(server.get(`logs|legs-a1|${today}|1`)?.weight, 100);
+  });
+
+  it('without Web Locks, a step that comes back after the sign-out still writes nothing', async () => {
+    await withoutWebLocks(async () => {
+      const { server, browser, net, a, b, release, bPoll, today } = await signedInWithTabBPolling();
+      await signOutInTabA(server, a); // doesn't wait for tab B here
+      assert.equal(browser.data.has('hb_sync_v1'), false);
+      await settle(); // tab B hears the device was cleared (its store is empty now)
+      assert.deepEqual(b.store.getState().doneMap, {});
+
+      const pushes = net.calls.push;
+      release(); // tab B's answer arrives after all
+      await bPoll;
+      await settle();
+      assert.equal(browser.data.has('hb_sync_v1'), false, 'tab B saved nothing');
+      assert.equal(browser.data.has('hb_state_v1'), false, 'and applied nothing');
+      assert.equal(net.calls.push, pushes, 'and pushed nothing: no removals');
+      assert.ok(b.engine.isStopped);
+      assert.equal(server.get('checks|legs-a1|1')?.checked, true);
+      assert.equal(server.get(`logs|legs-a1|${today}|1`)?.weight, 100);
+    });
+  });
+});
+
 // ---------- signing out (src/lib/sync/device.ts) ----------
 
 describe('sign-out', () => {
   const USER = 'user-1';
 
-  /** A Map-backed localStorage, as the account page sees it (the legacy app isn't running there). */
+  /** A Map-backed localStorage for the page. */
   function fakeStorage() {
     const data = new Map<string, string>();
-    (globalThis as { localStorage?: unknown }).localStorage = {
-      getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => void data.set(k, String(v)),
-      removeItem: (k: string) => void data.delete(k),
-    };
+    installLocalStorage({
+      getItem: k => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, String(v)),
+      removeItem: k => void data.delete(k),
+    });
     return data;
   }
-  /** Just enough of a Supabase client for the two sync RPCs. */
-  function fakeSupabase(server: FakeServer, online = () => true) {
-    return {
-      rpc: async (fn: string, args: { p?: PushPayload; since?: string | null }) => {
-        if (!online()) throw new TypeError('Failed to fetch');
-        if (fn === 'sync_push') { server.push(args.p!); return { data: null, error: null }; }
-        return { data: server.pull(args.since ?? null), error: null };
-      },
-    } as unknown as Parameters<typeof uploadBeforeSignOut>[0];
-  }
+  /** The page's live training store, on that storage. Its own saves wait (flush() writes them). */
+  const pageStore = (now = new Date()) => new TrainingStore(localStorage, { now: () => now, saveDelayMs: 60_000 });
   /** What the device looks like after a sync, plus one edit made since. */
   function deviceWithUnsyncedEdit(data: Map<string, string>, owner = USER) {
     const state = emptyState();
@@ -454,13 +793,62 @@ describe('sign-out', () => {
     const server = new FakeServer();
     deviceWithUnsyncedEdit(data);
 
-    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER), 0);
+    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, pageStore()), 0);
     assert.equal(server.get('checks|push-a1|1')?.checked, true, 'tick reached the account');
     assert.equal(server.get('logs|push-a1|2026-11-23|1')?.weight, 80, 'log reached the account');
 
-    forgetDeviceProgress();
+    await forgetDeviceProgress();
     for (const key of ['hb_state_v1', 'hb_completed_sets_v1', 'hb_sync_v1']) assert.equal(data.has(key), false, key);
     assert.equal(data.get('hb_audioEnabled_v1'), 'false', 'preferences stay');
+  });
+
+  it('includes a set logged a moment ago, before the page had saved it', async () => {
+    const data = fakeStorage();
+    const server = new FakeServer();
+    deviceWithUnsyncedEdit(data);
+    const now = new Date();
+    const store = pageStore(now);
+    store.logSet('pull-a2', 1, { w: '30', r: '12', rir: '2' });
+    assert.ok(!data.get('hb_state_v1')!.includes('pull-a2'), 'not on the device yet');
+
+    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, store), 0);
+    assert.equal(server.get(`logs|pull-a2|${dateKey(now)}|1`)?.weight, 30, 'it reached the account');
+    assert.ok(data.get('hb_state_v1')!.includes('pull-a2'), 'and was saved on the device first');
+  });
+
+  it("uses the page's running sync, then stops it before clearing: a step it still had out writes nothing", async () => {
+    const data = fakeStorage();
+    const server = new FakeServer();
+    deviceWithUnsyncedEdit(data);
+    const store = pageStore();
+    const net = network(server);
+    const engine = new SyncEngine(USER, trainingStoreBridge(store).bridge, net.remote, localSyncStore);
+    const unregister = setRunningSync(USER, engine);
+    try {
+      // (This client is offline: only the page's own sync could have uploaded.)
+      assert.equal(await uploadBeforeSignOut(fakeSupabase(server, () => false), USER, store), 0);
+      assert.equal(server.get('checks|push-a1|1')?.checked, true);
+
+      const release = net.hold();
+      const poll = engine.sync(); // the page's next poll, out on the network
+      await settle();
+      const clearing = forgetDeviceProgress();
+      await settle();
+      assert.ok(engine.isStopped, 'the sync is stopped');
+      assert.equal(data.has('hb_state_v1'), false, 'and the device cleared without waiting for that answer');
+      await clearing;
+
+      const pushes = net.calls.push;
+      release();
+      await poll;
+      await settle();
+      assert.equal(data.has('hb_sync_v1'), false, 'nothing was saved back');
+      assert.equal(data.has('hb_state_v1'), false);
+      assert.equal(net.calls.push, pushes, 'nothing was sent');
+      assert.equal(server.get('checks|push-a1|1')?.checked, true, 'the account still has it all');
+    } finally {
+      unregister();
+    }
   });
 
   it('offline: reports the changes that would be lost instead of deleting them', async () => {
@@ -468,10 +856,32 @@ describe('sign-out', () => {
     const server = new FakeServer();
     deviceWithUnsyncedEdit(data);
 
-    const left = await uploadBeforeSignOut(fakeSupabase(server, () => false), USER);
+    const left = await uploadBeforeSignOut(fakeSupabase(server, () => false), USER, pageStore());
     assert.ok(left > 0, 'unsent changes reported');
     assert.equal(server.get('checks|push-a1|1'), undefined);
     assert.ok(data.has('hb_state_v1'), 'nothing removed');
+  });
+
+  it("another tab stuck mid-sync: reports the changes as not uploaded, so they aren't wiped", async t => {
+    const data = fakeStorage();
+    const server = new FakeServer();
+    deviceWithUnsyncedEdit(data);
+    let unstick = () => {};
+    const stuck = withSyncLock(() => new Promise<void>(resolve => { unstick = resolve; }), { waitMs: 1000, onTimeout: 'fail' });
+    await settle();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const left = uploadBeforeSignOut(fakeSupabase(server), USER, pageStore());
+      await settle();
+      t.mock.timers.tick(20_000); // the last sync gives up waiting for its turn
+      assert.ok((await left) > 0, 'unsent changes reported, though this sync never got to look at them');
+      assert.equal(server.get('checks|push-a1|1'), undefined);
+      assert.ok(data.has('hb_state_v1'), 'nothing removed');
+    } finally {
+      t.mock.timers.reset();
+      unstick();
+      await stuck;
+    }
   });
 
   it('keeps the weight unit (the account page reads it from the device too)', async () => {
@@ -480,7 +890,7 @@ describe('sign-out', () => {
     deviceWithUnsyncedEdit(data);
     data.set('hb_weightUnit_v1', 'lb');
 
-    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER), 0);
+    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, pageStore()), 0);
     assert.equal(server.settings.row.weight_unit, 'lb');
   });
 
@@ -497,7 +907,7 @@ describe('sign-out', () => {
     data.set('hb_sync_v1', JSON.stringify(meta));
     data.set('hb_sessionTimerStarts_v1', JSON.stringify({ legsA: start }));
 
-    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER), 0);
+    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, pageStore()), 0);
     assert.equal(server.get('timers|legsA')?.started_at, iso);
   });
 
@@ -506,7 +916,7 @@ describe('sign-out', () => {
     const server = new FakeServer();
     deviceWithUnsyncedEdit(data, 'someone-else');
 
-    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER), 0);
+    assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, pageStore()), 0);
     assert.equal(server.get('checks|push-a1|1'), undefined);
   });
 });
