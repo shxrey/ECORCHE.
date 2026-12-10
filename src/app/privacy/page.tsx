@@ -116,8 +116,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Saved copies of the site&apos;s pages and files</strong> (kept by a service worker), so pages you&apos;ve
-          opened open again without a signal. They&apos;re the same for everyone and hold nothing about you. Clearing this
-          site&apos;s data in your browser removes them.
+          opened, and all of the app&apos;s pages once you&apos;ve opened one, open again without a signal. They&apos;re the
+          same for everyone and hold nothing about you. Clearing this site&apos;s data in your browser removes them.
         </li>
       </ul>
 
