@@ -31,9 +31,18 @@ export interface MapView {
   box: [number, number, number, number];
   /** the figure (SVG markup, classes from form-demo.css): its outline, its parts, its hair */
   body: string;
+  /**
+   * The same figure as path data, a layer each, named by its class (mm-sil, mm-b, mm-hair; hair
+   * empty if none): for drawing it once a page and reusing it (MuscleMap.tsx's MuscleMapFigures).
+   */
+  layers: Record<MapLayer, string>;
   /** each muscle's outline (path data) where it faces this way */
   muscles: Partial<Record<MuscleId, string>>;
 }
+
+/** The figure's layers, in the order they're drawn: its outline (the grooves), its parts, its hair. */
+export const MAP_LAYERS = ['sil', 'b', 'hair'] as const;
+export type MapLayer = (typeof MAP_LAYERS)[number];
 
 /** As written here: a muscle drawn whole points at the body's part (its place in `parts`) rather than repeating it. */
 interface Stored {
@@ -48,9 +57,9 @@ function view({ box, outline, hair, parts, muscles }: Stored): MapView {
   const out: MapView['muscles'] = {};
   for (const [id, refs] of Object.entries(muscles) as [MuscleId, (number | string)[]][])
     out[id] = refs.map((r) => (typeof r === 'number' ? parts[r] : r)).join('');
-  const body =
-    '<path class="mm-sil" d="' + outline + '"/><path class="mm-b" d="' + parts.join('') + '"/>' + (hair ? '<path class="mm-hair" d="' + hair + '"/>' : '');
-  return { box, body, muscles: out };
+  const layers: Record<MapLayer, string> = { sil: outline, b: parts.join(''), hair };
+  const body = MAP_LAYERS.map((k) => (layers[k] ? '<path class="mm-' + k + '" d="' + layers[k] + '"/>' : '')).join('');
+  return { box, body, layers, muscles: out };
 }
 
 const STORED: { front: Stored; back: Stored } = {

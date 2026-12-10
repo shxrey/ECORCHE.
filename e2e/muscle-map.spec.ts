@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPage, seed } from './helpers';
+import { MAP_LAYERS, MUSCLE_MAP } from '../src/content/muscleMap';
+import { goTo, openPage, seed } from './helpers';
 
 /**
  * The muscle map (C9 and U3 in the redesign review): the form demos' lifter
@@ -19,6 +20,55 @@ test("Program's exercise cards show the muscles each one works", async ({ page }
   await expect(map.locator('path.fd-t-quad').first()).toBeAttached();
   await expect(map.locator('path.fd-t-glute').first()).toBeAttached();
   await expect(map.locator('path.fd-t-chest')).toHaveCount(0);
+});
+
+/** Program's maps' shared figure, as the page has it: anything amiss, and the body's fill on the first map. */
+const sharedFigure = (page: Page) =>
+  page.evaluate(() => {
+    const uses = [...document.querySelectorAll<SVGUseElement>('.card-map use')];
+    const shown = uses.filter((u) => u.closest('.card-map')!.getClientRects().length > 0);
+    const shapes = [...document.querySelectorAll('.mm-figures path')];
+    return {
+      uses: uses.length,
+      // each <use> points at one shape, in a shared figure
+      broken: uses.map((u) => u.getAttribute('href')!).filter((h) => document.querySelectorAll(`[id="${h.slice(1)}"]`).length !== 1 || !document.getElementById(h.slice(1))!.closest('.mm-figures')),
+      // the copies are drawn: each shown <use> has its shape's size
+      empty: shown.filter((u) => !(u.getBBox().width > 0 && u.getBBox().height > 0)).length,
+      // the shapes carry no styling of their own, so the copies take each <use>'s colours
+      styled: shapes.filter((p) => p.hasAttribute('class') || p.hasAttribute('style')).length,
+      fill: getComputedStyle(shown.find((u) => u.classList.contains('mm-b'))!).fill,
+    };
+  });
+
+test("Program's cards share one drawing of the figure, in either theme and after moving away and back", async ({ page, request }) => {
+  // the figure is in Program's HTML once, not once a card
+  const html = await (await request.get('/program')).text();
+  for (const side of ['front', 'back'] as const)
+    for (const layer of MAP_LAYERS) {
+      const d = MUSCLE_MAP[side].layers[layer];
+      if (d) expect(html.split(`d="${d}"`).length - 1, `${side} ${layer}`).toBe(1);
+    }
+
+  await openPage(page, '/program');
+  const cards = await page.locator('.card-map').count();
+  const dark = await sharedFigure(page);
+  expect(dark).toMatchObject({ uses: cards * 6, broken: [], empty: 0, styled: 0 }); // 2 sides × outline, parts, hair
+  expect(dark.fill).not.toMatch(/^(none|rgb\(0, 0, 0\))$/); // the class's colour, not SVG's default black
+
+  // the phone switches to light mode: the shared figure follows
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // a frame later with "reduce motion" on (base.css gives every change a 0.01 ms transition)
+  await expect.poll(async () => (await sharedFigure(page)).fill).not.toBe(dark.fill);
+  const light = await sharedFigure(page);
+  expect(light).toMatchObject({ broken: [], empty: 0 });
+
+  // Next.js keeps the page the lifter left in the document, hidden: coming back, every map still finds its own figure
+  await goTo(page, 'Week');
+  await expect(page.locator('.week-map')).toBeVisible();
+  await goTo(page, 'Program');
+  await expect(page.locator('.card-map').first()).toBeVisible();
+  expect(await sharedFigure(page)).toMatchObject({ broken: [], empty: 0, styled: 0, fill: light.fill });
 });
 
 test("Week's figure lights a muscle as its sets get done", async ({ page }) => {
