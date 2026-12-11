@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Anton, Inter, JetBrains_Mono } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
 import { FeedbackLinks } from '@/components/FeedbackLinks';
 import { ErrorReporter } from '@/components/shell/ErrorReporter';
 import { ServiceWorker } from '@/components/shell/ServiceWorker';
+import { SiteAnalytics } from '@/components/shell/SiteAnalytics';
 import '@/styles/protocol.css';
 import '@/styles/overrides.css';
 import '@/styles/light.css';
@@ -69,8 +69,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <ServiceWorker />
         {/* A short report when a page hits an error in our code; described on /privacy. */}
         <ErrorReporter />
-        {/* Anonymous, cookie-free visit counts (Vercel Web Analytics); described on /privacy. */}
-        <Analytics />
+        {/* Anonymous, cookie-free visit counts (Vercel Web Analytics); described on /privacy. Not on sign-in links. */}
+        <SiteAnalytics />
       </body>
     </html>
   );
