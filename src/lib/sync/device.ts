@@ -6,6 +6,7 @@ import type { TrainingStore } from '@/lib/training/store';
 import { runningSync, stopRunningSync } from './active';
 import { localSyncStore, supabaseRemote, withSyncLock } from './adapters';
 import { SyncEngine, type SyncBridge } from './engine';
+import { OLD_ACCOUNT_COPY_KEY } from './leftovers';
 
 /**
  * Everything the app keeps on a device that is the lifter's own progress
@@ -23,7 +24,7 @@ const PROGRESS_KEYS = [
   'hb_notesMap_v1',
   'hb_sessions_v1',
   'hb_sessionTimerStarts_v1',
-  'hb_sync_backup_v1',
+  OLD_ACCOUNT_COPY_KEY,
 ];
 
 /** How long signing out waits for another tab's sync step to finish before clearing anyway. */
