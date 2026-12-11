@@ -14,6 +14,7 @@ import {
 import { setRunningSync } from './active';
 import { localSyncStore, storageSyncStore, trainingStoreBridge, withSyncLock, type SyncStorage } from './adapters';
 import { forgetDeviceProgress, uploadBeforeSignOut } from './device';
+import { forgetOldAccountCopy, OLD_ACCOUNT_COPY_KEY } from './leftovers';
 import { dateKey } from '../training/dates';
 import { isTrainingKey, TrainingStore } from '../training/store';
 
@@ -100,7 +101,6 @@ class Device {
   /** How far that clock is ahead of the true time (behind, if negative). */
   clockError = 0;
   stored: SyncMeta | null = null;
-  backups: { owner: string; state: LegacyState }[] = [];
 
   bridge: SyncBridge = {
     readState: () => JSON.parse(JSON.stringify(this.state)),
@@ -111,7 +111,6 @@ class Device {
     load: () => (this.stored ? JSON.parse(JSON.stringify(this.stored)) : null),
     save: m => { this.stored = JSON.parse(JSON.stringify(m)); },
     exists: () => this.stored !== null,
-    backup: (owner, state) => { this.backups.push({ owner, state }); },
   };
 
   remoteFor(server: FakeServer): SyncRemote {
@@ -300,7 +299,7 @@ describe('engine', () => {
     assert.equal(server.get('logs|push-a1|2026-11-20|1')?.weight, 70);
   });
 
-  it("a different account on the same device gets its own data; the previous lifter's is backed up, not uploaded", async () => {
+  it("a different account on the same device gets its own data; the previous lifter's is neither shown nor uploaded", async () => {
     const serverA = new FakeServer(), serverB = new FakeServer();
     const shared = new Device();
     shared.edit(s => tick(s, 'legs-a3', 1));
@@ -310,8 +309,7 @@ describe('engine', () => {
     await b.sync();
     assert.equal(shared.state.doneMap['legs-a3-set1'], undefined, "B doesn't see A's ticks");
     assert.equal(serverB.get('checks|legs-a3|1'), undefined, "A's data never reaches B's account");
-    assert.equal(shared.backups[0]?.owner, 'A');
-    assert.equal(shared.backups[0]?.state.doneMap['legs-a3-set1'], true);
+    assert.equal(serverA.get('checks|legs-a3|1')?.checked, true, "A's data is still safe in A's account");
   });
 
   it('never applies a pull while the lifter is typing, but still uploads', async () => {
@@ -908,6 +906,40 @@ describe('two tabs on one device', () => {
 });
 
 // ---------- signing out (src/lib/sync/device.ts) ----------
+
+describe('a shared phone', () => {
+  it("another account signing in leaves nothing of the previous lifter's log on the device", async () => {
+    const browser = new Browser();
+    const storage = browser.storageFor({ onStorage() {} } as unknown as Tab);
+    const clock = { time: Date.parse('2026-11-23T08:00:00Z') };
+    const store = new TrainingStore(storage, { now: () => new Date(clock.time), saveDelayMs: 0 });
+    const { bridge } = trainingStoreBridge(store);
+    const serverA = new FakeServer(), serverB = new FakeServer();
+
+    store.toggleSet('legsA', 'legs-a3', 1);
+    store.setNote('legs-a3', 'A was here');
+    await new SyncEngine('lifter-A', bridge, network(serverA, () => clock.time).remote, storageSyncStore(() => storage), () => {}, () => clock.time).sync();
+    await settle();
+    assert.equal(serverA.get('checks|legs-a3|1')?.checked, true, "A's progress is in A's account");
+
+    // A's session ends without signing out (it expired); B signs in on the same phone.
+    clock.time += 86_400_000;
+    await new SyncEngine('lifter-B', bridge, network(serverB, () => clock.time).remote, storageSyncStore(() => storage), () => {}, () => clock.time).sync();
+    await settle();
+    assert.deepEqual(store.getState().doneMap, {}, "B doesn't see A's ticks");
+    assert.equal(serverB.get('checks|legs-a3|1'), undefined, "A's progress never reaches B's account");
+    const leftovers = [...browser.data].filter(([, value]) => value.includes('A was here') || value.includes('legs-a3'));
+    assert.deepEqual(leftovers, [], "no copy of A's log stays anywhere on the device");
+    assert.equal(browser.data.has(OLD_ACCOUNT_COPY_KEY), false);
+  });
+
+  it('a copy older versions left is removed, and nothing else is', () => {
+    const data = new Map([[OLD_ACCOUNT_COPY_KEY, '{"owner":"A","state":{}}'], ['hb_state_v1', '{}'], ['hb_sync_v1', '{}'], ['ecorche-theme', 'light']]);
+    forgetOldAccountCopy({ removeItem: k => void data.delete(k) });
+    assert.deepEqual([...data.keys()], ['hb_state_v1', 'hb_sync_v1', 'ecorche-theme']);
+    assert.doesNotThrow(() => forgetOldAccountCopy({ removeItem: () => { throw new Error('SecurityError: storage is off'); } }));
+  });
+});
 
 describe('sign-out', () => {
   const USER = 'user-1';

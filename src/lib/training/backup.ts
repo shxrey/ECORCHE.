@@ -12,15 +12,20 @@
  *
  * Importing checks the whole file before anything changes. Entries that are
  * malformed, out of range, or for exercises no longer in the program are
- * dropped; the rest of the file still imports.
+ * dropped; the rest of the file still imports. That includes the daily set
+ * counts (sessionsMap) and the preferences: only real days with whole counts,
+ * and only the known settings with the right kind of value. A section that
+ * isn't an object at all (a list, a number) counts as missing.
  */
-import { isDateKey } from './dates';
+import { isCalendarDateKey, isDateKey } from './dates';
 import type { DoneMap, LogEntry, LogMap, NotesMap, SessionsMap, TrainingState, WeightUnit } from './types';
 
 export const BACKUP_APP = 'hypertrophy-blueprint';
 export const SCHEMA_VERSION = 3;
 /** A workout log has no reason to be anywhere near this. */
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+/** The most sets one day can count: the database's own limit (daily_set_counts, migration 0002), far past any session. */
+export const MAX_DAILY_SETS = 2000;
 
 export interface BackupPreferences {
   autoRestEnabled: boolean;
@@ -58,6 +63,8 @@ export const backupFileName = (today: string) => `ecorche-backup-${today}.json`;
 // ---------- reading old shapes ----------
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+/** An object with named entries: not a list. */
+const isRecord = (v: unknown): v is Record<string, unknown> => isObject(v) && !Array.isArray(v);
 
 /**
  * Logs saved before they were dated ({set: entry} per exercise) are filed
@@ -150,6 +157,35 @@ export function cleanNotesMap(raw: Record<string, unknown>, exercises: ReadonlyS
   return clean;
 }
 
+/**
+ * Keeps the sets ticked each day (View History's counts): whole numbers from
+ * 1 to MAX_DAILY_SETS, on days that exist. The app only ever saved those;
+ * anything else (text, fractions, 0 or less, "2026-02-30") would draw nonsense
+ * in View History and be refused by sync.
+ */
+export function cleanSessionsMap(raw: Record<string, unknown>): SessionsMap {
+  const clean: SessionsMap = {};
+  for (const [date, sets] of Object.entries(raw)) {
+    if (isCalendarDateKey(date) && typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= MAX_DAILY_SETS) {
+      clean[date] = sets;
+    }
+  }
+  return clean;
+}
+
+/**
+ * Keeps the settings a backup can carry, each only with the right kind of
+ * value: auto-rest and voice on or off, kg or lb. Anything else is dropped,
+ * and the setting on this device stays as it is. null when nothing is left.
+ */
+export function cleanPreferences(raw: Record<string, unknown>): Partial<BackupPreferences> | null {
+  const clean: Partial<BackupPreferences> = {};
+  if (typeof raw.autoRestEnabled === 'boolean') clean.autoRestEnabled = raw.autoRestEnabled;
+  if (typeof raw.audioEnabled === 'boolean') clean.audioEnabled = raw.audioEnabled;
+  if (raw.weightUnit === 'kg' || raw.weightUnit === 'lb') clean.weightUnit = raw.weightUnit;
+  return Object.keys(clean).length ? clean : null;
+}
+
 // ---------- importing ----------
 
 export interface BackupContents {
@@ -187,15 +223,17 @@ export function readBackup(text: string, exercises: ReadonlySet<string>, today: 
   const done = ownBackup ? parsed.doneMap : parsed;
   if (!isObject(done)) return { ok: false, reason: 'not-a-backup' };
 
-  const section = (k: string) => (ownBackup && isObject(parsed[k]) ? (parsed[k] as Record<string, unknown>) : null);
+  const section = (k: string) => (ownBackup && isRecord(parsed[k]) ? parsed[k] : null);
   const logs = section('logMap');
   const notes = section('notesMap');
+  const sessions = section('sessionsMap');
+  const preferences = section('preferences');
   const contents: BackupContents = {
     doneMap: cleanDoneMap(done, exercises),
     logMap: logs && cleanLogMap(datedLogs(logs, today), exercises),
     notesMap: notes && cleanNotesMap(datedNotes(notes, today), exercises),
-    sessionsMap: section('sessionsMap') as SessionsMap | null,
-    preferences: section('preferences') as Partial<BackupPreferences> | null,
+    sessionsMap: sessions && cleanSessionsMap(sessions),
+    preferences: preferences && cleanPreferences(preferences),
   };
   return { ok: true, contents, summary: importSummary(contents) };
 }
