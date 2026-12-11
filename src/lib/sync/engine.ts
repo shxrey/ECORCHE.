@@ -51,8 +51,6 @@ export interface SyncStore {
   save(meta: SyncMeta): void;
   /** Whether any bookkeeping is saved on the device (cheap: nothing is parsed). */
   exists(): boolean;
-  /** Keeps a copy of another account's progress before this device switches accounts. */
-  backup(owner: string, state: LegacyState): void;
   /**
    * Runs one sync step while no other tab of the site is running one, so
    * open tabs take turns instead of overwriting each other's bookkeeping.
@@ -334,9 +332,11 @@ export class SyncEngine {
       return;
     }
     if (saved?.owner && saved.owner !== this.userId) {
-      // This device was synced to a different account. Keep a copy of that
-      // progress, then start this lifter from their own cloud data.
-      this.store.backup(saved.owner, this.bridge.readState());
+      // This device was synced to a different account (whose session ended
+      // without signing out). That progress is theirs and is in their account:
+      // it's never uploaded to this one, and no copy of it stays on the
+      // device (on a shared phone that would leave their log behind). This
+      // lifter starts from their own cloud data.
       const blank = emptyState(this.bridge.readState().prefs);
       this.bridge.applyState(blank);
       this.meta = fresh(this.userId, saved.clock);

@@ -1,8 +1,9 @@
 /**
  * Error reports from phones (redesign step 3): which errors are worth
  * sending, and what goes in one. ErrorReporter sends them to
- * report_client_error (supabase/migrations/0006_client_errors.sql), which
- * keeps them 30 days. A report holds no account, email or address beyond
+ * report_client_error (supabase/migrations/0006_client_errors.sql; since
+ * 0008 a repeat of a stored error only adds to its count), which keeps them
+ * 30 days. A report holds no account, email or address beyond
  * the page's path: the privacy page says exactly what's in one.
  */
 

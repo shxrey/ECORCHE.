@@ -8,7 +8,7 @@ import { openApp, openHome } from './helpers';
  */
 test.describe('security policy', () => {
   test('every page is served with the policy, inline event handlers blocked', async ({ request }) => {
-    for (const path of ['/', '/train', '/week', '/program', '/learn', '/learn/volume', '/you', '/login', '/privacy', '/terms']) {
+    for (const path of ['/', '/train', '/week', '/program', '/learn', '/learn/volume', '/you', '/login', '/auth/confirm?token_hash=x&type=email', '/privacy', '/terms']) {
       const csp = (await request.get(path)).headers()['content-security-policy'];
       expect(csp, path).toContain("script-src-attr 'none'");
       expect(csp, path).toContain("frame-ancestors 'none'");
