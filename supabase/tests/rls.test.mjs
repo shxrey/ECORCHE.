@@ -5,6 +5,7 @@
 //   • constraints and row-level security isolate every lifter
 //   • sync_push / sync_pull are last-write-wins and can't be abused
 //   • no device can stamp a change later than the server's clock (0007)
+//   • error reports stay private and capped, and repeats are counted, not stored (0006, 0008)
 //   npm run test:db
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -47,6 +48,12 @@ await db.exec(migration('0003_delete_account.sql'));
 await db.exec(migration('0004_weight_unit.sql'));
 await db.exec(migration('0005_session_timers.sql'));
 await db.exec(migration('0006_client_errors.sql'));
+// Reports already stored in production before 0008: one error three times (a crash loop), and the same message on another page.
+await db.exec(`insert into public.client_errors (kind, message, source, page, user_agent, app_version, created_at) values
+  ('error', 'TypeError: before 0008', '/a.js:1:1', '/train', 'first phone', 'v1', now() - interval '3 hours'),
+  ('error', 'TypeError: before 0008', '/a.js:1:1', '/train', 'second phone', 'v1', now() - interval '2 hours'),
+  ('error', 'TypeError: before 0008', '/a.js:1:1', '/train', 'third phone', 'v1', now() - interval '1 hour'),
+  ('error', 'TypeError: before 0008', '/a.js:1:1', '/week', 'first phone', 'v1', now() - interval '1 hour')`);
 // Before 0007, a phone whose clock ran a year ahead could already stamp rows in the future (in every table).
 const YEAR_AHEAD = new Date(Date.now() + 365 * 86_400_000).toISOString();
 const fastPhonePush = ts => ({
@@ -59,7 +66,8 @@ const fastPhonePush = ts => ({
 });
 await push(C, fastPhonePush(YEAR_AHEAD));
 await db.exec(migration('0007_sync_server_time.sql'));
-console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0007)');
+await db.exec(migration('0008_client_errors_repeats.sql'));
+console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0008)');
 
 const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
 console.log('✓ signup trigger created rows:', counts.rows[0]);
@@ -188,6 +196,15 @@ check(await fails(B, `select * from auth.users`), 'signed-in users still cannot 
 // ---------- error reports (report_client_error, 0006) ----------
 const report = (uid, args) => as(uid, `select public.report_client_error($1, $2, $3, $4, $5, $6, $7)`, args);
 const errorCount = async () => Number((await db.query(`select count(*) n from public.client_errors`)).rows[0].n);
+const hoursAgo = column => `round(extract(epoch from now() - ${column}) / 3600)::int`;
+const before0008 = (await db.query(`select page, occurrences, user_agent, ${hoursAgo('created_at')} first, ${hoursAgo('last_seen_at')} latest
+                                    from public.client_errors where message = 'TypeError: before 0008' order by page`)).rows;
+check(before0008.length === 2
+  && before0008[0].page === '/train' && before0008[0].occurrences === 3 && before0008[0].user_agent === 'first phone'
+  && before0008[0].first === 3 && before0008[0].latest === 1
+  && before0008[1].page === '/week' && before0008[1].occurrences === 1,
+  '0008 merges reports already stored that are the same error into the earliest, with their count and latest time');
+await db.exec(`delete from public.client_errors`);
 await report(null, ['error', 'TypeError: x is undefined', '/_next/static/chunks/a.js:1:200', 'at f (a.js:1:200)', '/train', 'Mozilla/5.0 (iPhone)', 'abc1234']);
 await report(B, ['rejection', 'Load failed', null, null, '/week', null, null]);
 check(await errorCount() === 2, 'visitors and signed-in lifters can both send an error report');
@@ -201,14 +218,62 @@ check(long.kind === 'error' && long.m === 500 && long.st === 2000 && long.p === 
 await report(null, ['error', '   ', null, null, null, null, null]);
 check((await db.query(`select message from public.client_errors order by id desc limit 1`)).rows[0].message === '(no message)', 'an empty message is stored as "(no message)"');
 // 4 reports so far this hour; 3 from last month and 296 more make 300 this hour.
-await db.exec(`insert into public.client_errors (kind, message, created_at) select 'error', 'old', now() - interval '31 days' from generate_series(1, 3)`);
-await db.exec(`insert into public.client_errors (kind, message) select 'error', 'flood' from generate_series(1, 296)`);
+await db.exec(`insert into public.client_errors (kind, message, created_at) select 'error', 'old ' || g, now() - interval '31 days' from generate_series(1, 3) g`);
+await db.exec(`insert into public.client_errors (kind, message) select 'error', 'flood ' || g from generate_series(1, 296) g`);
 await report(null, ['error', 'one too many', null, null, null, null, null]);
-check(await errorCount() === 303, 'past 300 reports an hour, more are dropped, not stored');
-await db.exec(`update public.client_errors set created_at = now() - interval '2 hours' where message = 'flood'`);
+check(await errorCount() === 300 && !(await db.query(`select 1 from public.client_errors where message = 'one too many'`)).rows.length,
+  'past 300 reports an hour, more are dropped, not stored (and those older than 30 days are still deleted)');
+// While the hour's 300 are used up, a repeat of an error already stored is still counted (0008).
+await report(null, ['error', 'TypeError: x is undefined', '/_next/static/chunks/a.js:1:200', 'at g (a.js:9:9)', '/train', 'Mozilla/5.0 (Android)', 'abc1234']);
+const repeat = (await db.query(`select occurrences, stack, user_agent from public.client_errors where message = 'TypeError: x is undefined'`)).rows;
+check(await errorCount() === 300 && repeat.length === 1 && repeat[0].occurrences === 2,
+  'past 300 reports an hour, a repeat of an error already stored is still counted (on its row, not a new one)');
+check(repeat[0].stack === 'at f (a.js:1:200)' && repeat[0].user_agent === 'Mozilla/5.0 (iPhone)',
+  "a repeat keeps the first report's browser and stack: only the count and last-seen time change");
+await db.exec(`update public.client_errors set created_at = now() - interval '2 hours' where message like 'flood %'`);
 await report(null, ['error', 'after the flood', null, null, null, null, null]);
-const after = (await db.query(`select (select count(*) from public.client_errors where message = 'old') old, (select count(*) from public.client_errors where message = 'after the flood') fresh`)).rows[0];
+const after = (await db.query(`select (select count(*) from public.client_errors where message like 'old %') old, (select count(*) from public.client_errors where message = 'after the flood') fresh`)).rows[0];
 check(Number(after.old) === 0 && Number(after.fresh) === 1, 'once the hour is quieter reports are kept again, and those older than 30 days are deleted');
+
+// ---------- repeats are counted, not stored (0008) ----------
+await db.exec(`delete from public.client_errors`);
+const crash = ['error', "TypeError: Cannot read properties of undefined (reading 'sets')", '/_next/static/chunks/b.js:1:99', 'at h (b.js:1:99)', '/train', 'Mozilla/5.0 (iPhone)', 'def5678'];
+const crashRow = async () => (await db.query(`select occurrences, ${hoursAgo('created_at')} first from public.client_errors
+                                              where kind = 'error' and message = $1 and page = '/train' and app_version = 'def5678'`, [crash[1]])).rows;
+for (let i = 0; i < 400; i++) await report(null, crash);
+check(await errorCount() === 1 && (await crashRow())[0].occurrences === 400,
+  'one phone in a crash loop: 400 reports of the same error are one row, counted 400 times');
+await report(B, ['error', crash[1], crash[2], null, '/week', null, crash[6]]);
+await report(null, [...crash.slice(0, 6), 'abc9999']);
+await report(null, ['rejection', ...crash.slice(1)]);
+check(await errorCount() === 4, 'the same message on another page, from another app version, or of another kind is a different error');
+await report(null, ['error', 'y'.repeat(500) + 'one ending', null, null, '/train', null, null]);
+await report(null, ['error', 'y'.repeat(500) + 'another ending', null, null, '/train', null, null]);
+check(await errorCount() === 5, 'reports that are the same once cut to length count as the same error');
+for (let i = 1; i <= 295; i++) await report(null, ['error', `another lifter's error #${i}`, null, null, '/week', null, crash[6]]);
+check(await errorCount() === 300, "the crash loop took one of the hour's 300 rows, so other lifters' errors are still kept");
+await report(null, ['error', 'one different error too many', null, null, '/week', null, null]);
+check(await errorCount() === 300, 'past 300 different errors an hour, a new one is still dropped, not stored');
+await report(null, crash);
+check(await errorCount() === 300 && (await crashRow())[0].occurrences === 401, 'and a repeat is still counted, even then');
+await db.query(`update public.client_errors set occurrences = 2147483647 where message = $1`, ['y'.repeat(500)]);
+await report(null, ['error', 'y'.repeat(500) + 'one ending', null, null, '/train', null, null]);
+check(Number((await db.query(`select occurrences from public.client_errors where message = $1`, ['y'.repeat(500)])).rows[0]?.occurrences) === 2147483647,
+  'a count at its largest stays there instead of failing');
+await db.query(`update public.client_errors set created_at = now() - interval '31 days' where message = $1 and app_version = 'def5678'`, [crash[1]]);
+await report(null, ['error', 'a new error a month later', null, null, '/week', null, null]);
+check((await crashRow()).length === 0, 'a report is deleted 30 days after the error was first reported, however recently it repeated');
+await report(null, crash);
+check((await crashRow())[0]?.occurrences === 1 && (await crashRow())[0]?.first === 0, 'the same error after that starts a new report');
+check(await fails(null, `select occurrences, last_seen_at, fingerprint from public.client_errors`)
+  && await fails(B, `update public.client_errors set occurrences = 1`),
+  "the new columns are as private as the rest: nobody can read or change them through the API");
+check(await fails(null, `select public.client_error_fingerprint('error', 'x', null, null, null)`)
+  && await fails(B, `select public.client_error_fingerprint('error', 'x', null, null, null)`),
+  "the helper that tells repeats apart can't be called through the API");
+const fn = (await db.query(`select prosecdef, proconfig from pg_proc where proname = 'report_client_error'`)).rows;
+check(fn.length === 1 && fn[0].prosecdef === true && String(fn[0].proconfig) === 'search_path=""',
+  'report_client_error still runs with the owner\'s rights and an empty search_path, and has one version only');
 
 // ---------- the server's clock caps sync timestamps (0007) ----------
 // (Every sync check above already ran on 0007's sync_push: last-write-wins,

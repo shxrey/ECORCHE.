@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { exercises } from '@/content/program';
 import { volumeCards } from '@/content/volume';
-import { applyBackup, buildBackup, cleanLogMap, hasUnsafeKeys, importSummary, readBackup } from './backup';
+import { applyBackup, buildBackup, cleanLogMap, cleanPreferences, cleanSessionsMap, hasUnsafeKeys, importSummary, readBackup } from './backup';
 import { csvCell, logToCsv } from './csv';
 import { dateKey, daysBetween, formatRecency } from './dates';
 import { formatLogEntry, lastEarlierNote, lastLoggedText, lastSessionText, lastTimeThisSet, setBoxes } from './history';
@@ -286,6 +286,64 @@ describe('backups', () => {
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     assert.equal(files.length, 6);
     for (const f of files) assert.equal(readBackup(fixture(f), EXERCISES, TODAY).ok, true, f);
+  });
+
+  test("every real backup's daily set counts and preferences pass the checks untouched", () => {
+    for (const f of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+      const raw = JSON.parse(fixture(f));
+      const r = readBackup(fixture(f), EXERCISES, TODAY);
+      assert.ok(r.ok, f);
+      assert.deepEqual(r.contents.sessionsMap, raw.sessionsMap ?? null, f);
+      assert.deepEqual(r.contents.preferences, raw.preferences ?? null, f);
+    }
+  });
+
+  const withSections = (sections: Record<string, unknown>) =>
+    readBackup(JSON.stringify({ app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: {}, ...sections }), EXERCISES, TODAY);
+
+  test('daily set counts: only whole numbers from 1 to 2,000, on days that exist', () => {
+    const r = withSections({
+      sessionsMap: {
+        '2026-11-13': 24, '2024-02-29': 7, '2026-11-19': 2000, // kept
+        '2026-02-30': 5, '2026-13-01': 3, '2025-02-29': 4, '2026-11-2': 4, '11/13/2026': 4, today: 4, // not a day
+        '2026-11-14': '12', '2026-11-15': 2.5, '2026-11-16': -1, '2026-11-17': 0, '2026-11-18': 2001, // not a count
+        '2026-11-20': null, '2026-11-21': {}, '2026-11-22': true, '2026-11-23': [3], '2026-11-24': 1e300,
+      },
+    });
+    assert.ok(r.ok);
+    assert.deepEqual(r.contents.sessionsMap, { '2026-11-13': 24, '2024-02-29': 7, '2026-11-19': 2000 });
+    assert.deepEqual(cleanSessionsMap({}), {});
+  });
+
+  test('daily set counts that are not an object (a list, text, a number) count as missing: the current ones stay', () => {
+    const before = { ...emptyTrainingState(), sessionsMap: { '2026-11-20': 4 } };
+    for (const sessionsMap of [[24, 3], 'lots', 42, true, null]) {
+      const r = withSections({ sessionsMap });
+      assert.ok(r.ok, JSON.stringify(sessionsMap));
+      assert.equal(r.contents.sessionsMap, null);
+      assert.equal(applyBackup(before, r.contents).sessionsMap, before.sessionsMap);
+    }
+  });
+
+  test('preferences: only the known settings, each only with the right kind of value', () => {
+    const r = withSections({
+      preferences: { autoRestEnabled: 'yes', audioEnabled: false, weightUnit: 'stone', highContrast: true, mesocycleWeek: 99, extra: { a: 1 } },
+    });
+    assert.ok(r.ok);
+    assert.deepEqual(r.contents.preferences, { audioEnabled: false });
+    const before = { ...emptyTrainingState(), prefs: { ...emptyTrainingState().prefs, autoRest: true, audio: true, unit: 'lb' as const, mesocycleWeek: 3 } };
+    assert.deepEqual(applyBackup(before, r.contents).prefs, { ...before.prefs, audio: false }, 'the rest stay as they are on this device');
+    assert.deepEqual(cleanPreferences({ autoRestEnabled: true, audioEnabled: true, weightUnit: 'kg' }), { autoRestEnabled: true, audioEnabled: true, weightUnit: 'kg' });
+  });
+
+  test('preferences with nothing usable, or that are not an object, count as none', () => {
+    for (const preferences of [{ autoRestEnabled: 1, audioEnabled: 'false', weightUnit: 'LB' }, {}, ['kg'], 'lb', 0]) {
+      const r = withSections({ preferences });
+      assert.ok(r.ok, JSON.stringify(preferences));
+      assert.equal(r.contents.preferences, null);
+      assert.doesNotMatch(r.summary, /preferences/);
+      assert.deepEqual(applyBackup(emptyTrainingState(), r.contents).prefs, emptyTrainingState().prefs);
+    }
   });
 
   test('the oldest bare doneMap: ticks kept, false and removed exercises dropped, old set numbers kept', () => {
