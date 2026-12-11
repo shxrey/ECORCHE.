@@ -38,6 +38,9 @@
 .muscle-map .mm-b { fill: var(--fd-body); }
 .muscle-map .mm-hair { fill: var(--mm-hair); }
 .muscle-map .fd-m { stroke: var(--mm-groove); stroke-width: 0.35; }
+/* The figure drawn once for Program's cards (MuscleMapFigures): never shown itself, and never
+   styled: each card's <use> carries the class above and the copy inherits from it. */
+.mm-figures { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
 /* ---------- the drawing ---------- */
 .fd-b { fill: var(--fd-body); stroke: var(--fd-line); stroke-width: 1.1; stroke-linejoin: round; }
