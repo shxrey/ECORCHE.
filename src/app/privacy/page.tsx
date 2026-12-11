@@ -62,8 +62,9 @@ export default function PrivacyPage() {
       <p>
         If a page hits an error in our code, your browser sends us a short error report: the error message and where in
         our code it happened, the page&apos;s path (not anything after a &ldquo;?&rdquo; or &ldquo;#&rdquo;), your
-        browser and device type, and the app version. It holds no account, email or IP address, and we delete it after 30
-        days.
+        browser and device type, and the app version. If the same error happens again, we don&apos;t store another report:
+        we add one to a count on the first, with the time it last happened. A report holds no account, email or IP address,
+        and we delete it 30 days after it was first sent.
       </p>
       <h3>If you email us</h3>
       <p>
@@ -116,8 +117,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Saved copies of the site&apos;s pages and files</strong> (kept by a service worker), so pages you&apos;ve
-          opened open again without a signal. They&apos;re the same for everyone and hold nothing about you. Clearing this
-          site&apos;s data in your browser removes them.
+          opened, and all of the app&apos;s pages once you&apos;ve opened one, open again without a signal. They&apos;re the
+          same for everyone and hold nothing about you. Clearing this site&apos;s data in your browser removes them.
         </li>
       </ul>
 

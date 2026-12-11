@@ -18,6 +18,17 @@ export function isDateKey(key: string): boolean {
   return DATE_KEY.test(key);
 }
 
+/**
+ * True only for a day that exists: "2026-02-30" and "2026-13-01" are shaped
+ * like date keys, but the database (a date column) refuses them.
+ */
+export function isCalendarDateKey(key: string): boolean {
+  if (!isDateKey(key)) return false;
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
 /** A date key as a local-midnight Date (never `new Date(key)`, which is UTC). */
 export function fromDateKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number);

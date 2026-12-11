@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { exercises } from '../src/content/program';
 import { applyBackup, readBackup } from '../src/lib/training/backup';
 import type { TrainingState } from '../src/lib/training/types';
-import { confirmDialog, dateKey, dot, expand, goTo, openApp, openPage, seed, tickWithoutNumbers, weightBox } from './helpers';
+import { confirmDialog, dateKey, dot, expand, goTo, openApp, openHome, openPage, seed, tickWithoutNumbers, weightBox } from './helpers';
 import { NOW, randomData, TODAY } from './random-data';
 
 const yesterday = dateKey(-1);
@@ -161,6 +161,52 @@ test.describe('backups and exports', () => {
     await goTo(page, 'Train');
     await expect(dot(page, 'legs-a1', 1)).toHaveClass(/done/);
     await expect(dot(page, 'push-a1', 1)).not.toHaveClass(/done/);
+  });
+
+  test('broken daily set counts and preferences in a backup are dropped; the rest imports', async ({ page }) => {
+    await seed(page, { sessionsMap: { [yesterday]: 4 } });
+    await openPage(page, '/you');
+    const file = {
+      app: 'hypertrophy-blueprint',
+      schemaVersion: 3,
+      doneMap: { 'legs-a1-set1': true },
+      sessionsMap: { '2026-11-13': 24, '2026-02-30': 5, '2026-11-14': '12', '2026-11-15': 2.5, '2026-11-16': -1, '2026-11-18': 2001, 'not-a-day': 3 },
+      preferences: { autoRestEnabled: 'no', audioEnabled: false, weightUnit: 'stone', highContrast: true },
+    };
+    await page.locator('#importFileInput').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await expect(page.locator('#confirmModalMessage')).toHaveText(/^This backup contains 1 completed set, your saved preferences\./);
+    await confirmDialog(page);
+    await expect(page.locator('#toastStack')).toContainText('Progress imported successfully.');
+    const shown = await page.evaluate(() => (window as unknown as { __training: { readState(): TrainingState } }).__training.readState());
+    expect(shown.doneMap).toEqual({ 'legs-a1-set1': true });
+    expect(shown.sessionsMap).toEqual({ '2026-11-13': 24 });
+    expect(shown.prefs).toMatchObject({ autoRest: true, audio: false, highContrast: false, unit: 'kg' });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hb_state_v1') ?? '{}').sessionsMap);
+    expect(saved).toEqual({ '2026-11-13': 24 });
+  });
+
+  test('daily set counts or preferences that are not even an object are ignored: the current ones stay', async ({ page }) => {
+    await seed(page, { sessionsMap: { [yesterday]: 4 } });
+    await openPage(page, '/you');
+    const file = { app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: { 'legs-a1-set1': true }, sessionsMap: [24, 3], preferences: 'lb' };
+    await page.locator('#importFileInput').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await expect(page.locator('#confirmModalMessage')).toHaveText(/^This backup contains 1 completed set\. Importing will replace/);
+    await confirmDialog(page);
+    await expect(page.locator('#toastStack')).toContainText('Progress imported successfully.');
+    const shown = await page.evaluate(() => (window as unknown as { __training: { readState(): TrainingState } }).__training.readState());
+    expect(shown.sessionsMap).toEqual({ [yesterday]: 4 });
+    expect(shown.prefs).toMatchObject({ autoRest: true, audio: true, unit: 'kg' });
+  });
+
+  test("a copy of another account's log that an older version left on the device is removed", async ({ page }) => {
+    const copy = JSON.stringify({ owner: 'someone-else', savedAt: '2026-12-01T10:00:00.000Z', state: { doneMap: { 'legs-a1-set1': true } } });
+    const leftover = () => page.evaluate(() => localStorage.getItem('hb_sync_backup_v1'));
+    await seed(page, { extra: { hb_sync_backup_v1: copy } });
+    await openHome(page);
+    await expect.poll(leftover).toBeNull();
+    await page.evaluate((c) => localStorage.setItem('hb_sync_backup_v1', c), copy);
+    await openPage(page, '/train');
+    await expect.poll(leftover).toBeNull();
   });
 
   test('a file over 5 MB is refused', async ({ page }) => {
