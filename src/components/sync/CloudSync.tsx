@@ -5,6 +5,7 @@ import { loadSupabase } from '@/lib/supabase/load';
 import { useUser } from '@/lib/supabase/useUser';
 import { setRunningSync } from '@/lib/sync/active';
 import type { SyncEngine } from '@/lib/sync/engine';
+import { forgetOldAccountCopy } from '@/lib/sync/leftovers';
 import { setSyncState } from '@/lib/sync/status';
 
 /** Wait this long after the last tap/keystroke before syncing, so a set of rapid edits goes up as one request. */
@@ -24,6 +25,9 @@ const POLL_MS = 45_000;
 export function CloudSync() {
   const auth = useUser();
   const userId = auth.status === 'signed-in' ? auth.user.id : null;
+
+  // Another person's log that older versions left on a shared device (leftovers.ts).
+  useEffect(() => forgetOldAccountCopy(), []);
 
   useEffect(() => {
     if (!userId) return;

@@ -3,7 +3,6 @@ import { SyncError, type SyncBridge, type SyncRemote, type SyncStore } from './e
 import type { LegacyState, PullResult, PushPayload } from './model';
 
 const META_KEY = 'hb_sync_v1';
-const BACKUP_KEY = 'hb_sync_backup_v1';
 /** The one lock every open tab's sync takes turns on (Web Locks API). A name, not a storage key. */
 const LOCK = 'ecorche-sync';
 /** How long a sync step waits for another tab's step before trying again later. */
@@ -74,13 +73,6 @@ export function storageSyncStore(storage: () => SyncStorage): SyncStore {
         return storage().getItem(META_KEY) !== null;
       } catch {
         return false;
-      }
-    },
-    backup(owner, state) {
-      try {
-        storage().setItem(BACKUP_KEY, JSON.stringify({ owner, savedAt: new Date().toISOString(), state }));
-      } catch {
-        /* best effort */
       }
     },
     exclusive: step => withSyncLock(step, { waitMs: STEP_WAIT_MS, onTimeout: 'fail' }),
