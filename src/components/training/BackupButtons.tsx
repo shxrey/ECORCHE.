@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { exportBackup, exportCsv, importBackupFile, toggleAutoBackup, useAutoBackupOn } from './dataTools';
 
 /**
@@ -13,6 +14,7 @@ import { exportBackup, exportCsv, importBackupFile, toggleAutoBackup, useAutoBac
  */
 export function BackupButtons() {
   const autoBackupOn = useAutoBackupOn();
+  const routine = useRoutine();
   const importInput = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -38,7 +40,7 @@ export function BackupButtons() {
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = ''; // so choosing the same file again still counts
-          void importBackupFile(file);
+          void importBackupFile(file, routine);
         }}
       />
     </>

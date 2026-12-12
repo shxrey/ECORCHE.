@@ -5,6 +5,7 @@ import { GuestNote } from '@/components/auth/GuestNote';
 import { Accent, SectionIntro } from '@/components/sections/SectionIntro';
 import { TRACKER_GUEST_NOTE } from '@/content/nudges';
 import type { DayLetter, Group } from '@/content/types';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
 import { scrollBehavior } from '@/lib/motion';
@@ -34,7 +35,8 @@ const INFO_TEXT = 'Tracks every working set across all 6 sessions — Leg A/B, P
 export function Tracker() {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
-  const progress = useMemo(() => weekProgress(doneMap), [doneMap]);
+  const routine = useRoutine();
+  const progress = useMemo(() => weekProgress(doneMap, routine), [doneMap, routine]);
   const [celebrating, setCelebrating] = useState(false);
   const celebrated = useRef(false);
 

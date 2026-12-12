@@ -6,9 +6,9 @@
  */
 import { announce } from '@/components/overlays/feedback';
 import { displayName } from '@/content/names';
-import { days, exerciseByKey } from '@/content/program';
+import { PROTOCOL, routineDay, type Routine } from '@/lib/routine/routine';
 import { trainingStore } from '@/lib/training/client';
-import { dayById, describeSet, nextSet, type SetRef } from '@/lib/training/next';
+import { describeSet, nextSet, type SetRef } from '@/lib/training/next';
 import { setKey } from '@/lib/training/progress';
 import { createSignal } from '@/lib/signal';
 import { viewStore } from '@/lib/view';
@@ -48,12 +48,14 @@ export interface Rest {
   remaining: number;
   /** How long it was set for (+15 s can stretch it), for the docked timer's draining bar. */
   length: number;
+  /** The routine of the page that started it: what "Next" is looked up in. */
+  routine: Routine;
   /** The set that started it, on Train; null on the long page. */
   after: RestAfter | null;
 }
 
 // Hidden, showing the original page's "1:30" until first used.
-const rest = createSignal<Rest>({ visible: false, done: false, endTime: 0, remaining: 90, length: 90, after: null });
+const rest = createSignal<Rest>({ visible: false, done: false, endTime: 0, remaining: 90, length: 90, routine: PROTOCOL, after: null });
 export const useRest = () => rest.use();
 
 let ticker: ReturnType<typeof setInterval> | null = null;
@@ -74,8 +76,8 @@ function stopTicking() {
  * that's when the browser lets the chime's audio start. Train passes the set
  * just ticked (`after`), so the timer can say what's next.
  */
-export function startRest(seconds: number, after: RestAfter | null = null): void {
-  rest.set({ visible: true, done: false, endTime: Date.now() + seconds * 1000, remaining: seconds, length: seconds, after });
+export function startRest(seconds: number, routine: Routine, after: RestAfter | null = null): void {
+  rest.set({ visible: true, done: false, endTime: Date.now() + seconds * 1000, remaining: seconds, length: seconds, routine, after });
   announce(`Resting ${seconds} seconds.`);
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -146,22 +148,21 @@ function chime() {
 }
 
 /** The shown day's first exercise with a set still to tick, by name. */
-function nextExerciseName(): string | null {
+function nextExerciseName(routine: Routine): string | null {
   const { group, day: letter } = viewStore.get();
-  const day = days.find((d) => d.id === `${group}${letter}`);
+  const day = routineDay(routine, `${group}${letter}`);
   const done = trainingStore().getState().doneMap;
-  for (const key of day?.exerciseKeys ?? []) {
-    const ex = exerciseByKey[key];
-    if (!ex.setDots.every((dot) => done[setKey(ex.key, dot.idx)])) return displayName(ex);
+  for (const slot of day?.slots ?? []) {
+    if (!slot.ex.setDots.every((dot) => done[setKey(slot.key, dot.idx)])) return displayName(slot.ex);
   }
   return null;
 }
 
 /** On Train, the set after the one this rest follows ("Barbell Back Squats, set 2"); null when there's none, or no such set. */
 export function restNext(r: Rest, done = trainingStore().getState().doneMap): string | null {
-  const day = r.after ? dayById(r.after.dayId) : undefined;
+  const day = r.after ? routineDay(r.routine, r.after.dayId) : undefined;
   const next = day ? nextSet(day, done, r.after) : null;
-  return next ? describeSet(next) : null;
+  return day && next ? describeSet(next, day) : null;
 }
 
 /**
@@ -171,7 +172,7 @@ export function restNext(r: Rest, done = trainingStore().getState().doneMap): st
 function sayRestOver() {
   if (!audioOn() || document.visibilityState !== 'visible') return;
   const r = rest.get();
-  const next = r.after ? restNext(r) : nextExerciseName();
+  const next = r.after ? restNext(r) : nextExerciseName(r.routine);
   speak(next ? `Rest over. Next up: ${next}` : 'Rest over.');
 }
 

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type 
 import { SignInLink } from '@/components/auth/SignInLink';
 import { inWorkoutMode, subscribeWorkoutMode } from '@/components/training/workout';
 import { FULL_ACCESS_PERKS, inviteWords, NUDGE_FINE_PRINT, nudgeWords, type InviteWords, type NudgeDetail, type NudgeWords } from '@/content/nudges';
-import { days } from '@/content/program';
 import { NudgeGate, SHOW_MS, type NudgeKind } from '@/lib/app/nudges';
+import { routineDay, type Routine } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useUser } from '@/lib/supabase/useUser';
 import { trainingStore } from '@/lib/training/client';
 import { weekProgress, type TrainingDayId } from '@/lib/training/progress';
@@ -25,7 +26,11 @@ const AFTER_CONFETTI_MS = 2600;
 /** How often time on the page is counted towards the dialog. */
 const TICK_MS = 1000;
 
-const DAY_NAMES: Readonly<Record<string, string>> = Object.fromEntries(days.map((day) => [day.id, `${day.title} ${day.letter}`]));
+/** "Push Day A" */
+function dayName(routine: Routine, id: string): string {
+  const day = routineDay(routine, id);
+  return day ? `${day.title} ${day.letter}` : '';
+}
 
 function visitStorage(): Storage | null {
   try {
@@ -36,7 +41,7 @@ function visitStorage(): Storage | null {
 }
 
 /** Sets ticked this week: all of them in this browser only, for a visitor without an account. */
-const setsThisWeek = () => weekProgress(trainingStore().getState().doneMap).done;
+const setsThisWeek = (routine: Routine) => weekProgress(trainingStore().getState().doneMap, routine).done;
 
 /** Something else has the visitor's attention: another dialog, the phone menu, or a box they're typing in. */
 function busy(): boolean {
@@ -70,6 +75,12 @@ export function AccountNudge() {
   const [paused, setPaused] = useState(false);
   const [invite, setInvite] = useState<InviteWords | null>(null);
   const gate = useRef<NudgeGate | null>(null);
+  const routine = useRoutine();
+  // The routine as it is when something happens: the effect below runs once a visit.
+  const routineNow = useRef(routine);
+  useEffect(() => {
+    routineNow.current = routine;
+  });
 
   useEffect(() => {
     if (!active) return;
@@ -82,15 +93,15 @@ export function AccountNudge() {
       if (inWorkoutMode() || !rules.offer(kind)) return;
       setLeaving(false);
       setPaused(false);
-      setCard({ id: ++nextId, kind, words: nudgeWords(kind, { ...detail, weekSets: setsThisWeek() }) });
+      setCard({ id: ++nextId, kind, words: nudgeWords(kind, { ...detail, weekSets: setsThisWeek(routineNow.current) }) });
     };
     const stops = [onNudge(show)];
 
     // A tap that finishes a session, or the whole week.
-    let before = weekProgress(trainingStore().getState().doneMap);
+    let before = weekProgress(trainingStore().getState().doneMap, routineNow.current);
     stops.push(
       trainingStore().subscribe(() => {
-        const after = weekProgress(trainingStore().getState().doneMap);
+        const after = weekProgress(trainingStore().getState().doneMap, routineNow.current);
         const finished = (Object.keys(after.days) as TrainingDayId[]).filter((id) => after.days[id].complete && !before.days[id].complete);
         const weekDone = after.fraction >= 1 && before.fraction < 1;
         const tapped = after.done - before.done === 1;
@@ -98,7 +109,7 @@ export function AccountNudge() {
         // A tap ticks one set, finishing one session at most: anything else is an import or a reset.
         if (!tapped || finished.length !== 1) return;
         if (weekDone) timers.push(setTimeout(() => show('week', { sets: after.total }), AFTER_CONFETTI_MS));
-        else show('session', { day: DAY_NAMES[finished[0]], sets: after.days[finished[0]].total });
+        else show('session', { day: dayName(routineNow.current, finished[0]), sets: after.days[finished[0]].total });
       }),
     );
 
@@ -134,7 +145,7 @@ export function AccountNudge() {
       rules.viewed(passed);
       if (!rules.inviteDue || inWorkoutMode() || busy()) return;
       rules.invite();
-      setInvite(inviteWords(setsThisWeek()));
+      setInvite(inviteWords(setsThisWeek(routineNow.current)));
     }, TICK_MS);
 
     return () => {

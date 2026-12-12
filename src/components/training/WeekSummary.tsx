@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -21,7 +22,8 @@ const DONE_TEXT = 'Every set of all 6 sessions is done. Start the next training 
 export function WeekRing({ heading: Heading, title, text }: { heading: 'h2' | 'h5'; title: string; text: string }) {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
-  const progress = useMemo(() => weekProgress(doneMap), [doneMap]);
+  const routine = useRoutine();
+  const progress = useMemo(() => weekProgress(doneMap, routine), [doneMap, routine]);
   return (
     <div className="tracker-top">
       <div className="tracker-ring-wrap">
@@ -70,7 +72,8 @@ export function WeekRing({ heading: Heading, title, text }: { heading: 'h2' | 'h
 export function WeekSummary() {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
-  const progress = useMemo(() => weekProgress(doneMap), [doneMap]);
+  const routine = useRoutine();
+  const progress = useMemo(() => weekProgress(doneMap, routine), [doneMap, routine]);
   const complete = hydrated && progress.fraction >= 1;
 
   return (

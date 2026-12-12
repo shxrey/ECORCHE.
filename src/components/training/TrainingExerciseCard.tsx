@@ -5,9 +5,10 @@ import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
 import { DetailBlockView, MetaPill } from './ExerciseDetails';
 import { displayName } from '@/content/names';
-import type { Exercise } from '@/content/types';
+import type { RoutineDay, RoutineSlot } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore, useTraining } from '@/lib/training/client';
-import { dayById, nextSet } from '@/lib/training/next';
+import { nextSet } from '@/lib/training/next';
 import { restSeconds } from '@/lib/training/prescription';
 import { setKey } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -40,10 +41,14 @@ export type CardFlow = 'original' | 'app';
  * all ticked is marked complete; in Workout Mode it then closes itself (on
  * Train, the next exercise opens instead). The original flow keeps the
  * original page's markup.
+ *
+ * A card is one slot of the day: its ticks and its ids on the page are the
+ * slot's, and what's logged is the exercise's (`ex.key`), so the history
+ * stays with the exercise wherever it's done.
  */
 export function TrainingExerciseCard({
-  exercise: ex,
-  dayId,
+  slot,
+  day,
   nextName,
   expanded,
   onToggle,
@@ -52,8 +57,8 @@ export function TrainingExerciseCard({
   onOpen,
   onFinished,
 }: {
-  exercise: Exercise;
-  dayId: string;
+  slot: RoutineSlot;
+  day: RoutineDay;
   /** The exercise after this one in the day, or null for the last. */
   nextName: string | null;
   expanded: boolean;
@@ -63,14 +68,16 @@ export function TrainingExerciseCard({
   /** Train: opens this card (and closes any other). */
   onOpen?: () => void;
   /** Train: the open exercise's last set was just ticked (`idx`). */
-  onFinished?: (exKey: string, idx: string) => void;
+  onFinished?: (slot: string, idx: string) => void;
 }) {
+  const ex = slot.ex;
+  const routine = useRoutine();
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
   const card = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const done = ex.setDots.map((dot) => hydrated && !!doneMap[setKey(ex.key, dot.idx)]);
+  const done = ex.setDots.map((dot) => hydrated && !!doneMap[setKey(slot.key, dot.idx)]);
   const complete = done.length > 0 && done.every(Boolean);
   const name = displayName(ex);
   const log = useExerciseLog(ex);
@@ -109,36 +116,35 @@ export function TrainingExerciseCard({
   };
 
   const tick = (idx: string) => {
-    if (app && !trainingStore().getState().doneMap[setKey(ex.key, idx)] && armed !== idx) {
+    if (app && !trainingStore().getState().doneMap[setKey(slot.key, idx)] && armed !== idx) {
       const row = log.rows.find((r) => r.idx === idx);
       if (row && !row.weight && !row.reps && !row.rir) return askForNumbers(idx);
     }
     if (armed !== null) setArmed(null);
     tapped.current = true;
-    const nowDone = trainingStore().toggleSet(dayId, ex.key, idx);
+    const nowDone = trainingStore().toggleSet(day, slot.key, idx);
     if (!nowDone) return; // unticking never erases what was logged
     if (navigator.vibrate) navigator.vibrate(50);
     nudge('log', { exercise: name, set: ex.setDots.findIndex((dot) => dot.idx === idx) + 1 });
     // A ticked set was done: save what its boxes hold (only this set).
     log.commit(idx, { whenEdited: false });
     const state = trainingStore().getState();
-    const finished = ex.setDots.every((dot) => state.doneMap[setKey(ex.key, dot.idx)]);
+    const finished = ex.setDots.every((dot) => state.doneMap[setKey(slot.key, dot.idx)]);
     if (app) {
       // The open exercise is finished: the next one opens (TrainingDay).
-      if (finished && expanded) onFinished?.(ex.key, idx);
+      if (finished && expanded) onFinished?.(slot.key, idx);
     } else if (inWorkoutMode() && finished) {
       // In Workout Mode a finished exercise folds away, so the next one is what stands out.
       setTimeout(onClose, 450);
     }
-    if (state.prefs.autoRest) startRest(restSeconds(ex.reps), app ? { dayId, exKey: ex.key, idx } : null);
+    if (state.prefs.autoRest) startRest(restSeconds(ex.reps), routine, app ? { dayId: day.id, slot: slot.key, idx } : null);
     if (app && !finished && expanded) keepInView(idx);
   };
 
   /** Train: once the rest timer is docked, the set to do next stays above it. */
   const keepInView = (idx: string) => {
-    const day = dayById(dayId);
-    const next = day ? nextSet(day, trainingStore().getState().doneMap, { exKey: ex.key, idx }) : null;
-    if (next?.exKey !== ex.key) return;
+    const next = nextSet(day, trainingStore().getState().doneMap, { slot: slot.key, idx });
+    if (next?.slot !== slot.key) return;
     requestAnimationFrame(() => revealInWindow(card.current?.querySelector(`[data-set-row="${next.idx}"]`)));
   };
 
@@ -165,7 +171,7 @@ export function TrainingExerciseCard({
   const pillClass = ex.pillVariant ? `meta-pill ${ex.pillVariant}` : 'meta-pill';
 
   return (
-    <div ref={card} className={classes.join(' ')} data-exercise={ex.key}>
+    <div ref={card} className={classes.join(' ')} data-exercise={slot.key}>
       <div className="exercise-header" onClick={onHeaderClick} {...headerAsButton}>
         <div className="exercise-number">{ex.number}</div>
         <div className="exercise-info">
@@ -183,7 +189,7 @@ export function TrainingExerciseCard({
               </span>
             ))}
           </div>
-          {hydrated ? <LastLogged exKey={ex.key} log={log} /> : null}
+          {hydrated ? <LastLogged slot={slot.key} log={log} /> : null}
         </div>
         <div className="exercise-meta">
           <MetaPill className={pillClass} label="Sets" value={ex.sets} />
@@ -215,7 +221,7 @@ export function TrainingExerciseCard({
         <div ref={inner} className="exercise-body-inner">
           {app ? (
             hydrated ? (
-              <AppLogPanel ex={ex} name={name} log={log} done={done} armed={armed} onTick={tick} onScience={() => openFormScience(ex.key)} />
+              <AppLogPanel slot={slot.key} ex={ex} name={name} log={log} done={done} armed={armed} onTick={tick} onScience={() => openFormScience(ex)} />
             ) : null
           ) : (
             <>
@@ -224,11 +230,11 @@ export function TrainingExerciseCard({
                   <DetailBlockView key={i} block={block} />
                 ))}
               </div>
-              {hydrated ? <LogPanel exKey={ex.key} name={name} log={log} /> : null}
+              {hydrated ? <LogPanel slot={slot.key} name={name} log={log} /> : null}
             </>
           )}
           {hydrated ? (
-            <div className="next-up-teaser" id={`nextUp-${ex.key}`}>
+            <div className="next-up-teaser" id={`nextUp-${slot.key}`}>
               {nextName ? `Next: ${nextName}` : 'Last exercise of the day — finish strong.'}
             </div>
           ) : null}
