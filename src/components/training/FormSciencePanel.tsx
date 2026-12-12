@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { exerciseByKey } from '@/content/program';
+import type { Exercise } from '@/content/types';
 import { createSignal } from '@/lib/signal';
 import { DetailBlockView } from './ExerciseDetails';
 import { FormDemoSlot } from './FormDemoSlot';
 
-/** Which exercise's "Form & science" is open, if any. */
-const shown = createSignal<string | null>(null);
+/** Which exercise's "Form & science" is open, if any: as its card shows it. */
+const shown = createSignal<Exercise | null>(null);
 
 /** Opens an exercise's "Form & science" panel (its card's button on Train). */
-export const openFormScience = (exKey: string) => shown.set(exKey);
+export const openFormScience = (ex: Exercise) => shown.set(ex);
 
 /**
  * "Form & science" (C6 in the redesign review): an exercise's cues,
@@ -24,8 +24,7 @@ export const openFormScience = (exKey: string) => shown.set(exKey);
  * one, sits above the cues (FormDemoSlot).
  */
 export function FormSciencePanel() {
-  const key = shown.use();
-  const ex = key ? exerciseByKey[key] : null;
+  const ex = shown.use();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

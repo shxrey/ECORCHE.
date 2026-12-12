@@ -4,9 +4,12 @@
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { PROTOCOL, routineDay } from '../routine/routine';
 import { TrainingStore, type KeyValueStorage } from '../training/store';
 import { trainingStoreBridge } from './adapters';
 import { applyChanges, flatten } from './model';
+
+const protocolDay = (id: string) => routineDay(PROTOCOL, id)!;
 
 const NOW = new Date(2026, 10, 25, 18, 0);
 
@@ -22,7 +25,7 @@ describe('sync through the training store', () => {
     const { bridge, onChange } = trainingStoreBridge(store);
     let changes = 0;
     const stop = onChange(() => changes++);
-    store.toggleSet('legsA', 'legs-a1', 1);
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
     assert.equal(changes, 1);
     bridge.applyState({ ...store.readState(), doneMap: { 'pull-b1-set2': true } });
     assert.equal(changes, 1);
@@ -37,7 +40,7 @@ describe('sync through the training store', () => {
   test("a change pulled from another device lands in the store, as records sync understands", () => {
     const phone = memoryStore();
     const laptop = memoryStore();
-    phone.toggleSet('pushA', 'push-a1', 1);
+    phone.toggleSet(protocolDay('pushA'), 'push-a1', 1);
     phone.logSet('push-a1', 1, { w: '60', r: '10', rir: '1' });
     // Flatten on the phone, apply on the laptop: what sync_pull would deliver.
     const records = Object.entries(flatten(phone.readState())).map(([key, value]) => ({ key, value }));

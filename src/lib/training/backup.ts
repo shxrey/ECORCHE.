@@ -11,8 +11,8 @@
  *     undated notes (one string per exercise) are filed under today
  *
  * Importing checks the whole file before anything changes. Entries that are
- * malformed, out of range, or for exercises no longer in the program are
- * dropped; the rest of the file still imports. That includes the daily set
+ * malformed, out of range, or for exercises (logs, notes) or slots (ticks)
+ * that don't exist are dropped; the rest of the file still imports. That includes the daily set
  * counts (sessionsMap) and the preferences: only real days with whole counts,
  * and only the known settings with the right kind of value. A section that
  * isn't an object at all (a list, a number) counts as missing.
@@ -108,11 +108,11 @@ function inRange(v: unknown, max: number): boolean {
   return Number.isFinite(n) && n >= 0 && n <= max;
 }
 
-/** Keeps ticks (=== true) for exercises in the program. Set numbers aren't checked: old ticks for removed sets are harmless. */
-export function cleanDoneMap(raw: Record<string, unknown>, exercises: ReadonlySet<string>): DoneMap {
+/** Keeps ticks (=== true) for slots in the routine. Set numbers aren't checked: old ticks for removed sets are harmless. */
+export function cleanDoneMap(raw: Record<string, unknown>, slots: ReadonlySet<string>): DoneMap {
   const clean: DoneMap = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (value === true && exercises.has(key.replace(/-set[^-]+$/, ''))) clean[key] = true;
+    if (value === true && slots.has(key.replace(/-set[^-]+$/, ''))) clean[key] = true;
   }
   return clean;
 }
@@ -200,12 +200,20 @@ export interface BackupContents {
 
 export type ReadResult = { ok: true; contents: BackupContents; summary: string } | { ok: false; reason: 'too-large' | 'not-a-backup' };
 
+/** What a backup's entries can be for. */
+export interface KnownKeys {
+  /** Every exercise: logs and notes are filed by exercise, in the routine or not. */
+  exercises: ReadonlySet<string>;
+  /** Every slot in the routine: ticks are filed by slot. */
+  slots: ReadonlySet<string>;
+}
+
 /**
- * Reads a backup file's text. `exercises` is every exercise key in the
- * program; `today` files undated logs and notes. Nothing is changed: apply
- * `contents` once the lifter confirms `summary`.
+ * Reads a backup file's text. `known` says which exercises and slots exist;
+ * `today` files undated logs and notes. Nothing is changed: apply `contents`
+ * once the lifter confirms `summary`.
  */
-export function readBackup(text: string, exercises: ReadonlySet<string>, today: string, sizeBytes = text.length): ReadResult {
+export function readBackup(text: string, known: KnownKeys, today: string, sizeBytes = text.length): ReadResult {
   if (sizeBytes > MAX_IMPORT_BYTES) return { ok: false, reason: 'too-large' };
   let parsed: unknown;
   try {
@@ -229,9 +237,9 @@ export function readBackup(text: string, exercises: ReadonlySet<string>, today: 
   const sessions = section('sessionsMap');
   const preferences = section('preferences');
   const contents: BackupContents = {
-    doneMap: cleanDoneMap(done, exercises),
-    logMap: logs && cleanLogMap(datedLogs(logs, today), exercises),
-    notesMap: notes && cleanNotesMap(datedNotes(notes, today), exercises),
+    doneMap: cleanDoneMap(done, known.slots),
+    logMap: logs && cleanLogMap(datedLogs(logs, today), known.exercises),
+    notesMap: notes && cleanNotesMap(datedNotes(notes, today), known.exercises),
     sessionsMap: sessions && cleanSessionsMap(sessions),
     preferences: preferences && cleanPreferences(preferences),
   };

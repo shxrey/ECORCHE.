@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { exercises } from '@/content/program';
+import { EXERCISE_IDS, PROTOCOL, routineDay, slotKeysOf } from '@/lib/routine/routine';
 import { volumeCards } from '@/content/volume';
 import { applyBackup, buildBackup, cleanLogMap, cleanPreferences, cleanSessionsMap, hasUnsafeKeys, importSummary, readBackup } from './backup';
 import { csvCell, logToCsv } from './csv';
@@ -18,9 +19,11 @@ import { compareToLastTime, currentEstimate, estimate1RM, isPersonalRecord, load
 import { emptyTrainingState } from './store';
 import type { ExerciseLog, LogMap } from './types';
 import { formatEstimate, inputToKg, toUnit, weightBoxToKg, weightToInput } from './units';
-import { completedSetsFor, exercisesFor, lastTrainedDate, plannedSetsFor, volumeLine } from './volume';
+import { completedSetsFor, lastTrainedDate, plannedSetsFor, slotsFor, volumeLine } from './volume';
 
 const EXERCISES = new Set(exercises.map((e) => e.key));
+/** What a backup's entries can be for: the protocol's exercises and slots. */
+const KNOWN = { exercises: EXERCISE_IDS, slots: slotKeysOf(PROTOCOL) };
 
 describe('dates', () => {
   test('date keys are local calendar dates', () => {
@@ -190,15 +193,15 @@ describe('prescriptions', () => {
 describe('progress', () => {
   test('only set dots in the program count (old saves hold ticks for removed sets)', () => {
     const done = { 'legs-a1-set1': true, 'legs-a1-set2': true, 'legs-a8-set1': true, 'legs-a7-set4': true, 'push-a1-set1': true };
-    assert.deepEqual(dayProgress(done, 'legsA'), { done: 2, total: 21, complete: false });
-    const week = weekProgress(done);
+    assert.deepEqual(dayProgress(done, routineDay(PROTOCOL, 'legsA')), { done: 2, total: 21, complete: false });
+    const week = weekProgress(done, PROTOCOL);
     assert.equal(week.done, 3);
     assert.equal(week.total, 132);
     assert.equal(week.days.pushA.done, 1);
   });
   test('a day is complete when every set is ticked', () => {
     const all = Object.fromEntries(exercises.filter((e) => e.key.startsWith('pull-a')).flatMap((e) => e.setDots.map((d) => [`${e.key}-set${d.idx}`, true])));
-    assert.deepEqual(dayProgress(all, 'pullA'), { done: 24, total: 24, complete: true });
+    assert.deepEqual(dayProgress(all, routineDay(PROTOCOL, 'pullA')), { done: 24, total: 24, complete: true });
   });
   test('training week 1 → 6 (deload) → 1', () => {
     assert.equal(nextTrainingWeek(1), 2);
@@ -227,32 +230,33 @@ describe('progress', () => {
 
 describe('volume', () => {
   test('muscles map to the cards’ muscle tags', () => {
-    const has = (muscle: string, label: string) => exercisesFor(muscle)!.every((e) => e.tags.some((t) => t.label === label));
+    const has = (muscle: string, label: string) => slotsFor(muscle, PROTOCOL)!.every((s) => s.ex.tags.some((t) => t.label === label));
     assert.ok(has('Front Delts', 'Front Delt'));
     assert.ok(has('Lateral Delts', 'Side Delt'));
-    assert.ok(exercisesFor('Back')!.length > exercisesFor('Rear Delts')!.length);
-    assert.equal(exercisesFor('Neck'), null);
+    assert.ok(slotsFor('Back', PROTOCOL)!.length > slotsFor('Rear Delts', PROTOCOL)!.length);
+    assert.equal(slotsFor('Neck', PROTOCOL), null);
   });
   test('sets so far and last trained', () => {
-    const quads = exercisesFor('quads')!;
+    const quads = slotsFor('quads', PROTOCOL)!;
     const done = { [`${quads[0].key}-set1`]: true, [`${quads[1].key}-set1`]: true, 'legs-a8-set1': true };
-    assert.equal(completedSetsFor('Quads', done), 2);
-    const log: LogMap = { [quads[1].key]: { '2026-11-22': { 1: { w: '1' } } }, [quads[0].key]: { '2026-11-20': { 1: { w: '1' } } } };
-    assert.equal(lastTrainedDate('quads', log), '2026-11-22');
-    assert.equal(volumeLine('Quads', done, log, '2026-11-24'), '2 logged so far · last trained 2 days ago');
-    assert.equal(volumeLine('Calves', {}, {}, '2026-11-24'), '0 logged so far');
-    assert.equal(volumeLine('Neck', {}, {}, '2026-11-24'), null);
+    assert.equal(completedSetsFor('Quads', done, PROTOCOL), 2);
+    const log: LogMap = { [quads[1].ex.key]: { '2026-11-22': { 1: { w: '1' } } }, [quads[0].ex.key]: { '2026-11-20': { 1: { w: '1' } } } };
+    assert.equal(lastTrainedDate('quads', log, PROTOCOL), '2026-11-22');
+    assert.equal(volumeLine('Quads', done, log, '2026-11-24', PROTOCOL), '2 logged so far · last trained 2 days ago');
+    assert.equal(volumeLine('Calves', {}, {}, '2026-11-24', PROTOCOL), '0 logged so far');
+    assert.equal(volumeLine('Neck', {}, {}, '2026-11-24', PROTOCOL), null);
   });
   test("the week's planned sets per muscle (Week's bars) are what a fully ticked week reaches", () => {
     const everySet = Object.fromEntries(exercises.flatMap((e) => e.setDots.map((d) => [`${e.key}-set${d.idx}`, true])));
+    const planned = (muscle: string) => plannedSetsFor(muscle, PROTOCOL);
     for (const card of volumeCards) {
-      assert.equal(completedSetsFor(card.muscle, everySet), plannedSetsFor(card.muscle), card.muscle);
-      assert.equal(completedSetsFor(card.muscle, {}), 0, card.muscle);
+      assert.equal(completedSetsFor(card.muscle, everySet, PROTOCOL), planned(card.muscle), card.muscle);
+      assert.equal(completedSetsFor(card.muscle, {}, PROTOCOL), 0, card.muscle);
     }
     // Most match the Volume page's direct-set counts; biceps and forearms also count the sets that work them on the side.
-    const differ = volumeCards.filter((c) => plannedSetsFor(c.muscle) !== c.sets).map((c) => `${c.muscle} ${c.sets}→${plannedSetsFor(c.muscle)}`);
+    const differ = volumeCards.filter((c) => planned(c.muscle) !== c.sets).map((c) => `${c.muscle} ${c.sets}→${planned(c.muscle)}`);
     assert.deepEqual(differ, ['Biceps 12→19', 'Forearms 6→9']);
-    assert.equal(plannedSetsFor('Neck'), null);
+    assert.equal(planned('Neck'), null);
   });
 });
 
@@ -285,13 +289,13 @@ describe('backups', () => {
   test('every format ever exported still imports', () => {
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     assert.equal(files.length, 6);
-    for (const f of files) assert.equal(readBackup(fixture(f), EXERCISES, TODAY).ok, true, f);
+    for (const f of files) assert.equal(readBackup(fixture(f), KNOWN, TODAY).ok, true, f);
   });
 
   test("every real backup's daily set counts and preferences pass the checks untouched", () => {
     for (const f of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
       const raw = JSON.parse(fixture(f));
-      const r = readBackup(fixture(f), EXERCISES, TODAY);
+      const r = readBackup(fixture(f), KNOWN, TODAY);
       assert.ok(r.ok, f);
       assert.deepEqual(r.contents.sessionsMap, raw.sessionsMap ?? null, f);
       assert.deepEqual(r.contents.preferences, raw.preferences ?? null, f);
@@ -299,7 +303,7 @@ describe('backups', () => {
   });
 
   const withSections = (sections: Record<string, unknown>) =>
-    readBackup(JSON.stringify({ app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: {}, ...sections }), EXERCISES, TODAY);
+    readBackup(JSON.stringify({ app: 'hypertrophy-blueprint', schemaVersion: 3, doneMap: {}, ...sections }), KNOWN, TODAY);
 
   test('daily set counts: only whole numbers from 1 to 2,000, on days that exist', () => {
     const r = withSections({
@@ -347,7 +351,7 @@ describe('backups', () => {
   });
 
   test('the oldest bare doneMap: ticks kept, false and removed exercises dropped, old set numbers kept', () => {
-    const r = readBackup(fixture('1-bare-donemap.json'), EXERCISES, TODAY);
+    const r = readBackup(fixture('1-bare-donemap.json'), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(r.contents, {
       doneMap: { 'push-a1-set1': true, 'push-a1-set2': true, 'push-b6-set5': true },
@@ -357,7 +361,7 @@ describe('backups', () => {
   });
 
   test('a sets-only backup replaces the ticks and keeps the current logs', () => {
-    const r = readBackup(fixture('2-sets-only-2026-07.json'), EXERCISES, TODAY);
+    const r = readBackup(fixture('2-sets-only-2026-07.json'), KNOWN, TODAY);
     assert.ok(r.ok);
     const before = { ...emptyTrainingState(), logMap: { 'legs-a1': { '2026-11-20': { 1: { w: '100', r: '5' } } } }, sessionsMap: { '2026-11-20': 4 } };
     const after = applyBackup(before, r.contents);
@@ -368,7 +372,7 @@ describe('backups', () => {
   });
 
   test('schema 2: undated notes are filed under today, preferences apply', () => {
-    const r = readBackup(fixture('4-schema2-2026-08-17.json'), EXERCISES, TODAY);
+    const r = readBackup(fixture('4-schema2-2026-08-17.json'), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(r.contents.notesMap, { 'legs-a1': { [TODAY]: 'knees out on the way up' } });
     assert.deepEqual(r.contents.doneMap, { 'legs-a1-set1': true, 'legs-a1-set3': true, 'push-a7-set5': true });
@@ -378,7 +382,7 @@ describe('backups', () => {
   });
 
   test('logs from before they were dated are filed under today', () => {
-    const r = readBackup(fixture('5-undated-logs.json'), EXERCISES, TODAY);
+    const r = readBackup(fixture('5-undated-logs.json'), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(r.contents.logMap, {
       'pull-a1': { [TODAY]: { 1: { w: '60', r: '10', rir: '2', pr: false }, 2: { w: '60', r: '9', rir: '1', pr: false } } },
@@ -386,7 +390,7 @@ describe('backups', () => {
   });
 
   test('today’s format: bad entries are dropped, the rest imports', () => {
-    const r = readBackup(fixture('6-schema3-current.json'), EXERCISES, TODAY);
+    const r = readBackup(fixture('6-schema3-current.json'), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(r.contents.logMap, {
       'pull-b1': {
@@ -400,7 +404,7 @@ describe('backups', () => {
   });
 
   test('files that are not backups are refused', () => {
-    const no = (text: string) => assert.deepEqual(readBackup(text, EXERCISES, TODAY), { ok: false, reason: 'not-a-backup' });
+    const no = (text: string) => assert.deepEqual(readBackup(text, KNOWN, TODAY), { ok: false, reason: 'not-a-backup' });
     no('{"hello":1}');
     no('not json');
     no('null');
@@ -408,7 +412,7 @@ describe('backups', () => {
     no('{"app":"something-else","doneMap":{}}');
     no('{"app":"hypertrophy-blueprint"}');
     no('{"app":"hypertrophy-blueprint","doneMap":{"__proto__":{"polluted":true}}}');
-    assert.deepEqual(readBackup('{}', EXERCISES, TODAY, 6 * 1024 * 1024), { ok: false, reason: 'too-large' });
+    assert.deepEqual(readBackup('{}', KNOWN, TODAY, 6 * 1024 * 1024), { ok: false, reason: 'too-large' });
     assert.equal(hasUnsafeKeys(JSON.parse('{"a":{"b":{"constructor":1}}}')), true);
   });
 
@@ -417,7 +421,7 @@ describe('backups', () => {
       app: 'hypertrophy-blueprint',
       doneMap: {},
       logMap: { 'push-a1': { '2026-11-20': { 1: { w: '50', r: '8' } }, '2026-11-2': { 1: { w: '50', r: '8' } }, 'x': { 1: { w: '1' } } } },
-    }), EXERCISES, TODAY);
+    }), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(r.contents.logMap, { 'push-a1': { '2026-11-20': { 1: { w: '50', r: '8', rir: undefined, pr: false } } } });
   });
@@ -434,7 +438,7 @@ describe('backups', () => {
     state.prefs = { ...state.prefs, autoRest: false, unit: 'lb' };
     const file = buildBackup(state, new Date('2026-11-24T10:00:00Z'));
     assert.equal(file.exportedAt, '2026-11-24T10:00:00.000Z');
-    const r = readBackup(JSON.stringify(file, null, 2), EXERCISES, TODAY);
+    const r = readBackup(JSON.stringify(file, null, 2), KNOWN, TODAY);
     assert.ok(r.ok);
     assert.deepEqual(applyBackup(emptyTrainingState(), r.contents), { ...state, timers: {} });
     assert.equal(importSummary(r.contents).startsWith('This backup contains 1 completed set, 1 logged entry across 1 exercise, 1 note'), true);

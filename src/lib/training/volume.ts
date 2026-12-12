@@ -1,13 +1,15 @@
 /**
- * The Volume section's "N logged so far · last trained …" line per muscle.
- * Muscles map to the exercises' muscle tags (the same tags shown on each
- * card), so the two can't drift apart.
+ * Week's sets per muscle, and the Volume section's "N logged so far · last
+ * trained …" line. Muscles map to the exercises' muscle tags (the same tags
+ * shown on each card), so the two can't drift apart. Planned and ticked sets
+ * count every slot in the routine; "last trained" reads the logs, which are
+ * filed by exercise.
  */
-import { days, exerciseByKey, exercises } from '@/content/program';
+import type { Exercise } from '@/content/types';
+import type { Routine, RoutineSlot, SlotKey } from '@/lib/routine/routine';
 import { formatRecency } from './dates';
 import { setKey } from './progress';
 import type { DoneMap, LogMap } from './types';
-import type { Exercise } from '@/content/types';
 
 interface MuscleRule {
   /** Tag tones (the .tag-<tone> class) that count. */
@@ -40,11 +42,13 @@ function trains(ex: Exercise, rule: MuscleRule): boolean {
   );
 }
 
-/** The exercises (all six days) that count toward `muscle`; null for a muscle with no rule. */
-export function exercisesFor(muscle: string): Exercise[] | null {
+/** The slots (on all six days, in the week's order) whose exercise counts toward `muscle`; null for a muscle with no rule. */
+export function slotsFor(muscle: string, routine: Routine): RoutineSlot[] | null {
   const rule = MUSCLE_RULES[muscle.toLowerCase()];
-  return rule ? exercises.filter((ex) => trains(ex, rule)) : null;
+  return rule ? routine.days.flatMap((day) => day.slots.filter((slot) => trains(slot.ex, rule))) : null;
 }
+
+const ticked = (slot: RoutineSlot, done: DoneMap) => slot.ex.setDots.filter((dot) => done[setKey(slot.key, dot.idx)]).length;
 
 /**
  * Every set the week plans for exercises that train `muscle`: what
@@ -52,21 +56,23 @@ export function exercisesFor(muscle: string): Exercise[] | null {
  * than the Volume card's number, which counts direct sets only (biceps
  * there leave out the pulldowns, forearms the hammer-grip curls).
  */
-export function plannedSetsFor(muscle: string): number | null {
-  const list = exercisesFor(muscle);
+export function plannedSetsFor(muscle: string, routine: Routine): number | null {
+  const list = slotsFor(muscle, routine);
   if (!list) return null;
-  return list.reduce((n, ex) => n + ex.setDots.length, 0);
+  return list.reduce((n, slot) => n + slot.ex.setDots.length, 0);
 }
 
 /** Ticked sets this training week across every exercise that trains `muscle`. */
-export function completedSetsFor(muscle: string, done: DoneMap): number | null {
-  const list = exercisesFor(muscle);
+export function completedSetsFor(muscle: string, done: DoneMap, routine: Routine): number | null {
+  const list = slotsFor(muscle, routine);
   if (!list) return null;
-  return list.reduce((n, ex) => n + ex.setDots.filter((dot) => done[setKey(ex.key, dot.idx)]).length, 0);
+  return list.reduce((n, slot) => n + ticked(slot, done), 0);
 }
 
 /** One exercise that works a muscle, with this week's ticked sets: a line of Week's muscle detail. */
 export interface ExerciseSets {
+  /** the slot it's in: where its link goes */
+  slot: SlotKey;
   ex: Exercise;
   /** the day it's on, e.g. "pushA" */
   dayId: string;
@@ -77,18 +83,15 @@ export interface ExerciseSets {
 }
 
 /** The exercises that count toward `muscle`, in the week's order (Push A first), with their sets done this week. */
-export function exerciseSetsFor(muscle: string, done: DoneMap): ExerciseSets[] {
-  const counted = new Set((exercisesFor(muscle) ?? []).map((ex) => ex.key));
-  const out: ExerciseSets[] = [];
-  for (const day of days) {
+export function exerciseSetsFor(muscle: string, done: DoneMap, routine: Routine): ExerciseSets[] {
+  const rule = MUSCLE_RULES[muscle.toLowerCase()];
+  if (!rule) return [];
+  return routine.days.flatMap((day) => {
     const dayLabel = `${day.group.charAt(0).toUpperCase()}${day.group.slice(1)} ${day.letter}`;
-    for (const key of day.exerciseKeys) {
-      if (!counted.has(key)) continue;
-      const ex = exerciseByKey[key];
-      out.push({ ex, dayId: day.id, dayLabel, done: ex.setDots.filter((dot) => done[setKey(key, dot.idx)]).length, total: ex.setDots.length });
-    }
-  }
-  return out;
+    return day.slots
+      .filter((slot) => trains(slot.ex, rule))
+      .map((slot) => ({ slot: slot.key, ex: slot.ex, dayId: day.id, dayLabel, done: ticked(slot, done), total: slot.ex.setDots.length }));
+  });
 }
 
 /** The weekly hard-set range Learn → Volume calls the growth zone. */
@@ -106,19 +109,19 @@ export function muscleGlow(done: number, planned: number): { share: number; surg
   return { share, surge };
 }
 
-/** The latest date anything training `muscle` was logged (logs are the only dated record). */
-export function lastTrainedDate(muscle: string, log: LogMap): string | null {
+/** The latest date an exercise in the routine that trains `muscle` was logged (logs are the only dated record). */
+export function lastTrainedDate(muscle: string, log: LogMap, routine: Routine): string | null {
   let latest: string | null = null;
-  for (const ex of exercisesFor(muscle) ?? []) {
-    for (const date of Object.keys(log[ex.key] ?? {})) if (!latest || date > latest) latest = date;
+  for (const slot of slotsFor(muscle, routine) ?? []) {
+    for (const date of Object.keys(log[slot.ex.key] ?? {})) if (!latest || date > latest) latest = date;
   }
   return latest;
 }
 
 /** "12 logged so far · last trained yesterday". null for a muscle with no rule. */
-export function volumeLine(muscle: string, done: DoneMap, log: LogMap, today: string): string | null {
-  const count = completedSetsFor(muscle, done);
+export function volumeLine(muscle: string, done: DoneMap, log: LogMap, today: string, routine: Routine): string | null {
+  const count = completedSetsFor(muscle, done, routine);
   if (count === null) return null;
-  const last = lastTrainedDate(muscle, log);
+  const last = lastTrainedDate(muscle, log, routine);
   return `${count} logged so far` + (last ? ` · last trained ${formatRecency(last, today)}` : '');
 }

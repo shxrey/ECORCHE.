@@ -7,7 +7,7 @@
  */
 import { nudge } from '@/components/app/nudge';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
-import { exercises } from '@/content/program';
+import { EXERCISE_IDS, slotKeysOf, type Routine } from '@/lib/routine/routine';
 import { createSignal } from '@/lib/signal';
 import { backupFileName, buildBackup, MAX_IMPORT_BYTES, readBackup } from '@/lib/training/backup';
 import { trainingStore } from '@/lib/training/client';
@@ -134,14 +134,14 @@ export async function toggleAutoBackup(): Promise<void> {
 
 // ---------- Import Backup ----------
 
-const EXERCISE_KEYS: ReadonlySet<string> = new Set(exercises.map((e) => e.key));
 const NOT_A_BACKUP = 'Could not import this file — it does not look like a valid backup.';
 
 /**
  * "Import Backup": checks the whole file first, says what's in it, and
- * replaces the current progress only once the lifter confirms.
+ * replaces the current progress only once the lifter confirms. Ticks are
+ * kept for the slots in `routine`; logs and notes for every exercise.
  */
-export async function importBackupFile(file: File | undefined): Promise<void> {
+export async function importBackupFile(file: File | undefined, routine: Routine): Promise<void> {
   if (!file) return;
   if (file.size > MAX_IMPORT_BYTES) {
     showToast('That file is too large to be a valid backup.');
@@ -154,7 +154,7 @@ export async function importBackupFile(file: File | undefined): Promise<void> {
     showToast(NOT_A_BACKUP);
     return;
   }
-  const result = readBackup(text, EXERCISE_KEYS, dateKey(), file.size);
+  const result = readBackup(text, { exercises: EXERCISE_IDS, slots: slotKeysOf(routine) }, dateKey(), file.size);
   if (!result.ok) {
     showToast(result.reason === 'too-large' ? 'That file is too large to be a valid backup.' : NOT_A_BACKUP);
     return;
