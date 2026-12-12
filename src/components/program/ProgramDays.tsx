@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { MuscleMapFigures } from '@/components/app/MuscleMap';
 import { replayEntrance } from '@/components/training/cardBody';
 import { groupIntros } from '@/content/groups';
-import { days, exerciseByKey } from '@/content/program';
 import type { DayLetter, Group } from '@/content/types';
+import { routineDay } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useHydrated } from '@/lib/useHydrated';
 import { DEFAULT_VIEW, useView } from '@/lib/view';
 import { ExerciseInfoCard } from './ExerciseInfoCard';
@@ -28,12 +29,13 @@ const WEEK_ORDER: { group: Group; day: DayLetter }[] = [
  * The cards' muscle maps share one drawing of the figure (MuscleMapFigures).
  */
 export function ProgramDays() {
+  const routine = useRoutine();
   const hydrated = useHydrated();
   const view = useView();
   const [picked, setPicked] = useState<{ group: Group; day: DayLetter } | null>(null);
   const shown = picked ?? (hydrated ? view : DEFAULT_VIEW);
   const dayId = `${shown.group}${shown.day}`;
-  const day = days.find((d) => d.id === dayId)!;
+  const day = routineDay(routine, dayId)!;
   const intro = groupIntros[shown.group];
   const [openCard, setOpenCard] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -80,17 +82,17 @@ export function ProgramDays() {
               {day.title} <span className="accent">{day.letter}</span>
             </h2>
             <p className="program-day-facts">
-              {day.eyebrow} · {day.exerciseKeys.length} exercises · {day.totalSets} sets · {intro.minutes} min
+              {day.eyebrow} · {day.slots.length} exercises · {day.totalSets} sets · {intro.minutes} min
             </p>
             <p className="program-day-text" dangerouslySetInnerHTML={{ __html: day.subtitleHtml }} />
           </div>
           <div className="exercise-list">
-            {day.exerciseKeys.map((key) => (
+            {day.slots.map((slot) => (
               <ExerciseInfoCard
-                key={key}
-                exercise={exerciseByKey[key]}
-                expanded={openCard === key}
-                onToggle={() => setOpenCard((open) => (open === key ? null : key))}
+                key={slot.key}
+                exercise={slot.ex}
+                expanded={openCard === slot.key}
+                onToggle={() => setOpenCard((open) => (open === slot.key ? null : slot.key))}
               />
             ))}
           </div>

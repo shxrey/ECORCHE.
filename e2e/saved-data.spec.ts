@@ -6,6 +6,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { days, exercises } from '../src/content/program';
+import { PROTOCOL } from '../src/lib/routine/routine';
 import { trainingWeekBanner, weekProgress } from '../src/lib/training/progress';
 import { completedSetsFor, plannedSetsFor, volumeLine } from '../src/lib/training/volume';
 import { volumeCards } from '../src/content/volume';
@@ -49,7 +50,7 @@ for (const seedNo of [11, 12]) {
     }
 
     // Day rings, the session strip's cards and the banner (Train), then the week ring and each muscle (Week).
-    const week = weekProgress(state.doneMap);
+    const week = weekProgress(state.doneMap, PROTOCOL);
     for (const day of days) {
       const cap = day.id[0].toUpperCase() + day.id.slice(1);
       const p = week.days[day.id as keyof typeof week.days];
@@ -61,7 +62,7 @@ for (const seedNo of [11, 12]) {
     await expect(page.locator('#masterRingSets')).toHaveText(`${week.done}/${week.total} sets`);
     for (const card of volumeCards) {
       await expect(page.locator(`.muscle-week-row[data-muscle="${card.muscle}"] .muscle-week-count`), card.muscle).toHaveText(
-        `${completedSetsFor(card.muscle, state.doneMap)} / ${plannedSetsFor(card.muscle)} sets`,
+        `${completedSetsFor(card.muscle, state.doneMap, PROTOCOL)} / ${plannedSetsFor(card.muscle, PROTOCOL)} sets`,
       );
     }
 
@@ -73,7 +74,7 @@ for (const seedNo of [11, 12]) {
       page.locator('.volume-card').evaluateAll((cards) =>
         cards.map((c) => [(c as HTMLElement).dataset.muscle!, c.querySelector('.volume-completed')?.textContent ?? null]),
       );
-    const expected = volumeCards.map((card) => [card.muscle, volumeLine(card.muscle, state.doneMap, state.logMap, TODAY)]);
+    const expected = volumeCards.map((card) => [card.muscle, volumeLine(card.muscle, state.doneMap, state.logMap, TODAY, PROTOCOL)]);
     await expect.poll(lines).toEqual(expected);
   });
 }

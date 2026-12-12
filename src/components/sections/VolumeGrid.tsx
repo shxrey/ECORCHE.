@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { VolumeCard } from '@/content/volume';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useToday, useTraining } from '@/lib/training/client';
 import { volumeLine } from '@/lib/training/volume';
 import { scrollBehavior } from '@/lib/motion';
@@ -12,7 +13,8 @@ function VolumeLine({ muscle }: { muscle: string }) {
   const doneMap = useTraining((s) => s.doneMap);
   const logMap = useTraining((s) => s.logMap);
   const today = useToday();
-  const line = today ? volumeLine(muscle, doneMap, logMap, today) : null;
+  const routine = useRoutine();
+  const line = today ? volumeLine(muscle, doneMap, logMap, today, routine) : null;
   return line === null ? null : <div className="volume-completed">{line}</div>;
 }
 

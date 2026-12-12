@@ -16,7 +16,10 @@ import { localSyncStore, storageSyncStore, trainingStoreBridge, withSyncLock, ty
 import { forgetDeviceProgress, uploadBeforeSignOut } from './device';
 import { forgetOldAccountCopy, OLD_ACCOUNT_COPY_KEY } from './leftovers';
 import { dateKey } from '../training/dates';
+import { PROTOCOL, routineDay } from '../routine/routine';
 import { isTrainingKey, TrainingStore } from '../training/store';
+
+const protocolDay = (id: string) => routineDay(PROTOCOL, id)!;
 
 // ---------- fakes ----------
 
@@ -777,7 +780,7 @@ describe('two tabs on one device', () => {
     const before = { ...net.calls };
 
     clock.time += 60_000;
-    a.store.toggleSet('pushA', 'push-a1', 1); // the lifter ticks a set in tab A
+    a.store.toggleSet(protocolDay('pushA'), 'push-a1', 1); // the lifter ticks a set in tab A
     await settle();
     assert.equal(server.get('checks|push-a1|1')?.checked, true, 'the tick reached the account');
     assert.equal(b.store.getState().doneMap['push-a1-set1'], true, 'tab B shows it');
@@ -839,7 +842,7 @@ describe('two tabs on one device', () => {
     const tabs = await twoTabs();
     const { server, clock, a } = tabs;
     clock.time += 60_000;
-    a.store.toggleSet('legsA', 'legs-a1', 1);
+    a.store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
     a.store.logSet('legs-a1', 1, { w: '100', r: '8', rir: '1' });
     await settle();
     assert.equal(server.get('checks|legs-a1|1')?.checked, true);
@@ -916,7 +919,7 @@ describe('a shared phone', () => {
     const { bridge } = trainingStoreBridge(store);
     const serverA = new FakeServer(), serverB = new FakeServer();
 
-    store.toggleSet('legsA', 'legs-a3', 1);
+    store.toggleSet(protocolDay('legsA'), 'legs-a3', 1);
     store.setNote('legs-a3', 'A was here');
     await new SyncEngine('lifter-A', bridge, network(serverA, () => clock.time).remote, storageSyncStore(() => storage), () => {}, () => clock.time).sync();
     await settle();

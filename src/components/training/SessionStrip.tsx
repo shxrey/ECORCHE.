@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { DayLetter, Group } from '@/content/types';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useTraining } from '@/lib/training/client';
 import { trainingWeekBanner, weekProgress, type TrainingDayId } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -28,7 +29,8 @@ export function SessionCards({ onPick }: { onPick: (group: Group, day: DayLetter
   const hydrated = useHydrated();
   const view = useView();
   const doneMap = useTraining((s) => s.doneMap);
-  const progress = useMemo(() => weekProgress(doneMap), [doneMap]);
+  const routine = useRoutine();
+  const progress = useMemo(() => weekProgress(doneMap, routine), [doneMap, routine]);
 
   return (
     <div className="tracker-week-grid" id="trackerWeekGrid">
@@ -74,7 +76,8 @@ let celebrated = false;
 export function SessionStrip() {
   const hydrated = useHydrated();
   const doneMap = useTraining((s) => s.doneMap);
-  const fraction = useMemo(() => weekProgress(doneMap).fraction, [doneMap]);
+  const routine = useRoutine();
+  const fraction = useMemo(() => weekProgress(doneMap, routine).fraction, [doneMap, routine]);
   const view = useView();
   const strip = useRef<HTMLElement>(null);
 

@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { DayLetter, Group } from '@/content/types';
 import { legacyAnchorTarget } from '@/lib/app/routes';
+import type { Routine } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore } from '@/lib/training/client';
 import { parseExerciseHash, requestOpenExercise } from '@/lib/training/jump';
 import { nextSession } from '@/lib/training/next';
@@ -19,9 +21,9 @@ import { parseDayHash, viewStore } from '@/lib/view';
 let picking: 'not yet' | 'on' | 'off' = 'not yet';
 
 /** Shows the session to train next, without writing it into the address (so a reload or a bookmark picks again). */
-function pickNextSession() {
+function pickNextSession(routine: Routine) {
   const { doneMap, timers } = trainingStore().getState();
-  const id = nextSession(doneMap, timers);
+  const id = nextSession(doneMap, timers, routine);
   viewStore.show(id.slice(0, -1) as Group, id.slice(-1) as DayLetter, { writeAddress: false });
 }
 
@@ -42,6 +44,12 @@ function pickNextSession() {
  */
 export function TrainEffects() {
   const router = useRouter();
+  const routine = useRoutine();
+  // The routine as it is when something happens: the effect below runs once.
+  const routineNow = useRef(routine);
+  useEffect(() => {
+    routineNow.current = routine;
+  });
 
   useEffect(() => {
     /** True when the address was an old anchor for another page, and the lifter is on the way there. */
@@ -64,7 +72,7 @@ export function TrainEffects() {
     };
     /** True when the address names one exercise ("#push-a3", from Week): shows its day and opens it. */
     const openExercise = () => {
-      const target = parseExerciseHash(window.location.hash);
+      const target = parseExerciseHash(window.location.hash, routineNow.current);
       if (!target) return false;
       picking = 'off';
       viewStore.show(target.group, target.day, { writeAddress: false });
@@ -80,9 +88,9 @@ export function TrainEffects() {
     if (!openExercise() && forwardOldAnchor()) return;
     if (picking === 'not yet') picking = parseDayHash(window.location.hash) ? 'off' : 'on';
     if (picking === 'on') {
-      pickNextSession();
+      pickNextSession(routineNow.current);
       stopFollowingSync = trainingStore().subscribe(() => {
-        if (picking === 'on') pickNextSession();
+        if (picking === 'on') pickNextSession(routineNow.current);
       });
       document.addEventListener('pointerdown', stopPicking, true);
       document.addEventListener('keydown', stopPicking, true);
