@@ -1,7 +1,7 @@
 # Custom routines plan
 
-**Status:** decided 12 December 2026. PR 1 (the routine seam, no visible change) ships with this
-plan.
+**Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
+tags and the picker's order, ships with this update.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -120,10 +120,16 @@ will hand down the lifter's routine (PR 4).
 
 **The library's extra facts** go in a new hand-written `src/content/library.ts`, keyed by
 exercise ID:
-- **lift:** one of the 36, named after its form demo, such as `bench-press`;
-- **movement pattern:** horizontal press, vertical pull, hinge, and so on;
-- **equipment**;
-- **structure:** plain, one arm at a time, superset or two-part.
+- **lift:** one of the 36, named after its form demo, such as `bench-press`. The two exercises
+  with two demos are named after the whole: `pulldown-superset` and `calf-routine`;
+- **movement pattern:** one of 18, such as horizontal press, vertical pull or hinge. In V1 a
+  pattern's exercises all share a main muscle;
+- **equipment:** barbell, EZ bar, dumbbells, cable, machine or bodyweight;
+- **structure:** plain; left-right (one arm at a time, each arm its own set: the sagittal row);
+  superset (the 3+1 pulldowns); or two-part (the 2+2 calf routine).
+
+An exercise's **main muscle** is the one its first tag counts toward on Week
+(`weekMusclesOf`), so the picker and Week can't disagree.
 
 `program.ts` isn't edited. Whether it's still generated doesn't matter here: `CLAUDE.md` says
 it is, but its own header says it's now edited by hand. The ten A/B twins stay two exercises,
@@ -268,7 +274,13 @@ A native `<dialog>`: a sheet from the bottom on phones, a panel on wide screens.
 
 1. At the top, what's being replaced, with its muscles.
 2. **Best matches** (same movement pattern and main muscle), then **Same muscle**, then
-   everything by muscle group, with a search box.
+   everything else under Week's muscles, with a search box. Adding, it's all under Week's
+   muscles.
+   - Within a group: exercises that can go in the day first, then the same lift (the A/B twin),
+     then the most muscle tags in common, then the program's order.
+   - Search matches the start of words in the name, muscles, pattern, equipment and lift, so
+     "inc" finds Incline and "rear" finds the rear delts but not the forearms.
+   - The order is pure code (`src/lib/routine/picker.ts`), tested on its own.
 3. Each row shows the name, its muscle tags (the cards' colours), sets × reps, equipment, a demo
    badge, your last numbers ("Last: 100 kg × 6"), and "Also on Push B" where it applies.
    Exercises already in the day are greyed out.
@@ -314,7 +326,10 @@ rough.
      protocol to the rules they check against).
 2. **Library tags** (about 1 session, plus your read-through).
    - `src/content/library.ts`: lift, pattern, equipment and structure for the 46.
-   - The picker's ranking, as pure code with unit tests.
+   - Tests check the tags against the cards, demos and set pills wherever they can: 36 lifts
+     with the ten twins; a single demo's lift named after it; structure only where the sets pill
+     isn't a plain number; equipment matching the 36 names that say it.
+   - The picker's ranking, as pure code with unit tests, including every slot of the protocol.
    - The tags are program content, so you check them.
 3. **Routine data, no UI yet** (about 1 session).
    - `hb_routine_v1`, the strict validator, slot numbering and tick clean-up.
