@@ -103,3 +103,28 @@
 @media (min-width: 769px) {
   .exercise-header:has(> .set-tracker) { grid-template-columns: auto 1fr auto auto auto; }
 }
+
+/* The logo (Concept 4, Dec 2026): the V-wing crest beside ÉCORCHÉ in Anton,
+   the last accent in Flame. Markup: BrandLockup in src/components/brand/Brand.tsx,
+   inside an element with .brand-lockup whose font size sets the logo's size
+   (the nav's 22px, the footer's 28px). The crest is 1.5× Anton's cap height,
+   as in the approved art. Light mode swaps --brand-ink (light.css); Flame
+   stays #E45228 in both, because it fills shapes, not text. */
+:root { --brand-ink: #F4F5F0; --brand-flame: #E45228; }
+.brand-lockup { display: inline-flex; align-items: center; gap: 0.3em; color: var(--brand-ink); line-height: normal; }
+.brand-crest { flex: none; width: 1.47em; height: 1.29em; transform: translateY(-0.03em); }
+.brand-crest-ink { fill: var(--brand-ink); }
+.brand-crest-flame { fill: var(--brand-flame); }
+/* The original's ".nav-logo span" and ".logo-text span" painted the old full stop green. */
+.brand-lockup span.brand-word, .brand-lockup span.brand-e { color: var(--brand-ink); letter-spacing: 0.01em; }
+/* Anton's own acute accent, measured from the font (ACUTE in src/lib/crest.ts):
+   0.1em in from the E, 0.0754em below the top of its inline box. */
+.brand-e { position: relative; }
+.brand-e::after {
+  content: ''; position: absolute; left: 0.1em; top: 0.0754em; width: 0.232em; height: 0.2146em;
+  background: var(--brand-flame); clip-path: polygon(100% 0, 100% 78.6%, 0 100%, 0 49.4%);
+}
+.brand-name {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
