@@ -21,6 +21,7 @@
   --ink: #15170F;
   --ink-muted: #474D40;
   --ink-dim: #5C6354;
+  --brand-ink: #0A0B08; /* the logo's shards and word (overrides.css) */
 
   /* "Bright" is the emphasis colour: on paper that means darker. */
   --moss: #24795A;

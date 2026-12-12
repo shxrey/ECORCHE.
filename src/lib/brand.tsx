@@ -1,22 +1,25 @@
 import { cacheLife } from 'next/cache';
+import { BRAND_FLAME, BRAND_INK_DARK, CREST_FLAME, CREST_H, CREST_INK, CREST_W } from '@/lib/crest';
 
 /**
  * Brand assets for generated images (tab icon, home-screen icon, link
- * preview card). They're drawn with next/og at build time, so there are no
- * image files to keep in sync with the logo.
+ * preview card). They're drawn with next/og at build time from the crest's
+ * paths (src/lib/crest.ts), so there are no image files to keep in sync with
+ * the logo.
  */
 
 export const BRAND = {
   bg: '#0A0B08',
   card: '#181A15',
-  ink: '#F4F5F0',
+  ink: BRAND_INK_DARK,
   inkMuted: '#969C8C',
   moss: '#369973',
   mossBright: '#6FC9A4',
+  flame: BRAND_FLAME,
 } as const;
 
 /**
- * Anton, the logo typeface, as a TTF for next/og. Fetched from Google Fonts
+ * Anton, the wordmark's typeface, as a TTF for next/og (the share card). Fetched from Google Fonts
  * once per build; if that fails, the images fall back to the default font
  * instead of failing the deploy.
  */
@@ -35,8 +38,13 @@ export async function loadAnton(): Promise<{ name: string; data: ArrayBuffer; we
   }
 }
 
-/** The logo mark: "É" with the green full stop, as in the nav logo. */
-export function Mark({ size, rounded }: { size: number; rounded: boolean }) {
+/**
+ * The crest on an obsidian tile: the tab, iPhone and home-screen icons.
+ * `scale` is the crest's width as a share of the tile (the approved app
+ * tile's is 0.76); `radius` rounds the tile (0 where the phone rounds it).
+ */
+export function CrestTile({ size, scale, radius = 0 }: { size: number; scale: number; radius?: number }) {
+  const w = size * scale;
   return (
     <div
       style={{
@@ -46,15 +54,13 @@ export function Mark({ size, rounded }: { size: number; rounded: boolean }) {
         alignItems: 'center',
         justifyContent: 'center',
         background: BRAND.bg,
-        borderRadius: rounded ? size * 0.22 : 0,
-        fontFamily: 'Anton',
-        fontSize: size * 0.7,
-        lineHeight: 1,
-        color: BRAND.ink,
-        paddingTop: size * 0.06,
+        borderRadius: radius,
       }}
     >
-      É<span style={{ color: BRAND.moss }}>.</span>
+      <svg width={w} height={(w * CREST_H) / CREST_W} viewBox={`0 0 ${CREST_W} ${CREST_H}`}>
+        <path d={CREST_INK} fill={BRAND.ink} />
+        <path d={CREST_FLAME} fill={BRAND.flame} />
+      </svg>
     </div>
   );
 }
