@@ -1,7 +1,8 @@
 # Custom routines plan
 
 **Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
-tags and the picker's order, is open (#16). PR 3, the routine's data, builds on it.
+tags and the picker's order, is open (#16). PR 3, the routine's data, is open on top of it (#18),
+and PR 4, Train and Week following the routine, on top of that. None of them is merged yet.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -355,6 +356,12 @@ rough.
    - Week: totals, muscles and detail. Also the menu's "This week" count.
    - e2e tests load a routine into storage and check Train and Week, on a phone-sized screen and
      in light mode.
+   - As built: `RoutineProvider` wraps the app pages' layout and hands down
+     `resolveRoutine(state.routine)`. The long page has no provider, so it keeps the protocol.
+     PR 1 had already moved every page onto `useRoutine()`, so the pages needed one fix: Train
+     read its address and picked its session once, on the render the server drew with the
+     protocol. It now waits for this device's data, so `/train#push-a9` and a shortened day work
+     straight from a fresh load. `e2e/routine.spec.ts` covers it.
 5. **Migration 0009 and sync** (about 1 session).
    - The SQL and its `test:db` checks.
    - `r|<day>` records, and the outbox safety net.
