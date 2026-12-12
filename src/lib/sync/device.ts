@@ -9,8 +9,9 @@ import { SyncEngine, type SyncBridge } from './engine';
 import { OLD_ACCOUNT_COPY_KEY } from './leftovers';
 
 /**
- * Everything the app keeps on a device that is the lifter's own progress
- * (preferences such as voice or auto-rest are left alone). Includes the
+ * Everything the app keeps on a device that is the lifter's own progress,
+ * their routine included (preferences such as voice or auto-rest are left
+ * alone). Includes the
  * pre-unified keys: the app falls back to reading those whenever
  * `hb_state_v1` is missing, so leaving them would bring old data back.
  * Sync's bookkeeping goes first, so another tab finds it gone (and stops)
@@ -24,6 +25,7 @@ const PROGRESS_KEYS = [
   'hb_notesMap_v1',
   'hb_sessions_v1',
   'hb_sessionTimerStarts_v1',
+  'hb_routine_v1',
   OLD_ACCOUNT_COPY_KEY,
 ];
 
