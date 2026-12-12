@@ -14,12 +14,16 @@
  *   and timers are saved straight away, each under its own key.
  * - It also offers readState() / applyState() in the shape cloud sync expects.
  */
-import type { RoutineDay, SlotKey } from '@/lib/routine/routine';
+import { addExercise, moveSlot, removeSlot, setPrescription, swapExercise, type EditResult, type Refusal } from '@/lib/routine/edit';
+import { checkDay, NO_EDITS, protocolPlan, readRoutine, resolveRoutine, routineFromState, savedRoutine, type DayPlan, type RoutineOverrides, type SlotPlan } from '@/lib/routine/overrides';
+import type { DayId } from '@/content/types';
+import type { ExerciseId, Routine, RoutineDay, SlotKey } from '@/lib/routine/routine';
 import { applyBackup, datedLogs, datedNotes, SCHEMA_VERSION, type BackupContents } from './backup';
 import { dateKey } from './dates';
 import { addSetsOn, daySetKeys, dayProgress, nextTrainingWeek, setKey } from './progress';
 import { isPersonalRecord, shownSets } from './strength';
 import { normalizePrefs, TIMER_MAX_AGE_MS } from '../sync/model';
+import type { LegacyState } from '../sync/model';
 import type { DoneMap, LogEntry, LogMap, NotesMap, Prefs, SessionsMap, TrainingState } from './types';
 
 /** Every key the training data lives under. Never rename these: saved data depends on them. */
@@ -43,6 +47,8 @@ export const STORAGE_KEYS = {
   trainingWeek: 'hb_mesocycleWeek_v1',
   /** Plain "kg" / "lb", not JSON. */
   unit: 'hb_weightUnit_v1',
+  /** The lifter's edited days, {"v": 1, "days": {…}} (src/lib/routine/overrides.ts). Missing: the protocol. */
+  routine: 'hb_routine_v1',
 } as const;
 
 const TRAINING_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
@@ -64,7 +70,7 @@ export interface KeyValueStorage {
 }
 
 export function emptyTrainingState(): TrainingState {
-  return { doneMap: {}, logMap: {}, notesMap: {}, sessionsMap: {}, timers: {}, prefs: normalizePrefs(null) };
+  return { doneMap: {}, logMap: {}, notesMap: {}, sessionsMap: {}, timers: {}, prefs: normalizePrefs(null), routine: NO_EDITS };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
@@ -140,6 +146,7 @@ export function loadTrainingState(storage: KeyValueStorage, now: Date = new Date
         mesocycleWeek: week >= 1 && week <= 6 ? week : 1,
         unit: storage.getItem(STORAGE_KEYS.unit) === 'lb' ? 'lb' : 'kg',
       },
+      routine: readRoutine(readJson(storage, STORAGE_KEYS.routine))?.routine ?? NO_EDITS,
     },
   };
 }
@@ -161,6 +168,26 @@ export interface SetInput {
 }
 
 type Listener = () => void;
+
+/** What a routine edit did: an undo, or why it was refused (a newer version's day is 'read-only'). */
+export type RoutineChange = { ok: true; undo: () => void } | { ok: false; refused: Refusal | 'read-only' | 'invalid' };
+
+/** Ticks on `before`'s slots that `after` no longer has: the slot's gone, holds another exercise, or lost that set. */
+function ticksLost(before: Routine, after: Routine, done: DoneMap): string[] {
+  const lost: string[] = [];
+  for (const [i, day] of before.days.entries()) {
+    const now = new Map(after.days[i].slots.map((slot) => [slot.key, slot]));
+    for (const slot of day.slots) {
+      const kept = now.get(slot.key);
+      for (const dot of slot.ex.setDots) {
+        const key = setKey(slot.key, dot.idx);
+        if (!done[key]) continue;
+        if (!kept || kept.ex.key !== slot.ex.key || !kept.ex.setDots.some((d) => d.idx === dot.idx)) lost.push(key);
+      }
+    }
+  }
+  return lost;
+}
 
 export class TrainingStore {
   private state: TrainingState;
@@ -238,6 +265,7 @@ export class TrainingStore {
     if (b.highContrast !== a.highContrast) this.write(STORAGE_KEYS.highContrast, JSON.stringify(b.highContrast));
     if (b.mesocycleWeek !== a.mesocycleWeek) this.write(STORAGE_KEYS.trainingWeek, String(b.mesocycleWeek));
     if (b.unit !== a.unit) this.write(STORAGE_KEYS.unit, b.unit);
+    if (next.routine !== prev.routine) this.write(STORAGE_KEYS.routine, JSON.stringify(savedRoutine(next.routine)));
 
     for (const listener of this.listeners) listener();
   }
@@ -308,6 +336,103 @@ export class TrainingStore {
     };
   }
 
+  // ---------- the routine ----------
+
+  private resolvedFrom: RoutineOverrides | null = null;
+  private resolved: Routine | null = null;
+
+  /** The routine the pages draw: the protocol with the lifter's edited days. The same object until the routine changes. */
+  getRoutine = (): Routine => {
+    if (this.resolvedFrom !== this.state.routine || !this.resolved) {
+      this.resolvedFrom = this.state.routine;
+      this.resolved = resolveRoutine(this.state.routine);
+    }
+    return this.resolved;
+  };
+
+  /** The day's plan to edit: the lifter's, or the protocol's. null for a newer version's day, which is read-only. */
+  private planOf(dayId: DayId): DayPlan | null {
+    const routine = this.state.routine;
+    if (routine.newer?.[dayId] !== undefined) return null;
+    return routine.days[dayId] ?? protocolPlan(dayId);
+  }
+
+  private editDay(dayId: DayId, edit: (plan: DayPlan) => EditResult): RoutineChange {
+    const plan = this.planOf(dayId);
+    if (!plan) return { ok: false, refused: 'read-only' };
+    const result = edit(plan);
+    return result.ok ? this.changeDays({ [dayId]: result.plan }) : result;
+  }
+
+  /** Puts `exercise` in a slot. The slot's ticks this week are cleared; the undo brings back the old exercise and its ticks. */
+  swapExercise(dayId: DayId, slot: SlotKey, exercise: ExerciseId): RoutineChange {
+    return this.editDay(dayId, (plan) => swapExercise(plan, slot, exercise));
+  }
+
+  /** Adds `exercise` at the end of the day, in a new slot. */
+  addExercise(dayId: DayId, exercise: ExerciseId): RoutineChange {
+    return this.editDay(dayId, (plan) => addExercise(dayId, plan, exercise));
+  }
+
+  /** Takes a slot out of the day, with its ticks this week. */
+  removeSlot(dayId: DayId, slot: SlotKey): RoutineChange {
+    return this.editDay(dayId, (plan) => removeSlot(plan, slot));
+  }
+
+  /** Moves a slot to position `to` in its day (0-based). */
+  moveSlot(dayId: DayId, slot: SlotKey, to: number): RoutineChange {
+    return this.editDay(dayId, (plan) => moveSlot(plan, slot, to));
+  }
+
+  /** Changes a plain slot's sets, reps or RIR. Ticks for sets it no longer has are cleared. */
+  setPrescription(dayId: DayId, slot: SlotKey, changes: Partial<Pick<SlotPlan, 'sets' | 'reps' | 'rir'>>): RoutineChange {
+    return this.editDay(dayId, (plan) => setPrescription(plan, slot, changes));
+  }
+
+  /** Saves a whole day at once (the Program editor's Save), checked as strictly as a saved one. */
+  saveDay(dayId: DayId, plan: DayPlan): RoutineChange {
+    if (!this.planOf(dayId)) return { ok: false, refused: 'read-only' };
+    const check = checkDay(dayId, plan);
+    return check.kind === 'plan' ? this.changeDays({ [dayId]: check.plan }) : { ok: false, refused: 'invalid' };
+  }
+
+  /** "Reset day to ÉCORCHÉ": the day follows the protocol again. */
+  resetRoutineDay(dayId: DayId): RoutineChange {
+    if (!this.planOf(dayId)) return { ok: false, refused: 'read-only' };
+    return this.changeDays({ [dayId]: null });
+  }
+
+  /** Every day this version can edit follows the protocol again. A newer version's days stay. */
+  resetRoutine(): RoutineChange {
+    const ids = Object.keys(this.state.routine.days) as DayId[];
+    return this.changeDays(Object.fromEntries(ids.map((id) => [id, null])));
+  }
+
+  /**
+   * Saves new plans for some days (null: back to the protocol). Ticks this
+   * week on a slot that's gone, now holds another exercise, or has lost
+   * that set are cleared; the day's set count in View History stays, since
+   * those sets were done (Rule 6). Logs and notes are never touched.
+   */
+  private changeDays(changes: Partial<Record<DayId, DayPlan | null>>, putBack: readonly string[] = []): RoutineChange {
+    const s = this.state;
+    const before = s.routine;
+    const days = { ...before.days };
+    for (const [id, plan] of Object.entries(changes) as [DayId, DayPlan | null][]) {
+      if (plan) days[id] = plan;
+      else delete days[id];
+    }
+    if (sameData(days, before.days) && !putBack.length) return { ok: true, undo: () => {} };
+    const routine: RoutineOverrides = { ...before, days };
+    const cleared = ticksLost(resolveRoutine(before), resolveRoutine(routine), s.doneMap);
+    const doneMap = { ...s.doneMap };
+    for (const key of cleared) delete doneMap[key];
+    for (const key of putBack) doneMap[key] = true;
+    this.commit({ ...s, routine, doneMap: cleared.length || putBack.length ? doneMap : s.doneMap });
+    const previous = Object.fromEntries(Object.keys(changes).map((id) => [id, before.days[id as DayId] ?? null]));
+    return { ok: true, undo: () => void this.changeDays(previous, cleared) };
+  }
+
   // ---------- logging ----------
 
   /**
@@ -374,10 +499,16 @@ export class TrainingStore {
   /** A copy of everything, for cloud sync and exports. */
   readState = (): TrainingState => structuredClone(this.state);
 
-  /** Replaces everything with synced data. Timers over 6 hours old are dropped, as before. */
-  applyState = (next: TrainingState): void => {
+  /**
+   * Replaces everything with synced data. Timers over 6 hours old are dropped,
+   * as before. Sync hands back the routine it was given; a state with none
+   * (another account's blank start) has none, so it's cleared.
+   */
+  applyState = (next: LegacyState & { routine?: unknown }): void => {
     const copy = structuredClone(next);
-    this.commit({ ...copy, timers: freshTimers(copy.timers, this.now().getTime()), prefs: normalizePrefs(copy.prefs) });
+    const incoming = routineFromState(copy.routine);
+    const routine = sameData(incoming, this.state.routine) ? this.state.routine : incoming;
+    this.commit({ ...copy, timers: freshTimers(copy.timers, this.now().getTime()), prefs: normalizePrefs(copy.prefs), routine });
     this.flush();
   };
 

@@ -74,6 +74,7 @@ export function randomData(seedNo: number, unit: WeightUnit): Data {
     state: {
       doneMap, logMap, notesMap, sessionsMap, timers: {},
       prefs: { autoRest: false, audio: true, highContrast: false, mesocycleWeek: week, unit },
+      routine: { v: 1, days: {} },
     },
   };
 }
