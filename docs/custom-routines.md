@@ -1,7 +1,7 @@
 # Custom routines plan
 
 **Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
-tags and the picker's order, ships with this update.
+tags and the picker's order, is open (#16). PR 3, the routine's data, builds on it.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -183,8 +183,12 @@ each with its own history, as today. The picker shows both versions with their s
   The `routine` section carries its own `v`.
 - **Importing a routine** is as strict as `sessionsMap` is now: known days, slot keys and
   exercises, sets in range, each exercise once per day.
-  - A bad day is dropped and the rest imports.
-  - Ticks on added slots are kept only if that slot exists.
+  - A bad day is dropped and follows the protocol; the rest imports.
+  - A newer version's day (a higher `v`, or an exercise this version doesn't know) is kept
+    read-only, as on the device (Rule 8).
+  - Ticks are kept only for slots in the file's own routine.
+  - A file with a `routine` section replaces the routine, so a protocol lifter's backup
+    (`{"v": 1, "days": {}}`) puts the protocol back. A file without one keeps the current routine.
   - All 6 real fixtures keep importing, with tests.
 - **The long page and `verify:legacy`.** Neither sits inside the app pages' frame, so
   `useRoutine()` always gives them the protocol. Nothing there reads the lifter's routine.
@@ -332,10 +336,16 @@ rough.
    - The picker's ranking, as pure code with unit tests, including every slot of the protocol.
    - The tags are program content, so you check them.
 3. **Routine data, no UI yet** (about 1 session).
-   - `hb_routine_v1`, the strict validator, slot numbering and tick clean-up.
-   - Store actions: swap, add, remove, move, set prescription, reset day, reset all. Each
-     returns an undo, as Reset Day's does today. A swap clears the slot's ticks, and its undo
-     restores them.
+   - `hb_routine_v1`, the strict validator, slot numbering and tick clean-up
+     (`src/lib/routine/overrides.ts`, `resolveRoutine`).
+   - The editing rules as pure functions on a day's plan (`src/lib/routine/edit.ts`), which the
+     Program editor will run on its draft. A day keeps 1 to 20 exercises.
+   - Store actions: swap, add, remove, move, set prescription, save day, reset day, reset all.
+     Each returns an undo, as Reset Day's does today, or why it was refused. An edit clears the
+     ticks of a slot that's gone, holds another exercise or lost that set; its undo restores
+     them. View History's counts stay.
+   - The routine is part of the store's state: saved at once, read by other tabs, handed back
+     untouched by sync, and cleared when another account's data replaces it.
    - Backups export and import the routine. Sign-out and account switches clear it.
    - Tests include the 6 real fixtures, malformed routine sections, and a newer version's day kept
      read-only.
