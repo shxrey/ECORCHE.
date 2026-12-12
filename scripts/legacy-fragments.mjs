@@ -13,6 +13,25 @@ export function readReference() {
 }
 
 /**
+ * The logo as BrandLockup (src/components/brand/Brand.tsx) renders it, for the
+ * nav and footer below. This script can't import TypeScript, so the crest's
+ * paths are read from src/lib/crest.ts as text.
+ */
+function brandLockupHtml() {
+  const src = readFileSync(resolve(root, 'src/lib/crest.ts'), 'utf8');
+  const path = (name) => {
+    const m = src.match(new RegExp(`export const ${name} =([^;]*);`));
+    if (!m) throw new Error(`${name} missing in src/lib/crest.ts`);
+    return [...m[1].matchAll(/'([^']*)'/g)].map((q) => q[1]).join('');
+  };
+  return (
+    '<svg class="brand-crest" viewBox="0 0 100 88" aria-hidden="true" focusable="false">' +
+    `<path class="brand-crest-ink" d="${path('CREST_INK')}"></path><path class="brand-crest-flame" d="${path('CREST_FLAME')}"></path></svg>` +
+    '<span class="brand-word" aria-hidden="true">ÉCORCH<span class="brand-e">E</span></span><span class="brand-name">ÉCORCHÉ</span>'
+  );
+}
+
+/**
  * Corrections to the program's own words in the original workout, as [from, to].
  * reference/protocol.html stays frozen: extract-program.mjs writes these into
  * src/content/program.ts, and verify-legacy.tsx compares the workout with the
@@ -73,8 +92,10 @@ export function legacyFragments(src = readReference()) {
   // Same plain link as FEEDBACK_HREF in src/lib/feedback.ts (this script can't import TypeScript).
   const FEEDBACK_HREF = 'mailto:support@ecorche.app?subject=' + encodeURIComponent('ÉCORCHÉ feedback');
   const rebrand = [
-    ['nav', `<div class="nav-logo">SHREY'S <span>BLUEPRINT</span></div>`, '<div class="nav-logo">ÉCORCHÉ<span>.</span></div>'],
-    ['footer', `<div class="logo-text">SHREY'S <span>BLUEPRINT</span></div>`, '<div class="logo-text">ÉCORCHÉ<span>.</span></div>'],
+    // The logo (2026-12-12): the V-wing crest beside ÉCORCHÉ, the last accent in Flame
+    // (was "ÉCORCHÉ" with a green full stop). Styled in src/styles/overrides.css.
+    ['nav', `<div class="nav-logo">SHREY'S <span>BLUEPRINT</span></div>`, `<div class="nav-logo brand-lockup">${brandLockupHtml()}</div>`],
+    ['footer', `<div class="logo-text">SHREY'S <span>BLUEPRINT</span></div>`, `<div class="logo-text brand-lockup">${brandLockupHtml()}</div>`],
     ['hero', `Shrey's Science-Backed Protocol`, 'Science-Backed Protocol'],
     ['hero', 'id="heroAccent">BLUEPRINT</span>', 'id="heroAccent">PROTOCOL</span>'],
     // Legal links (2026-11-24), just above the signature; styled in src/styles/overrides.css.
