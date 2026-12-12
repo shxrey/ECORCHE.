@@ -62,6 +62,12 @@ export const PROTOCOL: Routine = { days: days.map(protocolDay) };
  */
 export const EXERCISE_IDS: ReadonlySet<ExerciseId> = new Set(exercises.map((ex) => ex.key));
 
+/**
+ * Every exercise a slot can hold, as the protocol prescribes it, in the
+ * program's order: what the exercise picker lists. V1: the protocol's 46.
+ */
+export const LIBRARY_EXERCISES: readonly Exercise[] = exercises;
+
 /** The day with this id ("pushA"). */
 export function routineDay(routine: Routine, id: string): RoutineDay | undefined {
   return routine.days.find((day) => day.id === id);
