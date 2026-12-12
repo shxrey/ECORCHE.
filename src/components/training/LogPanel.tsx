@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent } from 'react';
 import type { Exercise } from '@/content/types';
+import type { SlotKey } from '@/lib/routine/routine';
 import { warmupSteps } from '@/lib/training/prescription';
 import { formatEstimate, notesPlaceholder } from '@/lib/training/units';
 import type { ExerciseLog, LogField, LogRow } from './useExerciseLog';
@@ -19,9 +20,9 @@ const PR_CELEBRATION = {
 } as const;
 
 /** "Last:" under the exercise name: today's highest-numbered logged set. */
-export function LastLogged({ exKey, log }: { exKey: string; log: ExerciseLog }) {
+export function LastLogged({ slot, log }: { slot: SlotKey; log: ExerciseLog }) {
   return (
-    <div className="last-log" id={`lastLog-${exKey}`}>
+    <div className="last-log" id={`lastLog-${slot}`}>
       {log.lastLogged}
     </div>
   );
@@ -32,19 +33,19 @@ export function LastLogged({ exKey, log }: { exKey: string; log: ExerciseLog }) 
  * estimated 1RM, the load trend, and the session log (a row of boxes per
  * set, warm-up steps, and today's note). Same markup as the original page.
  */
-export function LogPanel({ exKey, name, log }: { exKey: string; name: string; log: ExerciseLog }) {
+export function LogPanel({ slot, name, log }: { slot: SlotKey; name: string; log: ExerciseLog }) {
   const { unit } = log;
   const unitWord = unit === 'lb' ? 'pounds' : 'kilograms';
   const steps = log.warmupOpen ? warmupSteps(log.rows[0]?.weight ?? '', unit) : null;
   return (
     <>
-      <div className="last-log last-session" id={`lastSession-${exKey}`}>
+      <div className="last-log last-session" id={`lastSession-${slot}`}>
         {log.lastSession}
       </div>
-      <div className="last-log est-1rm" id={`est1rm-${exKey}`}>
+      <div className="last-log est-1rm" id={`est1rm-${slot}`}>
         {log.estimate ? `Est. 1RM: ~${formatEstimate(log.estimate, unit)}` : ''}
       </div>
-      <div className="load-sparkline" id={`loadSpark-${exKey}`}>
+      <div className="load-sparkline" id={`loadSpark-${slot}`}>
         {log.trend.map((p) => (
           <div
             key={p.date}
@@ -65,7 +66,7 @@ export function LogPanel({ exKey, name, log }: { exKey: string; name: string; lo
         <button type="button" className="warmup-toggle-btn" onClick={log.toggleWarmup}>
           Warmup %
         </button>
-        <div className={log.warmupOpen ? 'warmup-calc open' : 'warmup-calc'} id={`warmupCalc-${exKey}`}>
+        <div className={log.warmupOpen ? 'warmup-calc open' : 'warmup-calc'} id={`warmupCalc-${slot}`}>
           {!log.warmupOpen ? null : steps ? (
             steps.map((s) => (
               <span key={s.pct} className="warmup-step">
@@ -76,7 +77,7 @@ export function LogPanel({ exKey, name, log }: { exKey: string; name: string; lo
             <span className="warmup-hint">{"Enter set 1's weight first."}</span>
           )}
         </div>
-        <div className="last-log last-note" id={`lastNote-${exKey}`}>
+        <div className="last-log last-note" id={`lastNote-${slot}`}>
           {log.lastNote}
         </div>
         <textarea
@@ -189,6 +190,7 @@ const CHECK = (
  * LogPanel, so the same checks read both.
  */
 export function AppLogPanel({
+  slot,
   ex,
   name,
   log,
@@ -197,6 +199,8 @@ export function AppLogPanel({
   onTick,
   onScience,
 }: {
+  /** The card's slot: the panel's ids are its. */
+  slot: SlotKey;
   ex: Exercise;
   name: string;
   log: ExerciseLog;
@@ -208,7 +212,6 @@ export function AppLogPanel({
   onScience: () => void;
 }) {
   const { unit } = log;
-  const exKey = ex.key;
   const unitWord = unit === 'lb' ? 'pounds' : 'kilograms';
   const steps = log.warmupOpen ? warmupSteps(log.rows[0]?.weight ?? '', unit) : null;
   return (
@@ -223,7 +226,7 @@ export function AppLogPanel({
         </div>
         {log.rows.map((row, i) => {
           const label = `${name}, set ${row.idx}`;
-          const hint = armed === row.idx && !row.weight && !row.reps && !row.rir ? `setHint-${exKey}-${row.idx}` : undefined;
+          const hint = armed === row.idx && !row.weight && !row.reps && !row.rir ? `setHint-${slot}-${row.idx}` : undefined;
           return (
             <div key={row.idx} className={row.easy ? 'set-log-row rir-easy' : 'set-log-row'} data-set-row={row.idx}>
               <span className="set-log-label" aria-hidden="true">
@@ -257,7 +260,7 @@ export function AppLogPanel({
           Warmup %
         </button>
       </div>
-      <div className={log.warmupOpen ? 'warmup-calc open' : 'warmup-calc'} id={`warmupCalc-${exKey}`}>
+      <div className={log.warmupOpen ? 'warmup-calc open' : 'warmup-calc'} id={`warmupCalc-${slot}`}>
         {!log.warmupOpen ? null : steps ? (
           steps.map((s) => (
             <span key={s.pct} className="warmup-step">
@@ -268,13 +271,13 @@ export function AppLogPanel({
           <span className="warmup-hint">{"Enter set 1's weight first."}</span>
         )}
       </div>
-      <div className="last-log last-session" id={`lastSession-${exKey}`}>
+      <div className="last-log last-session" id={`lastSession-${slot}`}>
         {log.lastSession}
       </div>
-      <div className="last-log est-1rm" id={`est1rm-${exKey}`}>
+      <div className="last-log est-1rm" id={`est1rm-${slot}`}>
         {log.estimate ? `Est. 1RM: ~${formatEstimate(log.estimate, unit)}` : ''}
       </div>
-      <div className="load-sparkline" id={`loadSpark-${exKey}`}>
+      <div className="load-sparkline" id={`loadSpark-${slot}`}>
         {log.trend.map((p) => (
           <div
             key={p.date}
@@ -284,7 +287,7 @@ export function AppLogPanel({
           />
         ))}
       </div>
-      <div className="last-log last-note" id={`lastNote-${exKey}`}>
+      <div className="last-log last-note" id={`lastNote-${slot}`}>
         {log.lastNote}
       </div>
       <textarea

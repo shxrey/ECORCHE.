@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { exercises } from '../src/content/program';
+import { EXERCISE_IDS, PROTOCOL, slotKeysOf } from '../src/lib/routine/routine';
 import { applyBackup, readBackup } from '../src/lib/training/backup';
 import type { TrainingState } from '../src/lib/training/types';
 import { confirmDialog, dateKey, dot, expand, goTo, openApp, openHome, openPage, seed, tickWithoutNumbers, weightBox } from './helpers';
@@ -20,7 +20,7 @@ const backupFiles = [
     ? readdirSync(process.env.BACKUP_DIR).filter((f) => f.endsWith('.json')).map((f, i) => ({ name: `your backup #${i + 1}`, path: join(process.env.BACKUP_DIR!, f) }))
     : []),
 ];
-const EXERCISE_KEYS = new Set(exercises.map((e) => e.key));
+const KNOWN = { exercises: EXERCISE_IDS, slots: slotKeysOf(PROTOCOL) };
 
 for (const file of backupFiles) {
   test(`importing ${file.name} gives what the backup module works out`, async ({ page }) => {
@@ -33,7 +33,7 @@ for (const file of backupFiles) {
     await expect(page.locator('#toastStack')).toContainText('Progress imported successfully.');
     const shown = await page.evaluate(() => (window as unknown as { __training: { readState(): TrainingState } }).__training.readState());
 
-    const read = readBackup(readFileSync(file.path, 'utf8'), EXERCISE_KEYS, TODAY);
+    const read = readBackup(readFileSync(file.path, 'utf8'), KNOWN, TODAY);
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     expect(shown).toEqual(JSON.parse(JSON.stringify(applyBackup(state, read.contents))));

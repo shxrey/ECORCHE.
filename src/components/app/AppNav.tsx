@@ -9,6 +9,7 @@ import { FULL_ACCESS_CTA, LOCKED_PAGES_NOTE } from '@/content/nudges';
 import { FEEDBACK_HREF } from '@/lib/feedback';
 import { loginUrl, needsAccount } from '@/lib/app/routes';
 import type { AuthState } from '@/lib/supabase/useUser';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useSyncState } from '@/lib/sync/status';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
@@ -102,7 +103,8 @@ export function AppNav({ pathname, auth }: { pathname: string; auth: AuthState }
  */
 function WeekMeter({ guest }: { guest: boolean }) {
   const doneMap = useTraining((s) => s.doneMap);
-  const week = useMemo(() => weekProgress(doneMap), [doneMap]);
+  const routine = useRoutine();
+  const week = useMemo(() => weekProgress(doneMap, routine), [doneMap, routine]);
   const content: ReactNode = (
     <>
       <span className="app-meter-label">This week</span>

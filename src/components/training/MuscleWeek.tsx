@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { displayName } from '@/content/names';
 import { WEEK_MUSCLES } from '@/content/muscleUse';
 import { volumeCards, type VolumeCard } from '@/content/volume';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { useToday, useTraining } from '@/lib/training/client';
 import { formatRecency } from '@/lib/training/dates';
 import { exerciseHref } from '@/lib/training/jump';
@@ -35,6 +36,7 @@ interface Row {
  */
 export function MuscleWeek() {
   const hydrated = useHydrated();
+  const routine = useRoutine();
   const doneMap = useTraining((s) => s.doneMap);
   const logMap = useTraining((s) => s.logMap);
   const today = useToday();
@@ -42,10 +44,10 @@ export function MuscleWeek() {
     () =>
       volumeCards.map((card) => ({
         card,
-        planned: plannedSetsFor(card.muscle) ?? card.sets,
-        done: completedSetsFor(card.muscle, doneMap) ?? 0,
+        planned: plannedSetsFor(card.muscle, routine) ?? card.sets,
+        done: completedSetsFor(card.muscle, doneMap, routine) ?? 0,
       })),
-    [doneMap],
+    [doneMap, routine],
   );
 
   // hover: what a mouse points at (or the keyboard focuses); pinned: what a click or tap chose.
@@ -184,7 +186,7 @@ export function MuscleWeek() {
               <MuscleDetail
                 row={shown}
                 doneMap={doneMap}
-                last={hydrated && today ? lastTrainedDate(shown.card.muscle, logMap) : null}
+                last={hydrated && today ? lastTrainedDate(shown.card.muscle, logMap, routine) : null}
                 today={today}
                 pinned={pinned === shown.card.muscle}
                 onClose={close}
@@ -196,7 +198,7 @@ export function MuscleWeek() {
         </div>
         <ul className="muscle-week-list">
           {rows.map(({ card, planned, done }) => {
-            const last = hydrated && today ? lastTrainedDate(card.muscle, logMap) : null;
+            const last = hydrated && today ? lastTrainedDate(card.muscle, logMap, routine) : null;
             const full = done >= planned;
             const classes = ['muscle-week-row'];
             if (full) classes.push('complete');
@@ -267,7 +269,8 @@ function MuscleDetail({
 }) {
   const { card, planned, done } = row;
   const pct = Math.round((100 * Math.min(done, planned)) / planned);
-  const lifts = useMemo(() => exerciseSetsFor(card.muscle, doneMap), [card.muscle, doneMap]);
+  const routine = useRoutine();
+  const lifts = useMemo(() => exerciseSetsFor(card.muscle, doneMap, routine), [card.muscle, doneMap, routine]);
   const spill = planned - card.sets;
   return (
     <article className="muscle-detail" aria-label={`${card.muscle} this week`} style={{ '--md-color': card.color } as CSSProperties}>
@@ -309,9 +312,9 @@ function MuscleDetail({
       <div className="muscle-detail-lifts">
         <h4>Where it&apos;s trained</h4>
         <ul>
-          {lifts.map(({ ex, dayLabel, done: d, total }) => (
-            <li key={ex.key} className={d >= total ? 'done' : undefined}>
-              <Link href={exerciseHref(ex.key)}>
+          {lifts.map(({ slot, ex, dayLabel, done: d, total }) => (
+            <li key={slot} className={d >= total ? 'done' : undefined}>
+              <Link href={exerciseHref(slot)}>
                 <span className="muscle-detail-day">{dayLabel}</span>
                 <span className="muscle-detail-lift">{displayName(ex)}</span>
                 <span className="muscle-detail-count">

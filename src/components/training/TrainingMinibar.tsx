@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nudge } from '@/components/app/nudge';
 import { openQuickReference } from '@/components/overlays/feedback';
-import { days } from '@/content/program';
+import { routineDay } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore, useSecondClock, useTraining } from '@/lib/training/client';
 import { dayProgress } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
@@ -27,6 +28,7 @@ const ICON = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke
 export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
   const hydrated = useHydrated();
   const view = useView();
+  const routine = useRoutine();
   const doneMap = useTraining((s) => s.doneMap);
   const audio = useTraining((s) => s.prefs.audio);
   const highContrast = useTraining((s) => s.prefs.highContrast);
@@ -38,8 +40,8 @@ export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
   // The workout timer runs from the day's first ticked set until Reset.
   const startedAt = timers[dayId];
   const now = useSecondClock(!!startedAt);
-  const day = days.find((d) => d.id === dayId)!;
-  const progress = useMemo(() => dayProgress(doneMap, dayId), [doneMap, dayId]);
+  const day = routineDay(routine, dayId)!;
+  const progress = useMemo(() => dayProgress(doneMap, day), [doneMap, day]);
   const fraction = progress.total ? progress.done / progress.total : 0;
 
   // Shown once the hero has scrolled away (an observer, not a scroll listener).

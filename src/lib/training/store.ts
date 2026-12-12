@@ -14,6 +14,7 @@
  *   and timers are saved straight away, each under its own key.
  * - It also offers readState() / applyState() in the shape cloud sync expects.
  */
+import type { RoutineDay, SlotKey } from '@/lib/routine/routine';
 import { applyBackup, datedLogs, datedNotes, SCHEMA_VERSION, type BackupContents } from './backup';
 import { dateKey } from './dates';
 import { addSetsOn, daySetKeys, dayProgress, nextTrainingWeek, setKey } from './progress';
@@ -244,32 +245,32 @@ export class TrainingStore {
   // ---------- ticking sets ----------
 
   /**
-   * Ticks or unticks one set dot and counts it toward today's sets. The day's
-   * workout timer starts when the day has a ticked set and no timer yet.
-   * Returns whether the set is now ticked. (Logging the set's boxes is a
-   * separate logSet() call.)
+   * Ticks or unticks one set dot of a slot on `day` and counts it toward
+   * today's sets. The day's workout timer starts when the day has a ticked
+   * set and no timer yet. Returns whether the set is now ticked. (Logging the
+   * set's boxes is a separate logSet() call, under the exercise.)
    */
-  toggleSet(dayId: string, exercise: string, setIdx: string | number): boolean {
-    const key = setKey(exercise, setIdx);
+  toggleSet(day: RoutineDay, slot: SlotKey, setIdx: string | number): boolean {
+    const key = setKey(slot, setIdx);
     const s = this.state;
     const nowDone = !s.doneMap[key];
     const doneMap = { ...s.doneMap };
     if (nowDone) doneMap[key] = true;
     else delete doneMap[key];
     let timers = s.timers;
-    if (!timers[dayId] && dayProgress(doneMap, dayId).done > 0) timers = { ...timers, [dayId]: this.now().getTime() };
+    if (!timers[day.id] && dayProgress(doneMap, day).done > 0) timers = { ...timers, [day.id]: this.now().getTime() };
     this.commit({ ...s, doneMap, sessionsMap: addSetsOn(s.sessionsMap, this.today(), nowDone ? 1 : -1), timers });
     return nowDone;
   }
 
   /** Clears a day's ticks and its timer. Returns an undo that puts the ticks back (not the timer, as before). */
-  resetDay(dayId: string): () => void {
+  resetDay(day: RoutineDay): () => void {
     const s = this.state;
-    const cleared = daySetKeys(dayId).filter((k) => s.doneMap[k]);
+    const cleared = daySetKeys(day).filter((k) => s.doneMap[k]);
     const doneMap = { ...s.doneMap };
     for (const k of cleared) delete doneMap[k];
     const timers = { ...s.timers };
-    delete timers[dayId];
+    delete timers[day.id];
     this.commit({ ...s, doneMap, sessionsMap: addSetsOn(s.sessionsMap, this.today(), -cleared.length), timers });
     return () => {
       const t = this.state;

@@ -2,7 +2,7 @@
  * Progress through the week: ticked sets per day and overall, the training
  * week (1–6, week 6 is the deload), and the daily set counts behind View History.
  */
-import { days, exerciseByKey } from '@/content/program';
+import { routineDay, type Routine, type RoutineDay } from '@/lib/routine/routine';
 import { dateKey, fromDateKey } from './dates';
 import type { DoneMap, SessionsMap } from './types';
 
@@ -10,15 +10,14 @@ import type { DoneMap, SessionsMap } from './types';
 export const DAY_IDS = ['pushA', 'pushB', 'pullA', 'pullB', 'legsA', 'legsB'] as const;
 export type TrainingDayId = (typeof DAY_IDS)[number];
 
-/** The doneMap key for one set dot, e.g. "legs-a1-set2". */
-export function setKey(exercise: string, setIdx: string | number): string {
-  return `${exercise}-set${setIdx}`;
+/** The doneMap key for one set dot of a slot, e.g. "legs-a1-set2". */
+export function setKey(slot: string, setIdx: string | number): string {
+  return `${slot}-set${setIdx}`;
 }
 
 /** Every set dot on a day, as doneMap keys. */
-export function daySetKeys(dayId: string): string[] {
-  const day = days.find((d) => d.id === dayId);
-  return (day?.exerciseKeys ?? []).flatMap((ex) => (exerciseByKey[ex]?.setDots ?? []).map((dot) => setKey(ex, dot.idx)));
+export function daySetKeys(day: RoutineDay): string[] {
+  return day.slots.flatMap((slot) => slot.ex.setDots.map((dot) => setKey(slot.key, dot.idx)));
 }
 
 export interface DayProgress {
@@ -28,13 +27,12 @@ export interface DayProgress {
 }
 
 /**
- * Ticked sets on a day. Only today's set dots count: old saves can hold ticks
- * for sets or exercises that were since removed from the program.
+ * Ticked sets on a day (none for no day). Only the day's own set dots count:
+ * old saves can hold ticks for sets or exercises since removed.
  */
-export function dayProgress(done: DoneMap, dayId: string): DayProgress {
-  const keys = daySetKeys(dayId);
-  const count = keys.filter((k) => done[k]).length;
-  const total = days.find((d) => d.id === dayId)?.totalSets ?? 0;
+export function dayProgress(done: DoneMap, day: RoutineDay | undefined): DayProgress {
+  const count = day ? daySetKeys(day).filter((k) => done[k]).length : 0;
+  const total = day?.totalSets ?? 0;
   return { done: count, total, complete: total > 0 && count >= total };
 }
 
@@ -46,8 +44,8 @@ export interface WeekProgress {
   fraction: number;
 }
 
-export function weekProgress(done: DoneMap): WeekProgress {
-  const perDay = Object.fromEntries(DAY_IDS.map((id) => [id, dayProgress(done, id)])) as Record<TrainingDayId, DayProgress>;
+export function weekProgress(done: DoneMap, routine: Routine): WeekProgress {
+  const perDay = Object.fromEntries(DAY_IDS.map((id) => [id, dayProgress(done, routineDay(routine, id))])) as Record<TrainingDayId, DayProgress>;
   const count = DAY_IDS.reduce((n, id) => n + perDay[id].done, 0);
   const total = DAY_IDS.reduce((n, id) => n + perDay[id].total, 0);
   return { days: perDay, done: count, total, fraction: total ? count / total : 0 };

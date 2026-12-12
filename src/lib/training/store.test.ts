@@ -6,12 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, mock, test } from 'node:test';
-import { exercises } from '@/content/program';
+import { EXERCISE_IDS, PROTOCOL, routineDay, slotKeysOf } from '@/lib/routine/routine';
 import { readBackup } from './backup';
 import { flatten } from '../sync/model';
 import { emptyTrainingState, isTrainingKey, loadTrainingState, STORAGE_KEYS, TrainingStore, type KeyValueStorage } from './store';
 
-const EXERCISES = new Set(exercises.map((e) => e.key));
+const KNOWN = { exercises: EXERCISE_IDS, slots: slotKeysOf(PROTOCOL) };
+const protocolDay = (id: string) => routineDay(PROTOCOL, id)!;
 const NOW = new Date(2026, 10, 24, 18, 30); // Tuesday 24 Nov 2026, 6:30pm
 const TODAY = '2026-11-24';
 
@@ -99,9 +100,9 @@ describe('saving', () => {
     try {
       const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
       const store = storeOn(storage);
-      store.toggleSet('legsA', 'legs-a1', 1);
+      store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
       mock.timers.tick(400);
-      store.toggleSet('legsA', 'legs-a1', 2);
+      store.toggleSet(protocolDay('legsA'), 'legs-a1', 2);
       mock.timers.tick(400);
       assert.equal(saved(storage), null);
       mock.timers.tick(100);
@@ -115,7 +116,7 @@ describe('saving', () => {
   test('flush() saves straight away; preferences and timers never wait', () => {
     const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
     const store = storeOn(storage);
-    store.toggleSet('pullB', 'pull-b1', 1);
+    store.toggleSet(protocolDay('pullB'), 'pull-b1', 1);
     assert.equal(storage.data.get(STORAGE_KEYS.timers), JSON.stringify({ pullB: NOW.getTime() }));
     store.setPrefs({ autoRest: false, audio: false, highContrast: true, mesocycleWeek: 4, unit: 'lb' });
     assert.deepEqual(
@@ -140,7 +141,7 @@ describe('saving', () => {
   test('what the store saves loads back the same', () => {
     const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
     const store = storeOn(storage);
-    store.toggleSet('legsA', 'legs-a1', 1);
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
     store.logSet('legs-a1', 1, { w: '100', r: '8', rir: '1' });
     store.setNote('legs-a1', 'deep');
     store.setPrefs({ unit: 'lb', mesocycleWeek: 3 });
@@ -152,8 +153,8 @@ describe('saving', () => {
 describe('ticking sets', () => {
   test("ticking counts toward today's sets and starts the day's timer", () => {
     const store = storeOn(new MemoryStorage({ hb_schemaVersion_v1: '3' }));
-    assert.equal(store.toggleSet('legsA', 'legs-a1', 1), true);
-    assert.equal(store.toggleSet('legsA', 'legs-a2', 1), true);
+    assert.equal(store.toggleSet(protocolDay('legsA'), 'legs-a1', 1), true);
+    assert.equal(store.toggleSet(protocolDay('legsA'), 'legs-a2', 1), true);
     const s = store.getState();
     assert.deepEqual(s.doneMap, { 'legs-a1-set1': true, 'legs-a2-set1': true });
     assert.deepEqual(s.sessionsMap, { [TODAY]: 2 });
@@ -162,8 +163,8 @@ describe('ticking sets', () => {
 
   test('unticking takes the set back off; the timer keeps running', () => {
     const store = storeOn(new MemoryStorage({ hb_schemaVersion_v1: '3' }));
-    store.toggleSet('legsA', 'legs-a1', 1);
-    assert.equal(store.toggleSet('legsA', 'legs-a1', 1), false);
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
+    assert.equal(store.toggleSet(protocolDay('legsA'), 'legs-a1', 1), false);
     assert.deepEqual(store.getState().doneMap, {});
     assert.deepEqual(store.getState().sessionsMap, {});
     assert.deepEqual(store.getState().timers, { legsA: NOW.getTime() });
@@ -171,10 +172,10 @@ describe('ticking sets', () => {
 
   test('Reset Day clears that day only, and its timer; undo puts the ticks back', () => {
     const store = storeOn(new MemoryStorage({ hb_schemaVersion_v1: '3' }));
-    store.toggleSet('legsA', 'legs-a1', 1);
-    store.toggleSet('legsA', 'legs-a1', 2);
-    store.toggleSet('pushA', 'push-a1', 1);
-    const undo = store.resetDay('legsA');
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 2);
+    store.toggleSet(protocolDay('pushA'), 'push-a1', 1);
+    const undo = store.resetDay(protocolDay('legsA'));
     assert.deepEqual(store.getState().doneMap, { 'push-a1-set1': true });
     assert.deepEqual(store.getState().sessionsMap, { [TODAY]: 1 });
     assert.deepEqual(Object.keys(store.getState().timers), ['pushA']);
@@ -186,8 +187,8 @@ describe('ticking sets', () => {
   test('Reset Entire Week moves to the next training week (6 → 1); undo restores ticks and week', () => {
     const storage = new MemoryStorage({ hb_schemaVersion_v1: '3', hb_mesocycleWeek_v1: '6' });
     const store = storeOn(storage);
-    store.toggleSet('legsA', 'legs-a1', 1);
-    store.toggleSet('pullB', 'pull-b2', 3);
+    store.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
+    store.toggleSet(protocolDay('pullB'), 'pull-b2', 3);
     const undo = store.resetWeek();
     assert.deepEqual(store.getState().doneMap, {});
     assert.deepEqual(store.getState().timers, {});
@@ -280,7 +281,7 @@ describe('old backups', () => {
       const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
       const store = storeOn(storage);
       store.logSet('legs-b1', 1, { w: '50', r: '10', rir: '' }); // existing progress
-      const read = readBackup(readFileSync(join(dir, file), 'utf8'), EXERCISES, TODAY);
+      const read = readBackup(readFileSync(join(dir, file), 'utf8'), KNOWN, TODAY);
       assert.ok(read.ok);
       store.importBackup(read.contents);
       store.flush();
@@ -301,7 +302,7 @@ describe('old backups', () => {
 describe('cloud sync', () => {
   test('readState / applyState carry everything between devices', () => {
     const phone = storeOn(new MemoryStorage({ hb_schemaVersion_v1: '3' }));
-    phone.toggleSet('legsA', 'legs-a1', 1);
+    phone.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
     phone.logSet('legs-a1', 1, { w: '100', r: '8', rir: '1' });
     phone.setNote('legs-a1', 'easy');
     phone.setPrefs({ unit: 'lb' });
@@ -326,7 +327,7 @@ describe('cloud sync', () => {
     const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
     const tab1 = storeOn(storage);
     const tab2 = storeOn(storage);
-    tab2.toggleSet('pushB', 'push-b1', 1);
+    tab2.toggleSet(protocolDay('pushB'), 'push-b1', 1);
     tab2.flush();
     tab1.reload();
     assert.deepEqual(tab1.getState().doneMap, { 'push-b1-set1': true });
@@ -335,7 +336,7 @@ describe('cloud sync', () => {
   test('reload() with nothing new changes nothing and tells nobody', () => {
     const storage = new MemoryStorage({ hb_schemaVersion_v1: '3' });
     const tab1 = storeOn(storage);
-    tab1.toggleSet('pushB', 'push-b1', 1);
+    tab1.toggleSet(protocolDay('pushB'), 'push-b1', 1);
     tab1.logSet('push-b1', 1, { w: '60', r: '10', rir: '2' });
     tab1.setNote('push-b1', 'slow negatives');
     tab1.flush();
@@ -357,7 +358,7 @@ describe('cloud sync', () => {
     tab1.setNote('legs-a1', 'brace first');
     tab1.flush();
     const tab2 = storeOn(storage);
-    tab2.toggleSet('legsA', 'legs-a1', 1);
+    tab2.toggleSet(protocolDay('legsA'), 'legs-a1', 1);
     tab2.flush();
     const before = tab1.getState();
     const during: boolean[] = [];

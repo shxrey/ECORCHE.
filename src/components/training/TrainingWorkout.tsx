@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
 import { displayName } from '@/content/names';
-import { days, exerciseByKey } from '@/content/program';
-import type { Day } from '@/content/types';
+import type { RoutineDay, RoutineSlot } from '@/lib/routine/routine';
+import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore, useTraining } from '@/lib/training/client';
 import { subscribeOpenRequest, takeOpenRequest } from '@/lib/training/jump';
 import { nextSet } from '@/lib/training/next';
 import { dayProgress, setKey } from '@/lib/training/progress';
+import type { DoneMap } from '@/lib/training/types';
 import { useHydrated } from '@/lib/useHydrated';
 import { useView } from '@/lib/view';
 import { replayEntrance, scrollBehavior } from './cardBody';
@@ -18,16 +19,20 @@ import { inWorkoutMode, subscribeWorkoutMode, toggleWorkoutMode, useWorkoutMode 
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 24;
 
+/** Every set of the slot is ticked. */
+const finished = (slot: RoutineSlot | undefined, done: DoneMap) => !!slot && slot.ex.setDots.every((dot) => done[setKey(slot.key, dot.idx)]);
+
 /**
- * All six training days, one shown at a time (the view store's), in the
- * rebuilt training core. The long page has the original's cards; Train
- * (`flow="app"`) has the faster ones, with one "Form & science" panel for
- * them all (TrainingExerciseCard).
+ * All six training days of the routine, one shown at a time (the view
+ * store's), in the rebuilt training core. The long page has the original's
+ * cards; Train (`flow="app"`) has the faster ones, with one "Form & science"
+ * panel for them all (TrainingExerciseCard).
  */
 export function TrainingWorkout({ flow = 'original' }: { flow?: CardFlow }) {
+  const routine = useRoutine();
   const workout = (
     <div id="workout">
-      {days.map((day) => (
+      {routine.days.map((day) => (
         <TrainingDay key={day.id} day={day} flow={flow} />
       ))}
     </div>
@@ -64,12 +69,12 @@ function scrollToCard(root: HTMLElement, from: string, to: string) {
  * the page is live. On Train, finishing the open exercise opens the next one
  * with a set to do (C3 in the redesign review), or folds it away at the end.
  */
-function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
+function TrainingDay({ day, flow }: { day: RoutineDay; flow: CardFlow }) {
   const hydrated = useHydrated();
   const view = useView();
   const shown = hydrated ? `${view.group}${view.day}` === day.id : day.active;
   const doneMap = useTraining((s) => s.doneMap);
-  const progress = useMemo(() => dayProgress(doneMap, day.id), [doneMap, day.id]);
+  const progress = useMemo(() => dayProgress(doneMap, day), [doneMap, day]);
   const [openCard, setOpenCard] = useState<string | null>(null);
   const workoutMode = useWorkoutMode();
   const root = useRef<HTMLDivElement>(null);
@@ -91,9 +96,9 @@ function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
       subscribeWorkoutMode(() => {
         if (!inWorkoutMode()) return;
         const done = trainingStore().getState().doneMap;
-        setOpenCard((open) => (open && exerciseByKey[open].setDots.every((dot) => done[setKey(open, dot.idx)]) ? null : open));
+        setOpenCard((open) => (open && finished(day.slots.find((s) => s.key === open), done) ? null : open));
       }),
-    [],
+    [day],
   );
 
   // Train: a link to one of this day's exercises ("/train#push-a3", from Week) opens it and brings it into view.
@@ -101,7 +106,7 @@ function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
     if (flow !== 'app' || !hydrated || !shown) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const take = () => {
-      const key = takeOpenRequest(day.exerciseKeys);
+      const key = takeOpenRequest(day.slots.map((slot) => slot.key));
       if (!key) return;
       setOpenCard(key);
       clearTimeout(timer);
@@ -116,26 +121,26 @@ function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
       stop();
       clearTimeout(timer);
     };
-  }, [flow, hydrated, shown, day.exerciseKeys]);
+  }, [flow, hydrated, shown, day]);
 
   // Train: a moment after the open exercise's last tick (long enough to see it land), on to the next.
   const openRef = useRef(openCard);
   useEffect(() => {
     openRef.current = openCard;
   });
-  const moveOn = (exKey: string, idx: string) =>
+  const moveOn = (slot: string, idx: string) =>
     setTimeout(() => {
       const done = trainingStore().getState().doneMap;
       // Unticked again, or another card opened, meanwhile: leave it.
-      if (openRef.current !== exKey || !exerciseByKey[exKey].setDots.every((dot) => done[setKey(exKey, dot.idx)])) return;
-      const next = nextSet(day, done, { exKey, idx })?.exKey ?? null;
-      if (next && root.current) scrollToCard(root.current, exKey, next);
+      if (openRef.current !== slot || !finished(day.slots.find((s) => s.key === slot), done)) return;
+      const next = nextSet(day, done, { slot, idx })?.slot ?? null;
+      if (next && root.current) scrollToCard(root.current, slot, next);
       setOpenCard(next);
     }, 450);
 
   const resetDay = () =>
     askToConfirm('Reset all logged sets for this day? This can be undone for a few seconds after.', () => {
-      const undo = trainingStore().resetDay(day.id);
+      const undo = trainingStore().resetDay(day);
       showToast(`Reset ${label}.`, undo);
     });
 
@@ -182,14 +187,15 @@ function TrainingDay({ day, flow }: { day: Day; flow: CardFlow }) {
         </div>
 
         <div className="exercise-list">
-          {day.exerciseKeys.map((key, i) => {
-            const next = day.exerciseKeys[i + 1];
+          {day.slots.map((slot, i) => {
+            const key = slot.key;
+            const next = day.slots[i + 1];
             return (
               <TrainingExerciseCard
                 key={key}
-                exercise={exerciseByKey[key]}
-                dayId={day.id}
-                nextName={next ? displayName(exerciseByKey[next]) : null}
+                slot={slot}
+                day={day}
+                nextName={next ? displayName(next.ex) : null}
                 expanded={openCard === key}
                 onToggle={() => setOpenCard((open) => (open === key ? null : key))}
                 onClose={() => setOpenCard((open) => (open === key ? null : open))}
