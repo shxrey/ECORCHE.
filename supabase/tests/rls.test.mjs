@@ -6,9 +6,11 @@
 //   • sync_push / sync_pull are last-write-wins and can't be abused
 //   • no device can stamp a change later than the server's clock (0007)
 //   • error reports stay private and capped, and repeats are counted, not stored (0006, 0008)
+//   • edited routine days sync one day at a time, privately and last-write-wins (0009)
 //   npm run test:db
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 
 const db = new PGlite();
 const migration = name => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
@@ -67,7 +69,10 @@ const fastPhonePush = ts => ({
 await push(C, fastPhonePush(YEAR_AHEAD));
 await db.exec(migration('0007_sync_server_time.sql'));
 await db.exec(migration('0008_client_errors_repeats.sql'));
-console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0008)');
+// What the app relies on before 0009 has run: its pull has no routine_days, so edited days stay in the outbox.
+check(!('routine_days' in await pull(C)), 'before 0009, sync_pull has no routine_days (so the app keeps edited days on the device)');
+await db.exec(migration('0009_routine_days.sql'));
+console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0009)');
 
 const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
 console.log('✓ signup trigger created rows:', counts.rows[0]);
@@ -316,6 +321,82 @@ check(await fails(C, `select public.sync_push($1::jsonb)`, [JSON.stringify({ che
   'a change with no time at all is still refused');
 check(await fails(null, `select public.sync_push('{}'::jsonb)`) && (await pull(B)).checks.every(c => c.exercise_key !== 'pull-b2'),
   "after 0007, visitors still can't push, and one lifter's pushes never reach another's rows");
+
+// ---------- edited routine days (0009) ----------
+const D = '44444444-4444-4444-4444-444444444444';
+const E = '55555555-5555-5555-5555-555555555555';
+await db.exec(`insert into auth.users values ('${D}','d@x'), ('${E}','e@x');`);
+const plan = (...exercises) => ({
+  v: 1,
+  slots: exercises.map((exercise, i) => ({ slot: exercises[0].slice(0, -1) + (i + 1), exercise, sets: 3, reps: '8-10', rir: '1-2' })),
+});
+const dayOf = (r, id) => r.routine_days.find(x => x.day_id === id);
+const isoHoursAgo = h => new Date(Date.now() - h * 3_600_000).toISOString();
+const R1 = isoHoursAgo(3), R2 = isoHoursAgo(2), R3 = isoHoursAgo(1);
+
+r = await pull(D);
+check(Array.isArray(r.routine_days) && r.routine_days.length === 0, "sync_pull returns routine_days, an empty list for a lifter who hasn't edited (how the app knows 0009 has run)");
+
+await push(D, { routine_days: [{ day_id: 'pushA', plan: plan('push-a1', 'push-b4'), ts: R2 }] });
+r = await pull(D);
+// (jsonb keeps its own key order: the app compares plans key by key.)
+check(isDeepStrictEqual(dayOf(r, 'pushA').plan, plan('push-a1', 'push-b4')) && Date.parse(dayOf(r, 'pushA').ts) === Date.parse(R2),
+  'an edited day syncs, the plan exactly as it was sent');
+await push(D, { routine_days: [{ day_id: 'pushA', plan: plan('push-a1'), ts: R1 }] });
+check(dayOf(await pull(D), 'pushA').plan.slots.length === 2, 'an older edit of a day never overwrites a newer one');
+await push(D, { routine_days: [{ day_id: 'pullB', plan: plan('pull-b1'), ts: R1 }] });
+r = await pull(D);
+check(dayOf(r, 'pushA').plan.slots.length === 2 && dayOf(r, 'pullB').plan.slots.length === 1,
+  'each day is its own row: an edit to Pull B (older, from another device) leaves Push A alone, and both are kept');
+const beforeReset = r.server_time;
+await db.exec('select pg_sleep(0.01)');
+await push(D, { routine_days: [{ day_id: 'pushA', plan: null, ts: R3 }] });
+r = await pull(D, beforeReset);
+check(r.routine_days.length === 1 && dayOf(r, 'pushA').plan === null,
+  'incremental pull returns the reset and skips unchanged days');
+await push(D, { routine_days: [{ day_id: 'pushA', plan: plan('push-a1'), ts: R2 }] });
+check((await pull(D, r.server_time)).routine_days.length === 0, 'a stale edit cannot revive a reset day or advance its update time');
+r = await pull(D);
+check(r.routine_days.length === 2 && dayOf(r, 'pushA').plan === null && dayOf(r, 'pullB').plan !== null,
+  'a reset to the protocol is kept as a row with no plan, so other devices hear about it');
+await push(D, { checks: [{ exercise_key: 'push-a1', set_idx: 1, checked: true, ts: R3 }] });
+r = await pull(D);
+check(dayOf(r, 'pushA').plan === null && dayOf(r, 'pullB').plan.slots.length === 1, 'a push from an older app (no routine_days) changes no day');
+
+await push(D, { routine_days: [{ day_id: 'legsB', plan: plan('legs-b1'), ts: new Date(Date.now() + 365 * 86_400_000).toISOString() }] });
+r = await pull(D);
+check(Date.parse(dayOf(r, 'legsB').ts) <= Date.parse(r.server_time), "a day edited a year ahead is stored at the server's time instead");
+
+const huge = { v: 1, slots: Array.from({ length: 400 }, (_, i) => ({ slot: `push-a${i}`, exercise: 'push-a1', sets: 3, reps: '8-10', rir: '1-2' })) };
+const rejected = async day => fails(D, `select public.sync_push($1::jsonb)`, [JSON.stringify({ routine_days: [{ ts: R3, ...day }] })]);
+check(await rejected({ day_id: 'legsA', plan: huge }), 'rejects a plan over 16 KB');
+check(await rejected({ day_id: 'legsA', plan: [] }) && await rejected({ day_id: 'legsA', plan: { v: 1 } }) && await rejected({ day_id: 'legsA', plan: { v: 1, slots: 'all' } }),
+  'rejects a plan that is not an object with a list of slots');
+check(await rejected({ day_id: 'armsA', plan: plan('push-a1') }), 'rejects a day that does not exist');
+check(await rejected({ day_id: 'pullB' }) && dayOf(await pull(D), 'pullB').plan !== null,
+  'an omitted plan cannot reset an existing day by accident');
+check(await rejected({ day_id: 'legsA', plan: plan('push-a1'), ts: null }),
+  'rejects an edit with no time');
+check(dayOf(await pull(D), 'legsA') === undefined, 'a rejected push stores nothing');
+
+r = await pull(E);
+check(r.routine_days.length === 0, "sync_pull never returns another lifter's days");
+check((await as(E, `select * from public.routine_days`)).rows.length === 0, "a lifter can't read another lifter's days");
+check(await fails(E, `insert into public.routine_days (user_id, day_id, plan, client_updated_at) values ('${D}', 'legsA', '{"v":1,"slots":[]}', now())`),
+  "a lifter can't write a day into another lifter's routine");
+await as(E, `update public.routine_days set plan = null`);
+check(dayOf(await pull(D), 'pullB').plan !== null, "a lifter's update can't reach another lifter's days");
+await as(E, `delete from public.routine_days`);
+check((await pull(D)).routine_days.length === 3, "a lifter can't delete another lifter's days");
+check(await fails(null, `select * from public.routine_days`) || (await as(null, `select * from public.routine_days`)).rows.length === 0,
+  'visitors without an account see no days');
+check(await fails(null, `select public.sync_push($1::jsonb)`, [JSON.stringify({ routine_days: [{ day_id: 'legsA', plan: plan('legs-a1'), ts: R3 }] })]),
+  "visitors can't push days");
+
+await push(E, { routine_days: [{ day_id: 'legsA', plan: plan('legs-a1'), ts: R1 }] });
+await as(D, `select public.delete_my_account()`);
+const days = await db.query(`select user_id from public.routine_days`);
+check(days.rows.every(x => x.user_id === E) && days.rows.length === 1, "deleting an account removes that lifter's days, and only theirs");
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
