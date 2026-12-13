@@ -2,7 +2,8 @@
 
 **Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
 tags and the picker's order, is open (#16). PR 3, the routine's data, is open on top of it (#18),
-and PR 4, Train and Week following the routine, on top of that. None of them is merged yet.
+and PR 4, Train and Week following the routine (#19), builds on PR 3. PR 5 adds migration
+0009 and sync on top of #19. PRs 2–5 are unmerged. Production is still on migration 0008.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -86,7 +87,7 @@ Three separate things:
 
 **An example.** A lifter swaps Push A's Slight-Incline Cable Bench Flyes (slot `push-a4`) for
 Adjustable Cable Crossovers (exercise `push-b4`, Push B's fly).
-- The slot keeps its key and its ticks.
+- The slot keeps its key. The swap clears its ticks and Undo restores them.
 - New sets are logged under `push-b4`, beside the crossovers' earlier sessions from Push B.
 - The incline flyes' history waits under `push-a4` until they come back.
 
@@ -173,8 +174,8 @@ each with its own history, as today. The picker shows both versions with their s
 - **Sync history.** V1 writes only what the database already accepts: logs under the 46 keys,
   ticks under `push-a1`-style slot keys. The one new thing is the routine records, in their own
   table.
-- **Old app versions** (a phone still on a saved copy of an older page). They never see or send
-  routine rows, so they can't overwrite them. Until they update, they show the protocol, and a
+- **Old app versions** (a phone still on a saved copy of an older page). They ignore routine
+  rows and never send them. Until they update, they show the protocol, and a
   set logged there goes to the protocol's exercise. Pages load network first, so they update on
   the next load with a connection.
 - **Old backups** import exactly as today. Without a `routine` section, the current routine
@@ -204,10 +205,11 @@ each with its own history, as today. The picker shows both versions with their s
   list then stays hidden until the browser has drawn the lifter's own, as Train already does for
   its day.
 
-## Migration 0009 (sketch)
+## Migration 0009
 
-`supabase/migrations/0009_routine_days.sql`. You run it by hand in the Supabase SQL Editor
-**before** the sync PR (PR 5) merges. It has one row per edited day, as decision 2 needs.
+`supabase/migrations/0009_routine_days.sql` (written in PR 5; this is its outline). You run it
+by hand in the Supabase SQL Editor **before** the sync PR (PR 5) merges. It has one row per
+edited day, as decision 2 needs.
 
 ```sql
 -- A lifter's edited training days. No row: the day follows the protocol.
@@ -215,8 +217,9 @@ create table public.routine_days (
   user_id           uuid not null default auth.uid() references auth.users (id) on delete cascade,
   day_id            public.day_id not null,
   -- null: reset to the protocol (kept, like other deletions, so other devices learn of it)
+  -- (coalesce: with no slots the test is null, and a check that comes out null lets the row in)
   plan              jsonb check (plan is null
-                      or (jsonb_typeof(plan) = 'object' and jsonb_typeof(plan -> 'slots') = 'array'
+                      or (jsonb_typeof(plan) = 'object' and coalesce(jsonb_typeof(plan -> 'slots'), '') = 'array'
                           and pg_column_size(plan) <= 16384)),
   client_updated_at timestamptz not null,
   updated_at        timestamptz not null default now(),
@@ -233,7 +236,8 @@ revoke all on public.routine_days from anon;
 grant select, insert, update, delete on public.routine_days to authenticated;
 
 -- sync_push (from 0007) gains: rows from p -> 'routine_days', on conflict (user_id, day_id)
---   update only where the stored client_updated_at is older; times capped at the server's clock.
+--   update when the stored client_updated_at is older or equal. Cap times at the server's clock.
+--   A reset requires an explicit null plan.
 -- sync_pull (from 0005) gains: 'routine_days', the rows changed since the cursor.
 -- Both functions' grants restated, as every migration does.
 ```
@@ -365,12 +369,26 @@ rough.
 5. **Migration 0009 and sync** (about 1 session).
    - The SQL and its `test:db` checks.
    - `r|<day>` records, and the outbox safety net.
-   - **A trap to fix first:** `sameValue` in `model.ts` keeps only the top-level key names
-     (`JSON.stringify` with a list of names drops every other key, nested ones included). So two
-     different day plans compare as equal, and an edit would never sync. Every synced value is
-     flat today, so nothing is broken yet. A day plan needs a comparison that looks inside.
    - Sync tests: two devices editing different days, a reset, an older app.
    - **You run 0009 in the SQL Editor before this one merges.**
+   - As built:
+     - The store and sync share `sameValue`. It compares nested fields and slot order while
+       ignoring object key order, which jsonb changes.
+     - A day edit remembers the sets it invalidates until the next pull. If the edit wins,
+       sync clears even earlier ticks that were offline on another device. Logs, notes and
+       daily counts stay put.
+     - Each edited day has a record (`r|<day>`). The store validates pulled plans with
+       `routineFromState` and keeps a newer version's day read-only. Undo expires if the day
+       has since changed. A backup plan without a slots array or over 8 KiB of UTF-8 JSON
+       stays on the device. The database caps stored plans at 16 KiB of jsonb.
+     - An upgraded app pulls the full history once to catch days an old app skipped. Within
+       `hb_sync_v1`, `routineSync` keeps the routine snapshot, pending edits and cursor together
+       so an old tab syncing logs leaves them alone.
+     - `SyncMeta.routineDays` records whether the last pull included `routine_days`. Only a
+       pull that includes it allows that cycle to send day edits. Until then they wait in the
+       outbox, ordinary records sync and the account indicator shows changes are pending.
+     - The database rejects a plan with no `slots` array and a day row with no `plan` field.
+       Only an explicit `plan: null` resets the day.
 6. **Program editor, part 1** (about 2 sessions).
    - Edit mode with draft, Save and Cancel; remove, reorder, swap through the picker, reset day.
    - The guest padlock and nudge, and the head-script flag.

@@ -213,6 +213,32 @@ function resolveDay(day: RoutineDay, plan: DayPlan): RoutineDay {
 }
 
 /**
+ * Sets invalidated by a day edit (Rule 6). The store clears their ticks
+ * here, and sync clears older ticks another device may still have offline.
+ * Missing plans follow the protocol. Never infer changes to a newer format.
+ */
+export function setsLost(dayId: string, before: unknown, after: unknown): { slot: SlotKey; idx: string }[] {
+  const base = PROTOCOL.days.find(day => day.id === dayId);
+  if (!base) return [];
+  const read = (raw: unknown) => {
+    if (raw == null) return base;
+    const checked = checkDay(base.id, raw);
+    return checked.kind === 'plan' ? resolveDay(base, checked.plan) : null;
+  };
+  const from = read(before), to = read(after);
+  if (!from || !to) return [];
+  const next = new Map(to.slots.map(slot => [slot.key, slot.ex]));
+  const lost: { slot: SlotKey; idx: string }[] = [];
+  for (const { key, ex } of from.slots) {
+    const kept = next.get(key);
+    for (const { idx } of ex.setDots) {
+      if (kept?.key !== ex.key || !kept.setDots.some(dot => dot.idx === idx)) lost.push({ slot: key, idx });
+    }
+  }
+  return lost;
+}
+
+/**
  * The routine the pages draw: the protocol, with the lifter's edited days in
  * its place. A newer version's day is drawn as the protocol, read-only. With
  * no edits it's PROTOCOL itself.

@@ -15,14 +15,14 @@
  * - It also offers readState() / applyState() in the shape cloud sync expects.
  */
 import { addExercise, moveSlot, removeSlot, setPrescription, swapExercise, type EditResult, type Refusal } from '@/lib/routine/edit';
-import { checkDay, NO_EDITS, protocolPlan, readRoutine, resolveRoutine, routineFromState, savedRoutine, type DayPlan, type RoutineOverrides, type SlotPlan } from '@/lib/routine/overrides';
+import { checkDay, NO_EDITS, protocolPlan, readRoutine, resolveRoutine, routineFromState, savedRoutine, setsLost, type DayPlan, type RoutineOverrides, type SlotPlan } from '@/lib/routine/overrides';
 import type { DayId } from '@/content/types';
 import type { ExerciseId, Routine, RoutineDay, SlotKey } from '@/lib/routine/routine';
 import { applyBackup, datedLogs, datedNotes, SCHEMA_VERSION, type BackupContents } from './backup';
 import { dateKey } from './dates';
 import { addSetsOn, daySetKeys, dayProgress, nextTrainingWeek, setKey } from './progress';
 import { isPersonalRecord, shownSets } from './strength';
-import { normalizePrefs, TIMER_MAX_AGE_MS } from '../sync/model';
+import { normalizePrefs, sameValue, TIMER_MAX_AGE_MS } from '../sync/model';
 import type { LegacyState } from '../sync/model';
 import type { DoneMap, LogEntry, LogMap, NotesMap, Prefs, SessionsMap, TrainingState } from './types';
 
@@ -74,14 +74,6 @@ export function emptyTrainingState(): TrainingState {
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
-
-/** The same data, whatever order the keys are in. */
-function sameData(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (!isObject(a) || !isObject(b) || Array.isArray(a) !== Array.isArray(b)) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameData(a[k], b[k]));
-}
 
 function readJson(storage: KeyValueStorage, key: string): unknown {
   try {
@@ -171,23 +163,6 @@ type Listener = () => void;
 
 /** What a routine edit did: an undo, or why it was refused (a newer version's day is 'read-only'). */
 export type RoutineChange = { ok: true; undo: () => void } | { ok: false; refused: Refusal | 'read-only' | 'invalid' };
-
-/** Ticks on `before`'s slots that `after` no longer has: the slot's gone, holds another exercise, or lost that set. */
-function ticksLost(before: Routine, after: Routine, done: DoneMap): string[] {
-  const lost: string[] = [];
-  for (const [i, day] of before.days.entries()) {
-    const now = new Map(after.days[i].slots.map((slot) => [slot.key, slot]));
-    for (const slot of day.slots) {
-      const kept = now.get(slot.key);
-      for (const dot of slot.ex.setDots) {
-        const key = setKey(slot.key, dot.idx);
-        if (!done[key]) continue;
-        if (!kept || kept.ex.key !== slot.ex.key || !kept.ex.setDots.some((d) => d.idx === dot.idx)) lost.push(key);
-      }
-    }
-  }
-  return lost;
-}
 
 export class TrainingStore {
   private state: TrainingState;
@@ -422,15 +397,24 @@ export class TrainingStore {
       if (plan) days[id] = plan;
       else delete days[id];
     }
-    if (sameData(days, before.days) && !putBack.length) return { ok: true, undo: () => {} };
+    if (sameValue(days, before.days) && !putBack.length) return { ok: true, undo: () => {} };
     const routine: RoutineOverrides = { ...before, days };
-    const cleared = ticksLost(resolveRoutine(before), resolveRoutine(routine), s.doneMap);
+    const ids = Object.keys(changes) as DayId[];
+    const cleared = ids.flatMap(id => setsLost(id, before.days[id], days[id]))
+      .map(({ slot, idx }) => setKey(slot, idx)).filter(key => s.doneMap[key]);
     const doneMap = { ...s.doneMap };
     for (const key of cleared) delete doneMap[key];
     for (const key of putBack) doneMap[key] = true;
     this.commit({ ...s, routine, doneMap: cleared.length || putBack.length ? doneMap : s.doneMap });
-    const previous = Object.fromEntries(Object.keys(changes).map((id) => [id, before.days[id as DayId] ?? null]));
-    return { ok: true, undo: () => void this.changeDays(previous, cleared) };
+    const previous = Object.fromEntries(ids.map((id) => [id, before.days[id] ?? null]));
+    const undo = () => {
+      // Another device may have replaced the day while the toast was up.
+      // Never put this edit's plan or ticks onto a different or read-only day.
+      const current = this.state.routine;
+      if (ids.some((id) => current.newer?.[id] !== undefined || !sameValue(current.days[id], days[id]))) return;
+      this.changeDays(previous, cleared);
+    };
+    return { ok: true, undo };
   }
 
   // ---------- logging ----------
@@ -501,13 +485,13 @@ export class TrainingStore {
 
   /**
    * Replaces everything with synced data. Timers over 6 hours old are dropped,
-   * as before. Sync hands back the routine it was given; a state with none
-   * (another account's blank start) has none, so it's cleared.
+   * as before. Check each synced day like a saved one. A state with no
+   * routine (another account's blank start) clears it.
    */
-  applyState = (next: LegacyState & { routine?: unknown }): void => {
+  applyState = (next: LegacyState): void => {
     const copy = structuredClone(next);
     const incoming = routineFromState(copy.routine);
-    const routine = sameData(incoming, this.state.routine) ? this.state.routine : incoming;
+    const routine = sameValue(incoming, this.state.routine) ? this.state.routine : incoming;
     this.commit({ ...copy, timers: freshTimers(copy.timers, this.now().getTime()), prefs: normalizePrefs(copy.prefs), routine });
     this.flush();
   };
@@ -525,7 +509,7 @@ export class TrainingStore {
     const next = { ...prev };
     let changed = false;
     for (const part of Object.keys(loaded) as (keyof TrainingState)[]) {
-      if (sameData(prev[part], loaded[part])) continue;
+      if (sameValue(prev[part], loaded[part])) continue;
       (next as Record<keyof TrainingState, unknown>)[part] = loaded[part];
       changed = true;
     }
