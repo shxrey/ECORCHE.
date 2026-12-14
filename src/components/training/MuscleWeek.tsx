@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { displayName } from '@/content/names';
 import { WEEK_MUSCLES } from '@/content/muscleUse';
 import { volumeCards, type VolumeCard } from '@/content/volume';
+import { volumeReport } from '@/lib/routine/doctor';
 import { useRoutine } from '@/lib/routine/useRoutine';
 import { useToday, useTraining } from '@/lib/training/client';
 import { formatRecency } from '@/lib/training/dates';
@@ -158,7 +159,9 @@ export function MuscleWeek() {
 
   return (
     <section className="muscle-week" aria-labelledby="muscle-week-title">
-      <h2 id="muscle-week-title">Sets by muscle</h2>
+      <div className="muscle-heading"><h2 id="muscle-week-title">Sets by muscle</h2>
+        <Link href="/program#routine">Edit routine</Link>
+      </div>
       <p className="muscle-week-lead">This week&apos;s ticked sets for each muscle, against what the program plans for it.</p>
       <div className="muscle-week-layout" data-picked={pinned ? '' : undefined}>
         <div ref={sideRef} className="muscle-week-side">
@@ -199,7 +202,7 @@ export function MuscleWeek() {
         <ul className="muscle-week-list">
           {rows.map(({ card, planned, done }) => {
             const last = hydrated && today ? lastTrainedDate(card.muscle, logMap, routine) : null;
-            const full = done >= planned;
+            const full = planned > 0 && done >= planned;
             const classes = ['muscle-week-row'];
             if (full) classes.push('complete');
             if (active === card.muscle) classes.push('on');
@@ -224,7 +227,7 @@ export function MuscleWeek() {
                     {last ? <span className="muscle-week-last">last trained {formatRecency(last, today)}</span> : null}
                   </span>
                   <span className="muscle-week-bar" aria-hidden="true">
-                    <span style={{ transform: `scaleX(${Math.min(1, done / planned)})`, background: card.fill }} />
+                    <span style={{ transform: `scaleX(${planned ? Math.min(1, done / planned) : 0})`, background: card.fill }} />
                   </span>
                   <span className="muscle-week-count">
                     {done}
@@ -268,10 +271,11 @@ function MuscleDetail({
   onClose: () => void;
 }) {
   const { card, planned, done } = row;
-  const pct = Math.round((100 * Math.min(done, planned)) / planned);
+  const pct = planned ? Math.round((100 * Math.min(done, planned)) / planned) : 0;
   const routine = useRoutine();
   const lifts = useMemo(() => exerciseSetsFor(card.muscle, doneMap, routine), [card.muscle, doneMap, routine]);
   const spill = planned - card.sets;
+  const advice = volumeReport(routine).find(row => row.card === card)!;
   return (
     <article className="muscle-detail" aria-label={`${card.muscle} this week`} style={{ '--md-color': card.color } as CSSProperties}>
       <header className="muscle-detail-head">
@@ -291,11 +295,16 @@ function MuscleDetail({
         <em>{pct}%</em>
       </p>
       <span className="muscle-week-bar muscle-detail-bar" aria-hidden="true">
-        <span style={{ transform: `scaleX(${Math.min(1, done / planned)})`, background: card.fill }} />
+        <span style={{ transform: `scaleX(${Math.min(1, done / (planned || 1))})`, background: card.fill }} />
       </span>
       {last && today ? <p className="muscle-detail-last">Last trained {formatRecency(last, today)}</p> : done === 0 ? <p className="muscle-detail-last">No sets yet this week</p> : null}
 
       <div className="muscle-detail-plan">
+        {advice.delta ? <div data-level={advice.level}>
+          <h4>Volume Doctor</h4>
+          <p>ÉCORCHÉ {advice.target} → {planned} sets ({advice.change}) · <strong>{advice.label}</strong></p>
+          <p className="muscle-detail-note">{advice.note}</p>
+        </div> : <>
         <h4>Program&apos;s weekly target</h4>
         <p>
           {planned} sets a week counted here
@@ -307,6 +316,7 @@ function MuscleDetail({
           . Learn → Volume rates the plan <span className={`volume-verdict verdict-${card.verdict.tone}`}>{card.verdict.label}</span>.
         </p>
         <p className="muscle-detail-note">{card.note}</p>
+        </>}
       </div>
 
       <div className="muscle-detail-lifts">
