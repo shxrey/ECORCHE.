@@ -2,11 +2,13 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { announce, askToConfirm, showToast } from '@/components/overlays/feedback';
-import { moveSlot, removeSlot, swapExercise, type EditResult } from '@/lib/routine/edit';
-import { protocolPlan, resolveRoutine, resolveSlot } from '@/lib/routine/overrides';
+import { addExercise, moveSlot, removeSlot, setPrescription, swapExercise, type EditResult } from '@/lib/routine/edit';
+import { isPlain, MAX_SLOTS, protocolPlan, resolveRoutine, resolveSlot } from '@/lib/routine/overrides';
 import { routineDay, type RoutineDay } from '@/lib/routine/routine';
 import { sameValue } from '@/lib/sync/model';
 import { trainingStore, useTraining } from '@/lib/training/client';
+import { Prescription } from './Prescription';
+import { VolumeDoctor } from './VolumeDoctor';
 import { ExercisePicker } from './ExercisePicker';
 
 export default function DayEditor({ day, close }: { day: RoutineDay; close: () => void }) {
@@ -16,6 +18,7 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
   const [initial] = useState(() => original ?? protocolPlan(id));
   const [draft, setDraft] = useState(initial);
   const [swap, setSwap] = useState<string | null>(null);
+  const [adjust, setAdjust] = useState<string | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const changed = !sameValue(draft, initial);
@@ -47,6 +50,7 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
 
   return (
     <div ref={panel} tabIndex={-1} className="day-editor" role="region" aria-label="Edit day">
+      <div className="edit-main">
       <div className="edit-bar">
         <div><strong>{day.title} {day.letter}</strong><small aria-live="polite">Draft · {edited.totalSets} sets</small></div>
         <button onClick={close}>Cancel</button>
@@ -57,7 +61,7 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
         {edited.slots.map(({ key, ex }, index) => {
           const move = (to: number) => update(moveSlot(draft, key, to), ex.name + ' moved to position ' + (to + 1));
           return (
-            <li key={key} data-moving={drag === key || undefined}
+            <li key={key} data-open={adjust === key || undefined} data-moving={drag === key || undefined}
               onDragOver={event => { if (drag) event.preventDefault(); }}
               onDrop={event => {
                 event.preventDefault();
@@ -71,7 +75,12 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
                   setDrag(key);
                 }} onDragEnd={() => setDrag(null)}>{String(index + 1).padStart(2, '0')}</span>
               <div className="edit-lift"><strong>{ex.name}</strong>
-                <small>{ex.sets} × {ex.reps} · {ex.rir === 'FAILURE' ? 'Failure' : ex.rir + ' RIR'}</small>
+                {isPlain(ex.key) ? (
+                  <button className="rx-chip" aria-expanded={adjust === key} aria-label={'Edit prescription for ' + ex.name}
+                    onClick={() => setAdjust(adjust === key ? null : key)}>
+                    {ex.sets} × {ex.reps} · {ex.rir === 'FAILURE' ? 'Failure' : ex.rir + ' RIR'} <span aria-hidden="true">{adjust === key ? '−' : '+'}</span>
+                  </button>
+                ) : <small>{ex.sets} × {ex.reps} · {ex.rir} · Fixed pattern</small>}
               </div>
               <div className="edit-actions">
                 <button aria-label={'Move ' + ex.name + ' up'} disabled={!index} onClick={() => move(index - 1)}>↑</button>
@@ -80,23 +89,36 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
                 <button className="remove-lift" aria-label={'Remove ' + ex.name} disabled={edited.slots.length === 1}
                   onClick={() => update(removeSlot(draft, key), ex.name + ' removed')}>×</button>
               </div>
+              {adjust === key && isPlain(ex.key) && <Prescription key={ex.key} slot={draft.slots[index]}
+                change={values => update(setPrescription(draft, key, values), 'Prescription updated')} />}
             </li>
           );
         })}
       </ol>
+      <button className="add-lift" disabled={draft.slots.length >= MAX_SLOTS} onClick={() => setSwap('add')}>
+        {draft.slots.length >= MAX_SLOTS ? 'Day full · 20 exercises' : '+ Add exercise'}
+      </button>
       {original && <button className="reset-plan" disabled={stale} onClick={() => askToConfirm(
         'Reset this day to ÉCORCHÉ and discard this draft? Your logged sets and PRs stay. Ticks for replaced or removed sets will clear.',
         () => commit(true),
       )}>Reset day to ÉCORCHÉ</button>}
-      {replacing && <ExercisePicker routine={preview} dayId={id} replacing={replacing.ex} close={() => setSwap(null)}
+      </div>
+      <VolumeDoctor routine={preview} />
+      {swap && <ExercisePicker routine={preview} dayId={id} replacing={replacing?.ex} close={() => setSwap(null)}
         preview={ex => {
+          if (!replacing) return ex;
           const swap = swapExercise(draft, replacing.key, ex.key);
           if (!swap.ok) return ex;
           const index = swap.plan.slots.findIndex(slot => slot.slot === replacing.key);
           return resolveSlot(swap.plan.slots[index], index + 1).ex;
         }}
         choose={ex => {
-          update(swapExercise(draft, replacing.key, ex.key), 'Swapped for ' + ex.name);
+          if (replacing) update(swapExercise(draft, replacing.key, ex.key), 'Swapped for ' + ex.name);
+          else {
+            update(addExercise(id, draft, ex.key), 'Added ' + ex.name);
+            requestAnimationFrame(() => panel.current?.querySelector('.edit-list li:last-child')?.scrollIntoView({ block: 'center' }));
+          }
+          setAdjust(null);
           setSwap(null);
         }} />}
     </div>
