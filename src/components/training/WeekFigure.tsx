@@ -115,6 +115,7 @@ export function WeekFigure({
                 className={`fd-m wf-m fd-t-${tone}${state(mu.name)}`}
                 d={d}
                 data-group={mu.name}
+                data-unlit={!mu.share || undefined}
                 // a little sets done already reads (square root), while untouched muscles stay faint
                 style={{ '--o': (mu.share > 0 ? 0.36 + 0.64 * Math.sqrt(mu.share) : 0.24).toFixed(3) } as CSSProperties}
               />

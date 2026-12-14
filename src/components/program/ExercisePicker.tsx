@@ -19,7 +19,7 @@ function Tags({ ex }: { ex: Exercise }) {
 interface Props {
   routine: Routine;
   dayId: DayId;
-  replacing: Exercise;
+  replacing?: Exercise;
   close: () => void;
   /** Preview the exact prescription, labels and cues this lift will have in its new slot. */
   preview: (ex: Exercise) => Exercise;
@@ -33,7 +33,7 @@ export function ExercisePicker({ routine, dayId, replacing, close, preview, choo
   const logs = useTraining(s => s.logMap);
   const unit = useTraining(s => s.prefs.unit);
   const today = useToday();
-  const groups = pickerGroups({ routine, dayId, replacing: replacing.key, query });
+  const groups = pickerGroups({ routine, dayId, replacing: replacing?.key, query });
   const previous = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
 
@@ -48,15 +48,15 @@ export function ExercisePicker({ routine, dayId, replacing, close, preview, choo
   }, [detail]);
 
   return (
-    <dialog ref={dialog} className="science-panel exercise-picker" aria-label="Swap exercise"
+    <dialog ref={dialog} className="science-panel exercise-picker" aria-label={replacing ? 'Swap exercise' : 'Add exercise'}
       onCancel={e => { e.preventDefault(); if (detail) setDetail(null); else close(); }}
       onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <div className="app-modal science-panel-box">
         <div hidden={!!detail}>
           <button className="modal-close" aria-label="Close picker" onClick={close}>×</button>
-          <div className="science-panel-eyebrow">Replacing</div>
-          <h3>{replacing.name}</h3>
-          <Tags ex={replacing} />
+          <div className="science-panel-eyebrow">{replacing ? 'Replacing' : 'Exercise library'}</div>
+          <h3>{replacing?.name ?? 'Add exercise'}</h3>
+          {replacing && <Tags ex={replacing} />}
           <input type="search" aria-label="Search exercises" placeholder="Search exercises, muscles or equipment"
             value={query} onChange={e => setQuery(e.target.value)} />
           <div className="picker-results" key={query}>
@@ -89,7 +89,7 @@ export function ExercisePicker({ routine, dayId, replacing, close, preview, choo
             <div className="science-panel-eyebrow">Form &amp; science</div>
             <h3>{detail.name} {detail.nameSuffix?.text}</h3>
             <Tags ex={detail} />
-            <p className="swap-plan">After swap · {detail.sets} × {detail.reps} · {detail.rir === 'FAILURE' ? 'Failure' : detail.rir + ' RIR'}</p>
+            <p className="swap-plan">{replacing ? 'After swap' : 'Starting plan'} · {detail.sets} × {detail.reps} · {detail.rir === 'FAILURE' ? 'Failure' : detail.rir + ' RIR'}</p>
             <FormDemoSlot key={detail.key} exKey={detail.key} />
             <p>Open a demo online once to view it offline.</p>
             <div className="body-grid">{detail.blocks.map((block, i) => <DetailBlockView key={i} block={block} />)}</div>
