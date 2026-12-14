@@ -90,7 +90,7 @@ export function AccountNudge() {
 
     const show = (kind: NudgeKind, detail: NudgeDetail) => {
       // Never mid-workout: "Finish Workout" brings its own card.
-      if (inWorkoutMode() || !rules.offer(kind)) return;
+      if ((kind !== 'routine' && inWorkoutMode()) || !rules.offer(kind)) return;
       setLeaving(false);
       setPaused(false);
       setCard({ id: ++nextId, kind, words: nudgeWords(kind, { ...detail, weekSets: setsThisWeek(routineNow.current) }) });

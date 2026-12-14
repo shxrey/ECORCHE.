@@ -65,6 +65,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function nudgeWords(kind: NudgeKind, d: NudgeDetail = {}): NudgeWords {
   switch (kind) {
+    case 'routine':
+      return {
+        eyebrow: 'Program · Full access',
+        title: 'Make the split yours.',
+        body: 'Sign in to swap, remove and reorder exercises. Your routine follows you across devices.',
+        cta: 'Sign in to edit',
+      };
     case 'log':
       return {
         eyebrow: 'Saved in this browser only',

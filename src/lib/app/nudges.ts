@@ -21,7 +21,7 @@
  * Pure, so it's tested without a browser (nudges.test.ts).
  */
 
-export type NudgeKind = 'log' | 'note' | 'settings' | 'backup' | 'import' | 'pr' | 'session' | 'workout' | 'week';
+export type NudgeKind = 'log' | 'note' | 'settings' | 'backup' | 'import' | 'pr' | 'session' | 'workout' | 'week' | 'routine';
 
 /** How big a moment each one is: a bigger one may replace a smaller one on screen. */
 export const NUDGE_WEIGHT: Readonly<Record<NudgeKind, number>> = {
@@ -34,6 +34,7 @@ export const NUDGE_WEIGHT: Readonly<Record<NudgeKind, number>> = {
   session: 3,
   workout: 3,
   week: 4,
+  routine: 4,
 };
 
 /** From this weight up, a moment worth a card even during a quiet spell. */
@@ -199,6 +200,7 @@ export class NudgeGate {
   private allowed(kind: NudgeKind, t: number): boolean {
     const m = this.memory;
     if (this.inviting) return false;
+    if (kind === 'routine') return true; // An explicit tap on the locked editor.
     if (this.shown && NUDGE_WEIGHT[kind] <= NUDGE_WEIGHT[this.shown]) return false;
     if (m.seen.includes(kind) && !EVERY_TIME.has(kind) && m.actions < m.again) return false;
     const small = NUDGE_WEIGHT[kind] < BIG_MOMENT;

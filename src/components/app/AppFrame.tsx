@@ -9,6 +9,7 @@ import { TrainingRuntime } from '@/components/training/TrainingRuntime';
 import { WorkoutRuntime } from '@/components/training/WorkoutRuntime';
 import { useWorkoutMode } from '@/components/training/workout';
 import { loginUrl, needsAccount } from '@/lib/app/routes';
+import { useHydrated } from '@/lib/useHydrated';
 import { useUser } from '@/lib/supabase/useUser';
 import { useView } from '@/lib/view';
 import { AccountNudge } from './AccountNudge';
@@ -31,6 +32,7 @@ import { AppNav } from './AppNav';
  * long page, which has the whole original site.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
+  const hydrated = useHydrated();
   const pathname = usePathname();
   const auth = useUser();
   const workoutMode = useWorkoutMode();
@@ -51,6 +53,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div
       className="app-frame"
+      data-ready={hydrated && auth.status !== 'loading' ? '' : undefined}
       data-focus={focus ? '' : undefined}
       data-train={pathname === '/train' ? '' : undefined}
       data-week={pathname === '/week' ? '' : undefined}

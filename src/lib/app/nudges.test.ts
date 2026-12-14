@@ -34,6 +34,14 @@ function visit(storage = new Map<string, string>(), random = 0) {
 }
 
 describe('sign-in reminder cards', () => {
+  it('an explicit Edit day tap always explains how to unlock the editor', () => {
+    const v = visit();
+    v.gate.dismissed();
+    assert.equal(v.show('routine'), true);
+    assert.equal(v.show('routine'), true);
+    assert.equal(nudgeWords('routine').cta, 'Sign in to edit');
+  });
+
   it('show a kind once, then again after 10 more things done (with random at its lowest)', () => {
     const v = visit();
     assert.equal(v.show('log'), true);
