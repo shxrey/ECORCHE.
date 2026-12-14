@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHeader } from '@/components/app/PageHeader';
 import { ProgramDays } from '@/components/program/ProgramDays';
 import { Accent, SectionIntro } from '@/components/sections/SectionIntro';
 import { Standards } from '@/components/sections/Standards';
@@ -27,10 +26,6 @@ export default function ProgramPage() {
   return (
     <>
       <div className="section app-page">
-        <PageHeader eyebrow="Program" title={<>The <span className="accent">6-Day</span> Split</>}>
-          46 exercises and 132 hard sets a week: two sessions each of Legs, Push and Pull, then a rest day. Pick a day to see its exercises; tap one for
-          its cues and the science behind it.
-        </PageHeader>
         <ProgramDays />
       </div>
 
