@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { CATALOG_LIBRARY } from '@/content/catalog';
 import { exerciseByKey } from '@/content/program';
 import { measure, phaseAt, PROGRAM_TEMPO, progressOf, renderView, repLength, startOf, tempoOf } from '@/lib/formDemo/demo';
 import { dist, reach } from '@/lib/formDemo/math';
@@ -45,12 +46,21 @@ describe('every demo', () => {
   for (const [key, entries] of Object.entries(DEMO_TABLE)) for (const e of entries) linked.set(e.id, [...(linked.get(e.id) ?? []), key]);
 
   test('goes with real exercises, and every linked demo exists', async () => {
-    for (const key of Object.keys(DEMO_TABLE)) assert.ok(exerciseByKey[key], `${key} is not an exercise in program.ts`);
+    for (const key of Object.keys(DEMO_TABLE)) assert.ok(exerciseByKey[key] || CATALOG_LIBRARY[key], `${key} is not an exercise in program.ts or the library`);
     const ids = new Set(ALL_DEMOS.map((d) => d.id));
     assert.equal(ids.size, ALL_DEMOS.length, 'two demos share an id');
     for (const id of linked.keys()) assert.ok(ids.has(id), `${id} is linked to an exercise but missing from all.ts`);
     for (const id of ids) assert.ok(linked.has(id), `${id} isn't linked to any exercise in index.ts`);
     for (const entries of Object.values(DEMO_TABLE)) for (const e of entries) assert.equal((await e.load()).id, e.id);
+  });
+
+  test('the library’s own demos are drafts until checked, and a library exercise shows only its own draft or a published demo', () => {
+    for (const key of Object.keys(CATALOG_LIBRARY)) {
+      for (const e of DEMO_TABLE[key] ?? []) assert.ok(e.id === key || e.checked, `${key} borrows the draft ${e.id}`);
+    }
+    const drafts = Object.keys(CATALOG_LIBRARY).filter((key) => DEMO_TABLE[key]?.some((e) => e.id === key && !e.checked));
+    assert.ok(drafts.length >= 30, `${drafts.length} library drafts`);
+    for (const key of drafts) assert.deepEqual(demosFor(key, false), [], `${key} is hidden on the live site`);
   });
 
   test('every exercise in the program has one', () => {

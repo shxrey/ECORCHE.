@@ -11,14 +11,17 @@
  * Within a group, exercises that can go in the day come before the ones
  * already in it (greyed out: an exercise goes in a day once). Swapping,
  * the same lift comes next (the A/B twin), then the most muscle tags in
- * common; then the program's order. Every exercise but the one being
- * replaced is listed once.
+ * common; then the library's order (the protocol's 46 in the program's
+ * order, then the bigger library, then the lifter's own). Every exercise but
+ * the one being replaced is listed once; archived own exercises aren't.
  */
-import { EQUIPMENT, LIBRARY, PATTERNS } from '@/content/library';
+import { EQUIPMENT, PATTERNS } from '@/content/library';
 import type { DayId, Exercise } from '@/content/types';
 import { volumeCards } from '@/content/volume';
 import { weekMusclesOf } from '@/lib/training/volume';
-import { LIBRARY_EXERCISES, type ExerciseId, type Routine } from './routine';
+import { CUSTOM_EQUIPMENT } from './custom';
+import { pageDirectory, type ExerciseDirectory, type ExerciseFacts } from './directory';
+import type { ExerciseId, Routine } from './routine';
 
 export interface PickerRow {
   /** The exercise as the protocol prescribes it. `ex.key` is its exercise ID. */
@@ -47,6 +50,8 @@ export interface PickerRequest {
    * finds the rear delts but not the forearms.
    */
   query?: string;
+  /** What there is to pick from (default: the page's). */
+  directory?: ExerciseDirectory;
 }
 
 interface Candidate extends PickerRow {
@@ -66,35 +71,44 @@ const words = (text: string) =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-function searchWords(ex: Exercise): string[] {
-  const facts = LIBRARY[ex.key];
+const searchCache = new WeakMap<Exercise, string[]>();
+
+function searchWords(ex: Exercise, facts: ExerciseFacts | undefined): string[] {
+  const hit = searchCache.get(ex);
+  if (hit) return hit;
   const parts = [ex.name, ex.nameSuffix?.text ?? '', ...ex.tags.map((tag) => tag.label), ...weekMusclesOf(ex)];
-  if (facts) parts.push(PATTERNS[facts.pattern], EQUIPMENT[facts.equipment], facts.lift);
-  return words(parts.join(' '));
+  if (facts) {
+    parts.push(facts.equipment in EQUIPMENT ? EQUIPMENT[facts.equipment as keyof typeof EQUIPMENT] : CUSTOM_EQUIPMENT[facts.equipment]);
+    // An own exercise's lift is its ID: nothing to search for.
+    if (facts.pattern) parts.push(PATTERNS[facts.pattern], facts.lift);
+  }
+  const out = words(parts.join(' '));
+  searchCache.set(ex, out);
+  return out;
 }
 
 const byPlace = (a: Candidate, b: Candidate) => Number(a.inDay) - Number(b.inDay) || a.order - b.order;
 
 /** Closest to `old` first: free before greyed out, the same lift, the most muscle tags in common, then the program's order. */
-function byFit(old: Exercise) {
-  const lift = LIBRARY[old.key]?.lift;
+function byFit(old: Exercise, dir: ExerciseDirectory) {
+  const lift = dir.facts(old.key)?.lift;
   const oldTags = new Set(tagIds(old));
-  const sameLift = (c: Candidate) => Number(lift !== undefined && LIBRARY[c.ex.key]?.lift === lift);
+  const sameLift = (c: Candidate) => Number(lift !== undefined && dir.facts(c.ex.key)?.lift === lift);
   const shared = (c: Candidate) => tagIds(c.ex).filter((id) => oldTags.has(id)).length;
   return (a: Candidate, b: Candidate) =>
     Number(a.inDay) - Number(b.inDay) || sameLift(b) - sameLift(a) || shared(b) - shared(a) || a.order - b.order;
 }
 
 /** The picker's groups for one day, in order. Empty groups are left out. */
-export function pickerGroups({ routine, dayId, replacing, query = '' }: PickerRequest): PickerGroup[] {
+export function pickerGroups({ routine, dayId, replacing, query = '', directory: dir = pageDirectory() }: PickerRequest): PickerGroup[] {
   const daysOf = new Map<ExerciseId, DayId[]>();
   for (const day of routine.days) for (const slot of day.slots) daysOf.set(slot.ex.key, [...(daysOf.get(slot.ex.key) ?? []), day.id]);
 
   const wanted = words(query);
-  let rest: Candidate[] = LIBRARY_EXERCISES.flatMap((ex, order) => {
+  let rest: Candidate[] = dir.list.flatMap((ex, order) => {
     if (ex.key === replacing) return [];
     if (wanted.length) {
-      const have = searchWords(ex);
+      const have = searchWords(ex, dir.facts(ex.key));
       if (!wanted.every((word) => have.some((w) => w.startsWith(word)))) return [];
     }
     const on = daysOf.get(ex.key) ?? [];
@@ -108,12 +122,12 @@ export function pickerGroups({ routine, dayId, replacing, query = '' }: PickerRe
     if (picked.length) groups.push({ title, rows: picked.sort(order).map(({ ex, inDay, alsoOn }) => ({ ex, inDay, alsoOn })) });
   };
 
-  const old = LIBRARY_EXERCISES.find((ex) => ex.key === replacing);
+  const old = replacing === undefined ? undefined : dir.get(replacing);
   if (old) {
     const main = mainMuscle(old);
-    const pattern = LIBRARY[old.key]?.pattern;
-    take('Best matches', (c) => mainMuscle(c.ex) === main && LIBRARY[c.ex.key]?.pattern === pattern, byFit(old));
-    take('Same muscle', (c) => mainMuscle(c.ex) === main, byFit(old));
+    const pattern = dir.facts(old.key)?.pattern;
+    take('Best matches', (c) => mainMuscle(c.ex) === main && pattern !== undefined && dir.facts(c.ex.key)?.pattern === pattern, byFit(old, dir));
+    take('Same muscle', (c) => mainMuscle(c.ex) === main, byFit(old, dir));
   }
   for (const card of volumeCards) take(card.muscle, (c) => mainMuscle(c.ex) === card.muscle.toLowerCase(), byPlace);
   take('Other', () => true, byPlace);

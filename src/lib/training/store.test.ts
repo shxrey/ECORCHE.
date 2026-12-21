@@ -56,6 +56,7 @@ describe('loading saved data', () => {
       timers: { legsA: NOW.getTime() - 60_000 }, // over 6 hours old, or not a time: dropped
       prefs: { autoRest: false, audio: true, highContrast: true, mesocycleWeek: 6, unit: 'lb' },
       routine: { v: 1, days: {} },
+      custom: { v: 1, items: {} },
     });
   });
 

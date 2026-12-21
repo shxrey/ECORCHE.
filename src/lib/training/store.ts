@@ -16,6 +16,9 @@
  */
 import { addExercise, moveSlot, removeSlot, setPrescription, swapExercise, type EditResult, type Refusal } from '@/lib/routine/edit';
 import { checkDay, NO_EDITS, protocolPlan, readRoutine, resolveRoutine, routineFromState, savedRoutine, setsLost, type DayPlan, type RoutineOverrides, type SlotPlan } from '@/lib/routine/overrides';
+import { customFromState, NO_CUSTOM, readCustom, savedCustom, type CustomExerciseDef } from '@/lib/routine/custom';
+import { baseDirectory, onCatalog, withCustom, type ExerciseDirectory } from '@/lib/routine/directory';
+import { isOwnId, newOwnId } from '@/lib/exerciseIds';
 import type { DayId } from '@/content/types';
 import type { ExerciseId, Routine, RoutineDay, SlotKey } from '@/lib/routine/routine';
 import { applyBackup, datedLogs, datedNotes, SCHEMA_VERSION, type BackupContents } from './backup';
@@ -49,6 +52,8 @@ export const STORAGE_KEYS = {
   unit: 'hb_weightUnit_v1',
   /** The lifter's edited days, {"v": 1, "days": {…}} (src/lib/routine/overrides.ts). Missing: the protocol. */
   routine: 'hb_routine_v1',
+  /** The exercises the lifter made, {"v": 1, "items": {…}} (src/lib/routine/custom.ts). Missing: none. */
+  custom: 'hb_custom_exercises_v1',
 } as const;
 
 const TRAINING_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
@@ -70,7 +75,7 @@ export interface KeyValueStorage {
 }
 
 export function emptyTrainingState(): TrainingState {
-  return { doneMap: {}, logMap: {}, notesMap: {}, sessionsMap: {}, timers: {}, prefs: normalizePrefs(null), routine: NO_EDITS };
+  return { doneMap: {}, logMap: {}, notesMap: {}, sessionsMap: {}, timers: {}, prefs: normalizePrefs(null), routine: NO_EDITS, custom: NO_CUSTOM };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
@@ -123,6 +128,8 @@ export function loadTrainingState(storage: KeyValueStorage, now: Date = new Date
     return v === null ? fallback : !!v;
   };
   const week = parseInt(storage.getItem(STORAGE_KEYS.trainingWeek) ?? '', 10);
+  // Own exercises first: the routine's days may hold them.
+  const custom = readCustom(readJson(storage, STORAGE_KEYS.custom))?.custom ?? NO_CUSTOM;
   return {
     migrated,
     state: {
@@ -138,7 +145,8 @@ export function loadTrainingState(storage: KeyValueStorage, now: Date = new Date
         mesocycleWeek: week >= 1 && week <= 6 ? week : 1,
         unit: storage.getItem(STORAGE_KEYS.unit) === 'lb' ? 'lb' : 'kg',
       },
-      routine: readRoutine(readJson(storage, STORAGE_KEYS.routine))?.routine ?? NO_EDITS,
+      routine: readRoutine(readJson(storage, STORAGE_KEYS.routine), withCustom(baseDirectory(), custom))?.routine ?? NO_EDITS,
+      custom,
     },
   };
 }
@@ -185,6 +193,24 @@ export class TrainingStore {
       this.flush();
       this.write(STORAGE_KEYS.schemaVersion, String(SCHEMA_VERSION));
     }
+    // The bigger library can arrive after the store (the app pages register
+    // it): days holding its exercises were read as a newer version's until then.
+    onCatalog(() => this.recheckRoutine());
+  }
+
+  /** Every exercise this store knows: the page's library and the lifter's own. The same object until either changes. */
+  directory = (): ExerciseDirectory => withCustom(baseDirectory(), this.state.custom);
+
+  /**
+   * Reads the routine again against the exercises known now. A day this
+   * store couldn't read (a newer version's) may be readable now, or the other
+   * way round; either way nothing saved changes shape (savedRoutine keeps
+   * newer days exactly as they were).
+   */
+  private recheckRoutine(): void {
+    const s = this.state;
+    const routine = readRoutine(savedRoutine(s.routine), this.directory())?.routine ?? NO_EDITS;
+    if (!sameValue(routine, s.routine)) this.commit({ ...s, routine });
   }
 
   // ---------- reading ----------
@@ -241,6 +267,7 @@ export class TrainingStore {
     if (b.mesocycleWeek !== a.mesocycleWeek) this.write(STORAGE_KEYS.trainingWeek, String(b.mesocycleWeek));
     if (b.unit !== a.unit) this.write(STORAGE_KEYS.unit, b.unit);
     if (next.routine !== prev.routine) this.write(STORAGE_KEYS.routine, JSON.stringify(savedRoutine(next.routine)));
+    if (next.custom !== prev.custom) this.write(STORAGE_KEYS.custom, JSON.stringify(savedCustom(next.custom)));
 
     for (const listener of this.listeners) listener();
   }
@@ -314,13 +341,16 @@ export class TrainingStore {
   // ---------- the routine ----------
 
   private resolvedFrom: RoutineOverrides | null = null;
+  private resolvedWith: ExerciseDirectory | null = null;
   private resolved: Routine | null = null;
 
-  /** The routine the pages draw: the protocol with the lifter's edited days. The same object until the routine changes. */
+  /** The routine the pages draw: the protocol with the lifter's edited days. The same object until the routine or the exercises change. */
   getRoutine = (): Routine => {
-    if (this.resolvedFrom !== this.state.routine || !this.resolved) {
+    const dir = this.directory();
+    if (this.resolvedFrom !== this.state.routine || this.resolvedWith !== dir || !this.resolved) {
       this.resolvedFrom = this.state.routine;
-      this.resolved = resolveRoutine(this.state.routine);
+      this.resolvedWith = dir;
+      this.resolved = resolveRoutine(this.state.routine, dir);
     }
     return this.resolved;
   };
@@ -341,12 +371,12 @@ export class TrainingStore {
 
   /** Puts `exercise` in a slot. The slot's ticks this week are cleared; the undo brings back the old exercise and its ticks. */
   swapExercise(dayId: DayId, slot: SlotKey, exercise: ExerciseId): RoutineChange {
-    return this.editDay(dayId, (plan) => swapExercise(plan, slot, exercise));
+    return this.editDay(dayId, (plan) => swapExercise(plan, slot, exercise, this.directory()));
   }
 
   /** Adds `exercise` at the end of the day, in a new slot. */
   addExercise(dayId: DayId, exercise: ExerciseId): RoutineChange {
-    return this.editDay(dayId, (plan) => addExercise(dayId, plan, exercise));
+    return this.editDay(dayId, (plan) => addExercise(dayId, plan, exercise, this.directory()));
   }
 
   /** Takes a slot out of the day, with its ticks this week. */
@@ -361,13 +391,13 @@ export class TrainingStore {
 
   /** Changes a plain slot's sets, reps or RIR. Ticks for sets it no longer has are cleared. */
   setPrescription(dayId: DayId, slot: SlotKey, changes: Partial<Pick<SlotPlan, 'sets' | 'reps' | 'rir'>>): RoutineChange {
-    return this.editDay(dayId, (plan) => setPrescription(plan, slot, changes));
+    return this.editDay(dayId, (plan) => setPrescription(plan, slot, changes, this.directory()));
   }
 
   /** Saves a whole day at once (the Program editor's Save), checked as strictly as a saved one. */
   saveDay(dayId: DayId, plan: DayPlan): RoutineChange {
     if (!this.planOf(dayId)) return { ok: false, refused: 'read-only' };
-    const check = checkDay(dayId, plan);
+    const check = checkDay(dayId, plan, this.directory());
     return check.kind === 'plan' ? this.changeDays({ [dayId]: check.plan }) : { ok: false, refused: 'invalid' };
   }
 
@@ -400,7 +430,7 @@ export class TrainingStore {
     if (sameValue(days, before.days) && !putBack.length) return { ok: true, undo: () => {} };
     const routine: RoutineOverrides = { ...before, days };
     const ids = Object.keys(changes) as DayId[];
-    const cleared = ids.flatMap(id => setsLost(id, before.days[id], days[id]))
+    const cleared = ids.flatMap(id => setsLost(id, before.days[id], days[id], this.directory()))
       .map(({ slot, idx }) => setKey(slot, idx)).filter(key => s.doneMap[key]);
     const doneMap = { ...s.doneMap };
     for (const key of cleared) delete doneMap[key];
@@ -415,6 +445,37 @@ export class TrainingStore {
       this.changeDays(previous, cleared);
     };
     return { ok: true, undo };
+  }
+
+  // ---------- the lifter's own exercises ----------
+
+  /**
+   * Saves a new exercise the lifter made and returns its ID (null in the
+   * rare case a fresh ID is already taken: try again).
+   */
+  createExercise(def: CustomExerciseDef, id: string = newOwnId()): string | null {
+    const s = this.state;
+    if (!isOwnId(id) || s.custom.items[id] || s.custom.newer?.[id] !== undefined) return null;
+    this.commit({ ...s, custom: { ...s.custom, items: { ...s.custom.items, [id]: def } } });
+    return id;
+  }
+
+  /** Changes one of the lifter's own exercises (its ID, and so its history, stay). False for one this version can't edit. */
+  updateExercise(id: string, def: CustomExerciseDef): boolean {
+    const s = this.state;
+    if (!s.custom.items[id]) return false;
+    if (sameValue(s.custom.items[id], def)) return true;
+    this.commit({ ...s, custom: { ...s.custom, items: { ...s.custom.items, [id]: def } } });
+    return true;
+  }
+
+  /** Archives one (the picker leaves it out; its history and any day holding it stay), or brings it back. */
+  archiveExercise(id: string, archived: boolean): boolean {
+    const def = this.state.custom.items[id];
+    if (!def) return false;
+    const rest: CustomExerciseDef = { ...def };
+    delete rest.archived;
+    return this.updateExercise(id, archived ? { ...rest, archived: true } : rest);
   }
 
   // ---------- logging ----------
@@ -476,7 +537,11 @@ export class TrainingStore {
 
   /** Applies a checked backup (see backup.readBackup) after the lifter confirms, and saves it at once. */
   importBackup(contents: BackupContents): void {
-    this.commit(applyBackup(this.state, contents));
+    const next = applyBackup(this.state, contents);
+    // Its days were read with the file's own exercises; read them with everything this store now knows.
+    const dir = withCustom(baseDirectory(), next.custom);
+    const routine = readRoutine(savedRoutine(next.routine), dir)?.routine ?? NO_EDITS;
+    this.commit({ ...next, routine: sameValue(routine, next.routine) ? next.routine : routine });
     this.flush();
   }
 
@@ -490,9 +555,11 @@ export class TrainingStore {
    */
   applyState = (next: LegacyState): void => {
     const copy = structuredClone(next);
-    const incoming = routineFromState(copy.routine);
+    const incomingCustom = customFromState(copy.custom);
+    const custom = sameValue(incomingCustom, this.state.custom) ? this.state.custom : incomingCustom;
+    const incoming = routineFromState(copy.routine, withCustom(baseDirectory(), custom));
     const routine = sameValue(incoming, this.state.routine) ? this.state.routine : incoming;
-    this.commit({ ...copy, timers: freshTimers(copy.timers, this.now().getTime()), prefs: normalizePrefs(copy.prefs), routine });
+    this.commit({ ...copy, timers: freshTimers(copy.timers, this.now().getTime()), prefs: normalizePrefs(copy.prefs), routine, custom });
     this.flush();
   };
 

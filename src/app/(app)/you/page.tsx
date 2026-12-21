@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AccountSection } from '@/components/account/AccountSection';
+import { OwnExercises } from '@/components/app/OwnExercises';
 import { PageHeader } from '@/components/app/PageHeader';
 import { RoutineSetting } from '@/components/app/RoutineSetting';
 import { ThemeSetting } from '@/components/app/ThemeSetting';
@@ -33,6 +34,15 @@ export default function YouPage() {
         <h2 id="you-appearance">Appearance</h2>
         <ThemeSetting />
         <p className="you-note">Light is easier to read in a bright gym or outdoors. &ldquo;Phone&rdquo; follows your phone&apos;s own light or dark setting. Kept on this device.</p>
+      </section>
+
+      <section className="you-group" aria-labelledby="you-exercises">
+        <h2 id="you-exercises">Your exercises</h2>
+        <OwnExercises />
+        <p className="you-note">
+          Exercises you make appear in the exercise picker on Program, under their main muscle. They go in your backups and sync to your account. Archiving
+          one hides it from the picker; its history stays.
+        </p>
       </section>
 
       <section className="you-group" aria-labelledby="you-data">

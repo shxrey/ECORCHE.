@@ -9,6 +9,7 @@
  * derived values (progress, counts) in the component.
  */
 import { useSyncExternalStore } from 'react';
+import { providePageDirectory } from '@/lib/routine/directory';
 import { dateKey } from './dates';
 import { emptyTrainingState, TrainingStore } from './store';
 import type { TrainingState } from './types';
@@ -18,9 +19,14 @@ const writeErrorListeners = new Set<(error: unknown) => void>();
 
 /** The page's store, created on first use (browser only). */
 export function trainingStore(): TrainingStore {
-  store ??= new TrainingStore(window.localStorage, {
-    onWriteError: (error) => writeErrorListeners.forEach((listener) => listener(error)),
-  });
+  if (!store) {
+    const made = new TrainingStore(window.localStorage, {
+      onWriteError: (error) => writeErrorListeners.forEach((listener) => listener(error)),
+    });
+    store = made;
+    // The routine's rules default to this page's exercises, the lifter's own included.
+    providePageDirectory(made.directory);
+  }
   return store;
 }
 

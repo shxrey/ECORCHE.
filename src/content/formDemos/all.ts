@@ -7,6 +7,14 @@ import { cableCrunch, hangingLegRaise } from './core';
 import { bayesianCurl, ezPreacherCurl, hammerPreacherCurl } from './curls';
 import { cableCrossover, cableFly, reverseCrossover } from './flyes';
 import { legExtension } from './legExtension';
+import { dumbbellLateralRaise, hammerCurl, inclineDumbbellCurl, skullCrusher, standingCableCrunch } from './libraryArms';
+import { dumbbellOverheadExtension, ezBarCurl, hangingKneeRaise, reverseEzBarCurl } from './libraryArmsCore';
+import { chestSupportedTBarRow, chinUp, facePull, neutralGripPullUp, weightedPullUp } from './libraryBack';
+import { inclineBarbellPress, pecDeckFly, weightedChestDip } from './libraryChest';
+import { barbellHipThrust, bulgarianSplitSquat, hackSquat, lyingLegCurl, seatedLegCurl } from './libraryLegs';
+import { frontSquat, goodMorning, singleLegCalfRaise, splitSquat } from './libraryLower';
+import { arnoldPress, barbellOverheadPress, closeGripBenchPress, dumbbellBenchPress, machineChestPress } from './libraryPresses';
+import { barbellRow, dumbbellRow } from './libraryPulls';
 import { legPress } from './legPress';
 import { machineShoulderPress } from './machineShoulderPress';
 import { cableLateralRaise, crossbodyLateralRaise } from './raises';
@@ -63,4 +71,39 @@ export const ALL_DEMOS: Demo[] = [
   closeGripRow,
   barbellShrug,
   hammerPreacherCurl,
+  // the bigger library (Phase 2, batch 1: drafts)
+  inclineBarbellPress,
+  weightedChestDip,
+  pecDeckFly,
+  weightedPullUp,
+  chinUp,
+  chestSupportedTBarRow,
+  facePull,
+  hackSquat,
+  bulgarianSplitSquat,
+  seatedLegCurl,
+  lyingLegCurl,
+  barbellHipThrust,
+  hammerCurl,
+  inclineDumbbellCurl,
+  skullCrusher,
+  dumbbellLateralRaise,
+  standingCableCrunch,
+  // batch 2 (drafts)
+  dumbbellBenchPress,
+  closeGripBenchPress,
+  machineChestPress,
+  barbellOverheadPress,
+  arnoldPress,
+  barbellRow,
+  dumbbellRow,
+  neutralGripPullUp,
+  frontSquat,
+  splitSquat,
+  goodMorning,
+  singleLegCalfRaise,
+  ezBarCurl,
+  reverseEzBarCurl,
+  dumbbellOverheadExtension,
+  hangingKneeRaise,
 ];
