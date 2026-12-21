@@ -9,6 +9,7 @@ import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore } from '@/lib/training/client';
 import { parseExerciseHash, requestOpenExercise } from '@/lib/training/jump';
 import { nextSession } from '@/lib/training/next';
+import { useHydrated } from '@/lib/useHydrated';
 import { parseDayHash, viewStore } from '@/lib/view';
 
 /**
@@ -50,8 +51,13 @@ export function TrainEffects() {
   useEffect(() => {
     routineNow.current = routine;
   });
+  // Only once this device's data is read: the page is drawn and hydrated with
+  // the protocol, and the lifter's own routine (an added "#push-a9", a day
+  // with fewer exercises) arrives in the render after.
+  const hydrated = useHydrated();
 
   useEffect(() => {
+    if (!hydrated) return;
     /** True when the address was an old anchor for another page, and the lifter is on the way there. */
     const forwardOldAnchor = () => {
       const target = legacyAnchorTarget(window.location.hash);
@@ -108,7 +114,7 @@ export function TrainEffects() {
       stopFollowingSync();
       window.removeEventListener('hashchange', onHashChange);
     };
-  }, [router]);
+  }, [router, hydrated]);
 
   return null;
 }
