@@ -35,6 +35,14 @@ export interface RoutineDay extends Omit<Day, 'id' | 'exerciseKeys'> {
   slots: readonly RoutineSlot[];
   /** Every set dot on the day. */
   totalSets: number;
+  /** The lifter's own day: it no longer follows the protocol. */
+  edited?: true;
+  /**
+   * Saved by a newer version of the app, which this one can't read. It's
+   * drawn as the protocol and can't be edited here ("Update the app to edit
+   * this day"), so this version never overwrites it.
+   */
+  readOnly?: true;
 }
 
 export interface Routine {
@@ -67,6 +75,11 @@ export const EXERCISE_IDS: ReadonlySet<ExerciseId> = new Set(exercises.map((ex) 
  * program's order: what the exercise picker lists. V1: the protocol's 46.
  */
 export const LIBRARY_EXERCISES: readonly Exercise[] = exercises;
+
+/** The exercise with this ID, as the protocol prescribes it. */
+export function exerciseById(id: ExerciseId): Exercise | undefined {
+  return Object.prototype.hasOwnProperty.call(exerciseByKey, id) ? exerciseByKey[id] : undefined;
+}
 
 /** The day with this id ("pushA"). */
 export function routineDay(routine: Routine, id: string): RoutineDay | undefined {

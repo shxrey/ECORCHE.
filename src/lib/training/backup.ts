@@ -6,7 +6,9 @@
  *   - {app, exportedAt, doneMap}                                  (July 2026)
  *   - … plus logMap, notesMap, sessionsMap                        (August 2026)
  *   - schemaVersion 2, plus preferences {autoRestEnabled, audioEnabled}
- *   - schemaVersion 3: notes are dated; preferences add weightUnit (today)
+ *   - schemaVersion 3: notes are dated; preferences add weightUnit
+ *   - … plus routine, the lifter's edited days, with its own v (December 2026).
+ *     schemaVersion stays 3: the store reads it as "logs and notes are dated"
  *   - logs saved before they were dated ({set: entry} per exercise) and
  *     undated notes (one string per exercise) are filed under today
  *
@@ -16,7 +18,14 @@
  * counts (sessionsMap) and the preferences: only real days with whole counts,
  * and only the known settings with the right kind of value. A section that
  * isn't an object at all (a list, a number) counts as missing.
+ *
+ * A routine section is read as strictly as hb_routine_v1 (overrides.ts): a
+ * malformed day is dropped and follows the protocol, and the file's ticks
+ * are kept only for slots in the file's own routine. A file without one
+ * leaves the current routine as it is.
  */
+import { editedDayCount, readRoutine, resolveRoutine, savedRoutine, type RoutineOverrides } from '../routine/overrides';
+import { slotKeysOf } from '../routine/routine';
 import { isCalendarDateKey, isDateKey } from './dates';
 import type { DoneMap, LogEntry, LogMap, NotesMap, SessionsMap, TrainingState, WeightUnit } from './types';
 
@@ -42,6 +51,8 @@ export interface BackupFile {
   notesMap: NotesMap;
   sessionsMap: SessionsMap;
   preferences: BackupPreferences;
+  /** The lifter's edited days ({"v": 1, "days": {}} for the protocol). Older versions ignore it. */
+  routine: ReturnType<typeof savedRoutine>;
 }
 
 /** The file "Export Backup" saves (pretty-printed JSON, the same field order as ever). */
@@ -55,6 +66,7 @@ export function buildBackup(state: TrainingState, now: Date): BackupFile {
     notesMap: state.notesMap,
     sessionsMap: state.sessionsMap,
     preferences: { autoRestEnabled: state.prefs.autoRest, audioEnabled: state.prefs.audio, weightUnit: state.prefs.unit },
+    routine: savedRoutine(state.routine),
   };
 }
 
@@ -196,6 +208,8 @@ export interface BackupContents {
   notesMap: NotesMap | null;
   sessionsMap: SessionsMap | null;
   preferences: Partial<BackupPreferences> | null;
+  /** null = the file has none (or not a readable one), so the current routine is kept. */
+  routine: RoutineOverrides | null;
 }
 
 export type ReadResult = { ok: true; contents: BackupContents; summary: string } | { ok: false; reason: 'too-large' | 'not-a-backup' };
@@ -204,7 +218,7 @@ export type ReadResult = { ok: true; contents: BackupContents; summary: string }
 export interface KnownKeys {
   /** Every exercise: logs and notes are filed by exercise, in the routine or not. */
   exercises: ReadonlySet<string>;
-  /** Every slot in the routine: ticks are filed by slot. */
+  /** Every slot in the current routine: ticks are filed by slot. A file with its own routine uses that one's. */
   slots: ReadonlySet<string>;
 }
 
@@ -236,12 +250,14 @@ export function readBackup(text: string, known: KnownKeys, today: string, sizeBy
   const notes = section('notesMap');
   const sessions = section('sessionsMap');
   const preferences = section('preferences');
+  const routine = readRoutine(section('routine'))?.routine ?? null;
   const contents: BackupContents = {
-    doneMap: cleanDoneMap(done, known.slots),
+    doneMap: cleanDoneMap(done, routine ? slotKeysOf(resolveRoutine(routine)) : known.slots),
     logMap: logs && cleanLogMap(datedLogs(logs, today), known.exercises),
     notesMap: notes && cleanNotesMap(datedNotes(notes, today), known.exercises),
     sessionsMap: sessions && cleanSessionsMap(sessions),
     preferences: preferences && cleanPreferences(preferences),
+    routine,
   };
   return { ok: true, contents, summary: importSummary(contents) };
 }
@@ -258,10 +274,12 @@ export function importSummary(c: BackupContents): string {
   const notes = Object.values(c.notesMap ?? {}).reduce((n, dates) => n + Object.keys(dates).length, 0);
   if (notes) parts.push(plural(notes, 'note', 'notes'));
   if (c.preferences) parts.push('your saved preferences');
+  const edited = c.routine ? editedDayCount(c.routine) : 0;
+  if (edited) parts.push(`your routine (${plural(edited, 'edited day', 'edited days')})`);
   return `This backup contains ${parts.join(', ')}. Importing will replace your current progress with this data — this can't be undone. Continue?`;
 }
 
-/** The state after importing: the doneMap is replaced, the other maps only if the file has them; known preferences are applied. */
+/** The state after importing: the doneMap is replaced, the other maps and the routine only if the file has them; known preferences are applied. */
 export function applyBackup(state: TrainingState, c: BackupContents): TrainingState {
   const p = c.preferences;
   return {
@@ -270,6 +288,7 @@ export function applyBackup(state: TrainingState, c: BackupContents): TrainingSt
     logMap: c.logMap ?? state.logMap,
     notesMap: c.notesMap ?? state.notesMap,
     sessionsMap: c.sessionsMap ?? state.sessionsMap,
+    routine: c.routine ?? state.routine,
     prefs: {
       ...state.prefs,
       ...(typeof p?.autoRestEnabled === 'boolean' && { autoRest: p.autoRestEnabled }),
