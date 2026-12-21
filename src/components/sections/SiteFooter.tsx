@@ -1,13 +1,14 @@
 import { DocumentLink } from '@/components/DocumentLink';
 import { FEEDBACK_HREF } from '@/lib/feedback';
 import { SUPPORT_EMAIL } from '@/lib/site';
+import { BrandLockup } from '@/components/brand/Brand';
 
 /** The page footer: brand, disclaimer, legal links and the signature. */
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="logo-text">
-        ÉCORCHÉ<span>.</span>
+      <div className="logo-text brand-lockup">
+        <BrandLockup />
       </div>
       <p>Built for hypertrophy. Backed by research. No excuses. Push, Pull, Legs — one complete week.</p>
       <p style={{ marginTop: '8px', fontSize: '12px' }}>Not medical advice. Consult a physician before beginning any exercise program.</p>

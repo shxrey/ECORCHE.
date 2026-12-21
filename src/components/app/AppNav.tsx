@@ -15,6 +15,7 @@ import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
 import { useHydrated } from '@/lib/useHydrated';
 import { IconLearn, IconLock, IconProgram, IconTrain, IconWeek, IconYou } from './icons';
+import { BrandLockup } from '@/components/brand/Brand';
 
 const PAGES: { href: string; label: string; Icon: ComponentType }[] = [
   { href: '/train', label: 'Train', Icon: IconTrain },
@@ -45,12 +46,12 @@ export function AppNav({ pathname, auth }: { pathname: string; auth: AuthState }
   return (
     <nav className="app-nav" aria-label="Main">
       {guest ? (
-        <DocumentLink href="/" className="app-brand nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <DocumentLink href="/" className="app-brand nav-logo brand-lockup">
+          <BrandLockup />
         </DocumentLink>
       ) : (
-        <Link href="/train" className="app-brand nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <Link href="/train" className="app-brand nav-logo brand-lockup">
+          <BrandLockup />
         </Link>
       )}
       <ul className="app-nav-list">
