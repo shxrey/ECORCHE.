@@ -3,7 +3,7 @@
 **Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
 tags and the picker's order, is open (#16). PR 3, the routine's data, is open on top of it (#18),
 and PR 4, Train and Week following the routine (#19), builds on PR 3. PR 5 adds migration
-0009 and sync on top of #19. PRs 2–5 are unmerged. Production is still on migration 0008.
+0009 and sync on top of #19 (#20). PR 6 builds the first part of the Program editor on #20. PRs 2–5 are unmerged. Production is still on migration 0008.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -394,6 +394,7 @@ rough.
    - The guest padlock and nudge, and the head-script flag.
    - The editor and picker load only when Edit is pressed.
    - e2e on a phone and a wide screen, dark and light.
+   - `ProgramDays` imports `DayEditor` and its picker on Edit day. Open it online once so the service worker can cache it for offline use. A draft stays in memory until Save. If another device changes that day, cancel and reopen to edit its latest version.
 7. **Program editor, part 2: Add, prescriptions and Volume Doctor** (about 2 sessions).
    - Add exercise, and the sets/reps/RIR steppers.
    - The Doctor, as a bottom bar and a side column.

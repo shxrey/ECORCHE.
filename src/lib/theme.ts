@@ -14,11 +14,12 @@ export const THEME_KEY = 'ecorche_theme_v1';
 export const THEME_COLORS = { dark: '#0A0B08', light: '#ECEBE5' } as const;
 
 /**
+ * Also flags saved routine days before the app paints its protocol fallback.
  * Runs in the head, before the page is drawn: sets <html data-theme> from the
  * choice or the phone, and the browser bar's colour to match; follows the
  * phone when it switches. window.__applyTheme lets setThemeChoice re-run it.
  */
-export const THEME_SCRIPT = `(function(){var d=document.documentElement,m=window.matchMedia('(prefers-color-scheme: light)');function a(){var c=null;try{c=localStorage.getItem('${THEME_KEY}')}catch(e){}var t=c==='light'||c==='dark'?c:(m.matches?'light':'dark');d.setAttribute('data-theme',t);var s=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<s.length;i++)s[i].setAttribute('content',t==='light'?'${THEME_COLORS.light}':'${THEME_COLORS.dark}')}a();if(m.addEventListener)m.addEventListener('change',a);document.addEventListener('DOMContentLoaded',a);window.__applyTheme=a})();`;
+export const THEME_SCRIPT = `(function(){var d=document.documentElement,m=window.matchMedia('(prefers-color-scheme: light)');try{var r=JSON.parse(localStorage.getItem('hb_routine_v1'));if(r&&r.days&&Object.keys(r.days).length)d.setAttribute('data-routine','')}catch(e){}function a(){var c=null;try{c=localStorage.getItem('${THEME_KEY}')}catch(e){}var t=c==='light'||c==='dark'?c:(m.matches?'light':'dark');d.setAttribute('data-theme',t);var s=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<s.length;i++)s[i].setAttribute('content',t==='light'?'${THEME_COLORS.light}':'${THEME_COLORS.dark}')}a();if(m.addEventListener)m.addEventListener('change',a);document.addEventListener('DOMContentLoaded',a);window.__applyTheme=a})();`;
 
 const listeners = new Set<() => void>();
 
