@@ -4,6 +4,7 @@ import '@/styles/auth.css'; // shared top bar (.auth-top, .auth-back)
 import '@/styles/legal.css';
 import { FEEDBACK_HREF } from '@/lib/feedback';
 import { SUPPORT_EMAIL } from '@/lib/site';
+import { BrandLockup } from '@/components/brand/Brand';
 
 export { SUPPORT_EMAIL };
 export const LEGAL_UPDATED = '11 December 2026';
@@ -13,8 +14,8 @@ export function LegalPage({ eyebrow, title, summary, children }: { eyebrow: stri
   return (
     <main className="legal-page">
       <div className="auth-top legal-top">
-        <DocumentLink href="/" className="nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <DocumentLink href="/" className="nav-logo brand-lockup">
+          <BrandLockup />
         </DocumentLink>
         <DocumentLink href="/" className="auth-back">
           ← Back to protocol
