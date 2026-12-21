@@ -4,6 +4,7 @@ import { DocumentLink } from '@/components/DocumentLink';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { safeNext } from '@/lib/app/routes';
 import { ConfirmForm } from './ConfirmForm';
+import { BrandLockup } from '@/components/brand/Brand';
 
 export const metadata: Metadata = {
   title: 'Sign in — ÉCORCHÉ',
@@ -38,8 +39,8 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
   return (
     <main className="auth-page">
       <div className="auth-top">
-        <DocumentLink href="/" className="nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <DocumentLink href="/" className="nav-logo brand-lockup">
+          <BrandLockup />
         </DocumentLink>
         <DocumentLink href="/" className="auth-back">
           ← Back to protocol

@@ -67,7 +67,7 @@
     border-top: 0; border-right: 1px solid var(--border);
     box-shadow: none; backdrop-filter: none;
   }
-  .app-brand { display: block; padding: 0 12px; text-decoration: none; }
+  .app-brand { display: flex; padding: 0 12px; text-decoration: none; } /* the logo: .brand-lockup in overrides.css */
   .app-nav-list { display: flex; flex-direction: column; gap: 4px; max-width: none; margin: 0; }
   .app-nav-link {
     flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 10px 12px;
