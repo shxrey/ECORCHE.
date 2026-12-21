@@ -216,7 +216,8 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
           {tempo.map(([k, d], i) =>
             d > 0 ? (
               <div key={i} className="fd-tl-seg" data-i={i} style={{ flex: d }}>
-                {segLabel(k, d)}
+                <span className="fd-full">{segLabel(k, d)}</span>
+                <span className="fd-short">{d}s</span>
               </div>
             ) : null,
           )}
