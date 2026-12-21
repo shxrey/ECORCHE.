@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { DayLetter, Group } from '@/content/types';
+import { PROTOCOL, routineSummary } from '@/lib/routine/routine';
 import { useRoutine } from '@/lib/routine/useRoutine';
 import { useTraining } from '@/lib/training/client';
 import { trainingWeekBanner, weekProgress, type TrainingDayId } from '@/lib/training/progress';
@@ -108,6 +109,7 @@ export function SessionStrip() {
   return (
     <section ref={strip} className="session-strip" id="sessions" aria-label="This week's sessions">
       <TrainingWeekBanner />
+      {routine !== PROTOCOL && <p className="routine-summary">{routineSummary(routine)}</p>}
       <SessionCards onPick={(group, day) => viewStore.show(group, day)} />
     </section>
   );
