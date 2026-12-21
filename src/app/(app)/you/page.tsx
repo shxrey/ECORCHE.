@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AccountSection } from '@/components/account/AccountSection';
 import { PageHeader } from '@/components/app/PageHeader';
+import { RoutineSetting } from '@/components/app/RoutineSetting';
 import { ThemeSetting } from '@/components/app/ThemeSetting';
 import { BackupButtons } from '@/components/training/BackupButtons';
 import { TrainingSettings } from '@/components/training/TrainingSettings';
@@ -25,6 +26,7 @@ export default function YouPage() {
         <h2 id="you-training">Training</h2>
         <TrainingSettings />
         <p className="you-note">Voice cues, high contrast and the tempo pacer are on Train&apos;s session bar, where you use them.</p>
+        <RoutineSetting />
       </section>
 
       <section className="you-group" aria-labelledby="you-appearance">
@@ -36,7 +38,7 @@ export default function YouPage() {
       <section className="you-group" aria-labelledby="you-data">
         <h2 id="you-data">Your data</h2>
         <p className="you-note">
-          Export a backup now and then: it&apos;s one file with every set, weight, note and setting, and Import Backup brings it all back on any device. CSV
+          Export a backup now and then: it&apos;s one file with your routine, sets, weights, notes and settings, and Import Backup brings it all back on any device. CSV
           is your log for a spreadsheet.
         </p>
         <div className="you-buttons">

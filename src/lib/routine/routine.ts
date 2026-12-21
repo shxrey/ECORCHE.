@@ -100,3 +100,15 @@ export const slotKeysOf = (routine: Routine): ReadonlySet<SlotKey> => new Set(ro
 
 /** Sets planned for the week. */
 export const weekSets = (routine: Routine): number => routine.days.reduce((n, day) => n + day.totalSets, 0);
+
+/** A customised day can be as short as one exercise with one set. */
+export function daySummary({ slots, totalSets }: RoutineDay): string {
+  return `${slots.length} ${slots.length === 1 ? 'exercise' : 'exercises'} · ${totalSets} ${totalSets === 1 ? 'set' : 'sets'}`;
+}
+
+/** Count programmed slots, including a lift programmed on two different days. */
+export function routineSummary(routine: Routine): string {
+  if (routine.days.some(day => day.readOnly)) return 'Update the app to see your full routine.';
+  const count = routine.days.reduce((n, day) => n + day.slots.length, 0);
+  return `Your routine: ${count} exercises · ${weekSets(routine)} sets`;
+}

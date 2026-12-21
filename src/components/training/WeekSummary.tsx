@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { PROTOCOL, routineSummary } from '@/lib/routine/routine';
 import { useRoutine } from '@/lib/routine/useRoutine';
 import { useTraining } from '@/lib/training/client';
 import { weekProgress } from '@/lib/training/progress';
@@ -14,7 +15,7 @@ const INFO_TEXT = 'Tracks every working set across all 6 sessions — Leg A/B, P
 const DONE_TEXT = 'Every set of all 6 sessions is done. Start the next training week when you are ready.';
 
 /**
- * The tracker's ring: this week's share of the 132 sets, with a heading and
+ * The tracker's ring: this week's share of planned sets, with a heading and
  * a line beside it (on Week, and in the long page's tracker). The tracker's
  * markup, so the original styles apply; the numbers fill in once the page
  * is live.
@@ -59,6 +60,7 @@ export function WeekRing({ heading: Heading, title, text }: { heading: 'h2' | 'h
       <div className="tracker-info">
         <Heading>{title}</Heading>
         <p>{text}</p>
+        {routine !== PROTOCOL && <p className="routine-summary">{routineSummary(routine)}</p>}
       </div>
     </div>
   );
@@ -66,7 +68,7 @@ export function WeekRing({ heading: Heading, title, text }: { heading: 'h2' | 'h
 
 /**
  * The week as a whole (on Week): the tracker's ring with this week's share
- * of the 132 sets, then View History and Reset Entire Week, which also moves
+ * of planned sets, then View History and Reset Entire Week, which also moves
  * on to the next training week (week 6 is the deload).
  */
 export function WeekSummary() {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { askToConfirm, showToast } from '@/components/overlays/feedback';
 import { displayName } from '@/content/names';
-import type { RoutineDay, RoutineSlot } from '@/lib/routine/routine';
+import { daySummary, type RoutineDay, type RoutineSlot } from '@/lib/routine/routine';
 import { useRoutine } from '@/lib/routine/useRoutine';
 import { trainingStore, useTraining } from '@/lib/training/client';
 import { subscribeOpenRequest, takeOpenRequest } from '@/lib/training/jump';
@@ -151,7 +151,9 @@ function TrainingDay({ day, flow }: { day: RoutineDay; flow: CardFlow }) {
         <h2 className="section-title reveal">
           {day.title} <span className="accent">{day.letter}</span>
         </h2>
-        <p className="section-subtitle reveal" dangerouslySetInnerHTML={{ __html: day.subtitleHtml }} />
+        {day.edited ? (
+          <p className="section-subtitle reveal">{daySummary(day)}</p>
+        ) : <p className="section-subtitle reveal" dangerouslySetInnerHTML={{ __html: day.subtitleHtml }} />}
 
         <div className="progress-bar-wrap reveal">
           <div className="progress-ring">
@@ -192,7 +194,7 @@ function TrainingDay({ day, flow }: { day: RoutineDay; flow: CardFlow }) {
             const next = day.slots[i + 1];
             return (
               <TrainingExerciseCard
-                key={key}
+                key={key + ':' + slot.ex.key}
                 slot={slot}
                 day={day}
                 nextName={next ? displayName(next.ex) : null}

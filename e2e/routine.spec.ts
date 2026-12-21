@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addExercise, removeSlot, swapExercise, type EditResult } from '../src/lib/routine/edit';
 import { protocolPlan, savedRoutine, type DayPlan } from '../src/lib/routine/overrides';
-import { card, dateKey, dot, enter, expand, openApp, openHome, openPage, reload, saved, seed, tickWithoutNumbers, weightBox, type Seed } from './helpers';
+import { card, confirmDialog, dateKey, dot, enter, expand, openApp, openHome, openPage, reload, saved, seed, tickWithoutNumbers, weightBox, type Seed } from './helpers';
 
 /**
  * Train and Week follow the lifter's own routine (docs/custom-routines.md,
@@ -23,6 +23,98 @@ const withRoutine = (page: Page, s: Seed = {}) => seed(page, { ...s, extra: { hb
 const cardsOf = (page: Page, day: string) => page.locator(`#${day} .exercise-card`);
 const shownDay = (page: Page) => page.locator('.day-content.active');
 const allSets = (key: string, sets: number) => Object.fromEntries(Array.from({ length: sets }, (_, i) => [`${key}-set${i + 1}`, true]));
+
+test('Train swaps the open lift permanently and Undo restores its tick and log inputs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const yesterday = dateKey(-1);
+  const history = {
+    logMap: {
+      'push-a4': { [yesterday]: { 1: { w: '15', r: '10', rir: '' } } },
+      'push-b4': { [yesterday]: { 1: { w: '20', r: '12', rir: '' } } },
+    },
+    notesMap: { 'push-a4': { [yesterday]: 'Original' } },
+    sessionsMap: { [yesterday]: 4 },
+  };
+  await seed(page, { ...history, doneMap: { 'push-a4-set1': true } });
+  await openApp(page, '#pushA');
+  const lift = card(page, 'push-a4');
+  await expand(page, 'push-a4');
+  const original = await lift.locator('h3').innerText();
+  const swap = async () => {
+    await lift.getByRole('button', { name: 'Swap' }).click();
+    const picker = page.getByRole('dialog', { name: 'Swap exercise' });
+    await picker.getByRole('searchbox').fill('adjustable');
+    await picker.locator('.picker-lift').filter({ hasText: 'Adjustable Cable Crossovers' }).click();
+    await expect(picker.locator('.swap-notice')).toBeVisible();
+    await picker.getByText('Use this').click();
+    await expect(lift.locator('h3')).toContainText('Adjustable Cable Crossovers');
+    await expect(dot(page, 'push-a4', 1)).not.toHaveClass(/done/);
+    await expect(weightBox(page, 'push-a4', 1)).toHaveValue('20');
+  };
+  await swap();
+  const undo = page.locator('.toast button');
+  await expect(undo).toBeInViewport({ ratio: 1 });
+  await undo.click();
+  await expect(lift.locator('h3')).toHaveText(original);
+  await expect(dot(page, 'push-a4', 1)).toHaveClass(/done/);
+  await expect(weightBox(page, 'push-a4', 1)).toHaveValue('15');
+  expect(await saved(page)).toMatchObject(history);
+  await swap();
+  await reload(page);
+  await expect(lift.locator('h3')).toContainText('Adjustable Cable Crossovers');
+  await expect(dot(page, 'push-a4', 1)).not.toHaveClass(/done/);
+  expect(await saved(page)).toMatchObject(history);
+});
+
+test('personal counts follow edited days across pages and Reset all supports Undo', async ({ page }) => {
+  await withRoutine(page, { doneMap: { 'push-a4-set1': true } });
+  const summary = 'Your routine: 41 exercises · 117 sets';
+  for (const path of ['/train#pushA', '/week', '/program', '/you']) {
+    await openPage(page, path);
+    await expect(page.getByText(summary, { exact: true })).toBeVisible();
+  }
+  const row = page.locator('.routine-setting');
+  await expect(row).toContainText('Customised: 2 days');
+  await row.getByText('Reset all').click();
+  await confirmDialog(page);
+  await expect(row).toContainText('Routine: ÉCORCHÉ protocol');
+  expect((await saved(page)).doneMap['push-a4-set1']).toBeFalsy();
+  await page.locator('.toast button').click();
+  await reload(page);
+  await expect(row).toContainText(summary);
+  expect((await saved(page)).doneMap['push-a4-set1']).toBe(true);
+});
+
+test('Reset all preserves edits saved in another tab during confirmation', async ({ page, context }) => {
+  await withRoutine(page);
+  await openPage(page, '/you');
+  const other = await context.newPage();
+  await openPage(other, '/program');
+  const row = page.locator('.routine-setting');
+  await row.getByText('Reset all').click();
+  await expect(page.locator('#confirmModalOverlay')).toHaveClass(/open/);
+  await other.locator('.edit-day').click();
+  await other.locator('.remove-lift').last().click();
+  await other.locator('.edit-primary').click();
+  await expect(other.locator('.program-day-facts')).toContainText('1 exercise ·');
+  await expect(row).toContainText('40 exercises');
+  await confirmDialog(page);
+  await expect(page.locator('.toast')).toContainText('Your routine changed');
+  await reload(page);
+  await expect(row).toContainText('40 exercises');
+  await expect(row).toContainText('Customised: 2 days');
+});
+
+test('a newer routine day cannot be swapped or reset from this app', async ({ page }) => {
+  await seed(page, { extra: { hb_routine_v1: JSON.stringify({ v: 1, days: { pushA: { v: 2, slots: [] } } }) } });
+  await openApp(page, '#pushA');
+  await expand(page, 'push-a4');
+  await expect(card(page, 'push-a4').locator('.train-swap')).toHaveCount(0);
+  await expect(card(page, 'push-a4').locator('.swap-notice')).toBeVisible();
+  await openPage(page, '/you');
+  await expect(page.locator('.routine-setting')).toContainText('Update the app');
+  await expect(page.locator('.routine-setting button')).toHaveCount(0);
+});
 
 test.describe("Train follows the lifter's routine", () => {
   test('draws the edited day: the swap in its slot, the added exercise last, the removed one gone, and the totals', async ({ page }) => {

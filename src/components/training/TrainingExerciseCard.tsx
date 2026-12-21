@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { TrainSwap } from './TrainSwap';
+import { reveal } from '@/components/shell/reveal';
 import { nudge } from '@/components/app/nudge';
 import { announce } from '@/components/overlays/feedback';
 import { DetailBlockView, MetaPill } from './ExerciseDetails';
@@ -91,10 +93,19 @@ export function TrainingExerciseCard({
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
+      // A swap remounts the card with fresh log inputs in the same open slot.
+      if (app && card.current) {
+        if (expanded && body.current) {
+          card.current.dataset.revealed = '';
+          body.current.style.maxHeight = 'none';
+          card.current.querySelector<HTMLElement>('.train-swap')?.focus({ preventScroll: true });
+          revealInWindow(card.current.querySelector('.exercise-header'));
+        } else reveal.watch(card.current);
+      }
       return;
     }
     if (card.current && body.current && inner.current) animateBody(card.current, body.current, inner.current, expanded);
-  }, [expanded]);
+  }, [expanded, app]);
 
   // "Squats complete." for screen readers, when a tap finishes the exercise.
   const tapped = useRef(false);
@@ -221,7 +232,8 @@ export function TrainingExerciseCard({
         <div ref={inner} className="exercise-body-inner">
           {app ? (
             hydrated ? (
-              <AppLogPanel slot={slot.key} ex={ex} name={name} log={log} done={done} armed={armed} onTick={tick} onScience={() => openFormScience(ex)} />
+              <AppLogPanel slot={slot.key} ex={ex} name={name} log={log} done={done} armed={armed} onTick={tick} onScience={() => openFormScience(ex)}
+                swap={expanded && <TrainSwap day={day} slot={slot} />} />
             ) : null
           ) : (
             <>
