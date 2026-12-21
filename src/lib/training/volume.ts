@@ -5,7 +5,7 @@
  * count every slot in the routine; "last trained" reads the logs, which are
  * filed by exercise.
  */
-import type { Exercise } from '@/content/types';
+import type { Exercise, MuscleTag } from '@/content/types';
 import type { Routine, RoutineSlot, SlotKey } from '@/lib/routine/routine';
 import { formatRecency } from './dates';
 import { setKey } from './progress';
@@ -36,10 +36,22 @@ export const MUSCLE_RULES: Record<string, MuscleRule> = {
   'abs / core': { tones: ['core'] },
 };
 
+const counts = (tag: MuscleTag, rule: MuscleRule) =>
+  rule.tones.includes(tag.tone) && (!rule.textIncludes || tag.label.toLowerCase().includes(rule.textIncludes));
+
 function trains(ex: Exercise, rule: MuscleRule): boolean {
-  return ex.tags.some(
-    (tag) => rule.tones.includes(tag.tone) && (!rule.textIncludes || tag.label.toLowerCase().includes(rule.textIncludes)),
-  );
+  return ex.tags.some((tag) => counts(tag, rule));
+}
+
+/**
+ * Week's muscles an exercise counts toward, in the order of its tags. The
+ * first is the muscle it's mainly for, which the exercise picker groups by.
+ */
+export function weekMusclesOf(ex: Exercise): string[] {
+  const out: string[] = [];
+  for (const tag of ex.tags)
+    for (const [muscle, rule] of Object.entries(MUSCLE_RULES)) if (counts(tag, rule) && !out.includes(muscle)) out.push(muscle);
+  return out;
 }
 
 /** The slots (on all six days, in the week's order) whose exercise counts toward `muscle`; null for a muscle with no rule. */
