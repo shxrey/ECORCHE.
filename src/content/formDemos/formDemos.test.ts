@@ -59,7 +59,7 @@ describe('every demo', () => {
       for (const e of DEMO_TABLE[key] ?? []) assert.ok(e.id === key || e.checked, `${key} borrows the draft ${e.id}`);
     }
     const drafts = Object.keys(CATALOG_LIBRARY).filter((key) => DEMO_TABLE[key]?.some((e) => e.id === key && !e.checked));
-    assert.ok(drafts.length >= 30, `${drafts.length} library drafts`);
+    assert.ok(drafts.length >= 47, `${drafts.length} library drafts`);
     for (const key of drafts) assert.deepEqual(demosFor(key, false), [], `${key} is hidden on the live site`);
   });
 
