@@ -1,3 +1,4 @@
+import { setsLost } from '../routine/overrides';
 import {
   applyChanges, diff, emptyState, flatten, fromPullResult, isStaleTimer, normalizePrefs, sameValue, shiftTimerStarts,
   toPushPayload, withoutStaleTimers,
@@ -27,9 +28,19 @@ export interface SyncMeta {
   /** The device's state as of the last sync step; null = never synced. */
   shadow: RecordMap | null;
   /** Changes not yet confirmed by the server (the offline outbox). */
-  pending: Record<string, { value: RecordValue | null; ts: number }>;
+  pending: Record<string, {
+    value: RecordValue | null;
+    ts: number;
+    /** Set checks a day edit invalidated, including ones this device hasn't seen. */
+    clears?: string[];
+  }>;
   /** How far this device's clock is from the server's. Missing until a pull has measured it. */
   clock?: ClockEstimate;
+  /**
+   * Whether the last pull included routine_days (0009). Missing on an old
+   * app's snapshot: it advanced the cursor without reading any edited days.
+   */
+  routineDays?: boolean;
 }
 
 /**
@@ -100,12 +111,17 @@ const CLOCK_SAMPLES = 5;
 const CLOCK_TOLERANCE_MS = CLOCK_MAX_ROUND_TRIP_MS / 2;
 
 /**
- * Bookkeeping for a device that hasn't synced this account yet. The clock
- * estimate belongs to the device, not the account, so it carries over.
+ * Bookkeeping for a device that hasn't synced this account yet. What it knows
+ * about the device and the database (the clock estimate, whether routine_days
+ * exists) isn't the account's, so it carries over from `was`.
  */
-const fresh = (owner: string | null, clock?: ClockEstimate): SyncMeta => ({
-  v: 1, owner, cursor: null, shadow: null, pending: {}, ...(clock && { clock }),
+const fresh = (owner: string | null, was?: SyncMeta | null): SyncMeta => ({
+  v: 1, owner, cursor: null, shadow: null, pending: {},
+  ...(was?.clock && { clock: was.clock }), routineDays: was?.routineDays,
 });
+
+/** An edited day's record: sent only to a database that has routine_days. */
+const isRoutineRecord = (key: string) => key.startsWith('r|');
 
 const offsetOf = (clock: ClockEstimate | undefined) =>
   clock && typeof clock.offset === 'number' && Number.isFinite(clock.offset) ? clock.offset : 0;
@@ -292,9 +308,10 @@ export class SyncEngine {
     this.takeChanges();
     // Only uploads show as "syncing": background catch-up pulls stay silent.
     if (this.pendingCount) this.onStatus('syncing', this.pendingCount);
-    await this.pull();
-    await this.push();
-    this.onStatus('synced', this.pendingCount);
+    const pulled = await this.pull();
+    await this.push(pulled && this.meta.routineDays === true);
+    // A pre-0009 database can save the rest while edited days are still waiting.
+    this.onStatus(this.pendingCount ? (pulled ? 'error' : 'syncing') : 'synced', this.pendingCount);
     return true;
   }
 
@@ -339,42 +356,66 @@ export class SyncEngine {
       // lifter starts from their own cloud data.
       const blank = emptyState(this.bridge.readState().prefs);
       this.bridge.applyState(blank);
-      this.meta = fresh(this.userId, saved.clock);
+      this.meta = fresh(this.userId, saved);
       this.meta.shadow = flatten(blank);
     } else {
       // Never synced: whatever is on this device becomes this lifter's.
-      this.meta = { ...fresh(this.userId, saved?.clock), cursor: saved?.cursor ?? null };
+      this.meta = { ...fresh(this.userId, saved), cursor: saved?.cursor ?? null };
     }
     this.persist();
   }
 
-  /** Moves any local edits since the last snapshot into the outbox. Synchronous by design. */
-  private takeChanges(): void {
+  /** Captures local edits synchronously. Returns days a pull must leave on this device. */
+  private takeChanges(): Set<string> {
     // On the device, workout timer starts are on its own clock (the app times
     // the session with it), so that's the clock that judges their age.
     const now = this.now();
     // Timers too old to be a live session are left out on both sides: one
     // quietly expiring here is not a reset (see withoutStaleTimers).
-    const current = withoutStaleTimers(flatten(this.bridge.readState()), now);
+    const localOnly = new Set<string>();
+    const current = withoutStaleTimers(flatten(this.bridge.readState(), localOnly, this.meta.shadow ?? undefined), now);
+    const upgrading = this.firstCapture && this.meta.routineDays === undefined;
     if (this.firstCapture) {
       this.firstCapture = false;
-      if (this.meta.shadow && hasProgress(this.meta.shadow) && !hasProgress(current)) this.startOver();
+      if (!localOnly.size && this.meta.shadow && hasProgress(this.meta.shadow) && !hasProgress(current)) this.startOver();
     }
     const first = this.meta.shadow === null;
     const changes = diff(withoutStaleTimers(this.meta.shadow ?? {}, now), current, first ? UNKNOWN_AGE : this.time());
-    if (!first && !changes.length) return; // nothing new: nothing to save
+    // An unuploadable day in a future backup supersedes any queued edit
+    // (including a reset), but must never send a deletion in its place.
+    let superseded = false;
+    for (const key of localOnly) {
+      if (!this.meta.pending[key]) continue;
+      delete this.meta.pending[key];
+      superseded = true;
+    }
+    if (!first && !changes.length && !superseded) return localOnly;
     for (const c of changes) {
+      if (localOnly.has(c.key)) continue;
       // A timer start happened when that day's first set was ticked, not when
       // it was noticed here, so one carried over from before an update (or
       // from offline) can never beat a session started later elsewhere. The
       // start is on this device's clock, so it's corrected like the stamp:
       // otherwise a phone whose clock is behind would lose the session it
       // just started to an older reset from another device.
-      const ts = c.key.startsWith('t|') && typeof c.value === 'number' ? Math.min(c.ts, c.value + this.offset) : c.ts;
-      this.meta.pending[c.key] = { value: c.value, ts };
+      let ts = c.key.startsWith('t|') && typeof c.value === 'number' ? Math.min(c.ts, c.value + this.offset) : c.ts;
+      // A plan can predate routine sync even on a device already syncing its
+      // logs. Give that plan the same priority as other first-time uploads.
+      if (upgrading && isRoutineRecord(c.key) && !this.meta.shadow?.[c.key] && !this.meta.pending[c.key]) ts = UNKNOWN_AGE;
+      const pending: SyncMeta['pending'][string] = { value: c.value, ts };
+      if (isRoutineRecord(c.key) && ts !== UNKNOWN_AGE) {
+        // Remember these with the plan until it wins or loses the conflict.
+        // Several offline edits to one day may invalidate different slots.
+        const lost = setsLost(c.key.slice(2), this.meta.shadow?.[c.key], c.value);
+        const clears = new Set(this.meta.pending[c.key]?.clears);
+        for (const { slot, idx } of lost) clears.add(`c|${slot}|${idx}`);
+        if (clears.size) pending.clears = [...clears];
+      }
+      this.meta.pending[c.key] = pending;
     }
     this.meta.shadow = current;
     this.persist();
+    return localOnly;
   }
 
   /**
@@ -390,12 +431,15 @@ export class SyncEngine {
    */
   private startOver(): void {
     const kept = Object.fromEntries(Object.entries(this.meta.pending).filter(([, p]) => p.value !== null));
-    this.meta = { ...fresh(this.userId, this.meta.clock), pending: kept };
+    this.meta = { ...fresh(this.userId, this.meta), pending: kept };
   }
 
-  private async pull(): Promise<void> {
-    if (this.bridge.isBusy()) return; // try again next cycle; the cursor doesn't move
-    const since = this.meta.cursor ? new Date(Date.parse(this.meta.cursor) - PULL_OVERLAP_MS).toISOString() : null;
+  private async pull(): Promise<boolean> {
+    if (this.bridge.isBusy()) return false; // try again next cycle; the cursor doesn't move
+    // Backfill once on upgrade. An older app could be up to date on logs
+    // while missing every routine row before its cursor, including resets.
+    const cursor = this.meta.routineDays === undefined ? null : this.meta.cursor;
+    const since = cursor ? new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString() : null;
     const sent = this.now();
     const result = await this.request(() => this.remote.pull(since));
     const received = this.now();
@@ -405,14 +449,26 @@ export class SyncEngine {
 
     // The fetch took time: take in anything typed meanwhile, so it's in the
     // outbox (and wins if newer) before remote rows are applied.
-    this.takeChanges();
-    if (this.bridge.isBusy()) return;
+    const localOnly = this.takeChanges();
+    if (this.bridge.isBusy()) return false;
 
     const now = this.now();
     const current = this.meta.shadow ?? {};
     const toApply: Change[] = [];
     // The account holds timer starts on the server's clock; this device keeps them on its own.
-    for (const change of shiftTimerStarts(fromPullResult(result), -this.offset)) {
+    const incomingRows = shiftTimerStarts(fromPullResult(result), -this.offset);
+    // An offline swap may never have seen the other phone's ticks. If the
+    // swap wins, clear those older ticks too, even if they arrive later.
+    // Keep any new ticks the lifter made after the swap.
+    for (const [key, edit] of Object.entries(this.meta.pending)) {
+      if (!edit.clears || incomingRows.some(row => row.key === key && row.ts >= edit.ts)) continue;
+      for (const check of edit.clears) {
+        this.meta.pending[check] ??= { value: current[check] ?? null, ts: edit.ts };
+      }
+      delete edit.clears; // queued once, even if the day itself has to wait for 0009
+    }
+    for (const change of incomingRows) {
+      if (localOnly.has(change.key)) continue;
       // A timer too old to be a live session counts as no timer at all.
       const incoming = isStaleTimer(change.key, change.value, now) ? { ...change, value: null } : change;
       const mine = this.meta.pending[incoming.key];
@@ -424,14 +480,23 @@ export class SyncEngine {
 
     if (toApply.length) {
       this.bridge.applyState(applyChanges(this.bridge.readState(), toApply));
-      this.meta.shadow = withoutStaleTimers(flatten(this.bridge.readState()), now);
+      // Retain even a larger future plan if it came from the account and
+      // survived the store's validation untouched.
+      for (const { key, value } of toApply) if (isRoutineRecord(key) && value) current[key] = value;
+      this.meta.shadow = withoutStaleTimers(flatten(this.bridge.readState(), undefined, current), now);
     }
     this.meta.cursor = result.server_time;
+    this.meta.routineDays = Array.isArray(result.routine_days);
     this.persist();
+    return true;
   }
 
-  private async push(): Promise<void> {
-    const batch = Object.entries(this.meta.pending).map(([key, p]) => ({ key, value: p.value, ts: p.ts }));
+  private async push(canSendDays: boolean): Promise<void> {
+    // Wait for this cycle's pull. An older database would accept the push
+    // and quietly drop the edited days, even if the last database had 0009.
+    const batch = Object.entries(this.meta.pending)
+      .filter(([key]) => canSendDays || !isRoutineRecord(key))
+      .map(([key, p]) => ({ key, value: p.value, ts: p.ts }));
     // Timer starts go to the account on the server's clock (see pull).
     const send = (changes: Change[]) =>
       this.request(() => this.remote.push(toPushPayload(shiftTimerStarts(changes, this.offset))));

@@ -1,21 +1,23 @@
-// npm run test:sync — the sync model and engine, with simulated devices
+// npm run test:unit — the sync model and engine, with simulated devices
 // talking to an in-memory server that follows the same last-write-wins
-// rules as supabase/migrations/0002_sync.sql (and 0007_sync_server_time.sql).
+// rules as supabase/migrations/0002_sync.sql (and 0007_sync_server_time.sql,
+// 0009_routine_days.sql).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   nextClockEstimate, SyncEngine, SyncError,
-  type ClockEstimate, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore,
+  type ClockEstimate, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStatus, type SyncStore,
 } from './engine';
 import {
-  applyChanges, emptyState, flatten, fromPullResult, normalizeLog, normalizePrefs, toPushPayload,
-  type LegacyPrefs, type LegacyState, type PullResult, type PushPayload,
+  applyChanges, emptyState, flatten, fromPullResult, normalizeLog, normalizePrefs, ROUTINE_DAY_MAX_BYTES, sameValue, toPushPayload,
+  type LegacyPrefs, type LegacyState, type PullResult, type PushPayload, type RoutineDayValue,
 } from './model';
 import { setRunningSync } from './active';
 import { localSyncStore, storageSyncStore, trainingStoreBridge, withSyncLock, type SyncStorage } from './adapters';
 import { forgetDeviceProgress, uploadBeforeSignOut } from './device';
 import { forgetOldAccountCopy, OLD_ACCOUNT_COPY_KEY } from './leftovers';
 import { dateKey } from '../training/dates';
+import { protocolPlan } from '../routine/overrides';
 import { PROTOCOL, routineDay } from '../routine/routine';
 import { isTrainingKey, TrainingStore } from '../training/store';
 
@@ -23,14 +25,15 @@ const protocolDay = (id: string) => routineDay(PROTOCOL, id)!;
 
 // ---------- fakes ----------
 
-type Table = 'checks' | 'logs' | 'notes' | 'days' | 'timers';
-const TABLES: Table[] = ['checks', 'logs', 'notes', 'days', 'timers'];
+type Table = 'checks' | 'logs' | 'notes' | 'days' | 'timers' | 'routine_days';
+const TABLES: Table[] = ['checks', 'logs', 'notes', 'days', 'timers', 'routine_days'];
 const rowKey: Record<Table, (r: Record<string, unknown>) => string> = {
   checks: r => `${r.exercise_key}|${r.set_idx}`,
   logs: r => `${r.exercise_key}|${r.log_date}|${r.set_idx}`,
   notes: r => `${r.exercise_key}|${r.note_date}`,
   days: r => `${r.day}`,
   timers: r => `${r.day_id}`,
+  routine_days: r => `${r.day_id}`,
 };
 
 /** As 0007_sync_server_time.sql: no change can claim a later time than the server's clock. */
@@ -53,15 +56,21 @@ class FakeServer {
     updated: 0,
   };
   reject: (row: Record<string, unknown>) => boolean = () => false;
+  /** false: a database that hasn't had 0009 yet. It ignores routine_days in a push and never returns it. */
+  hasRoutineDays = true;
+
+  private get tables() {
+    return this.hasRoutineDays ? TABLES : TABLES.filter(t => t !== 'routine_days');
+  }
 
   push(p: PushPayload, at = this.clock) {
     this.clock = at;
-    for (const table of TABLES) {
+    for (const table of this.tables) {
       for (const row of (p[table] ?? []) as Record<string, unknown>[]) {
         if (this.reject(row)) throw new SyncError('check constraint', 'data');
       }
     }
-    for (const table of TABLES) {
+    for (const table of this.tables) {
       for (const sent of (p[table] ?? []) as { ts: string }[]) {
         const row: Record<string, unknown> = upTo(at, sent);
         const key = `${table}|${rowKey[table](row)}`;
@@ -83,9 +92,10 @@ class FakeServer {
     const result: PullResult = {
       server_time: new Date(at).toISOString(), checks: [], logs: [], notes: [], days: [], timers: [],
       settings: this.settings.updated > after ? this.settings.row : null,
+      ...(this.hasRoutineDays && { routine_days: [] }),
     };
     for (const { table, row, updated } of this.rows.values()) {
-      if (updated > after) (result[table] as unknown[]).push(row);
+      if (updated > after && result[table]) (result[table] as unknown[]).push(row);
     }
     return result;
   }
@@ -921,9 +931,11 @@ describe('a shared phone', () => {
 
     store.toggleSet(protocolDay('legsA'), 'legs-a3', 1);
     store.setNote('legs-a3', 'A was here');
+    assert.ok(store.swapExercise('pushA', 'push-a4', 'push-b4').ok);
     await new SyncEngine('lifter-A', bridge, network(serverA, () => clock.time).remote, storageSyncStore(() => storage), () => {}, () => clock.time).sync();
     await settle();
     assert.equal(serverA.get('checks|legs-a3|1')?.checked, true, "A's progress is in A's account");
+    assert.ok(serverA.get('routine_days|pushA'));
 
     // A's session ends without signing out (it expired); B signs in on the same phone.
     clock.time += 86_400_000;
@@ -931,7 +943,9 @@ describe('a shared phone', () => {
     await settle();
     assert.deepEqual(store.getState().doneMap, {}, "B doesn't see A's ticks");
     assert.equal(serverB.get('checks|legs-a3|1'), undefined, "A's progress never reaches B's account");
-    const leftovers = [...browser.data].filter(([, value]) => value.includes('A was here') || value.includes('legs-a3'));
+    assert.equal(store.getRoutine(), PROTOCOL);
+    assert.equal(serverB.get('routine_days|pushA'), undefined);
+    const leftovers = [...browser.data].filter(([, value]) => value.includes('A was here') || value.includes('legs-a3') || value.includes('push-b4'));
     assert.deepEqual(leftovers, [], "no copy of A's log stays anywhere on the device");
     assert.equal(browser.data.has(OLD_ACCOUNT_COPY_KEY), false);
   });
@@ -997,6 +1011,24 @@ describe('sign-out', () => {
     assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, store), 0);
     assert.equal(server.get(`logs|pull-a2|${dateKey(now)}|1`)?.weight, 30, 'it reached the account');
     assert.ok(data.get('hb_state_v1')!.includes('pull-a2'), 'and was saved on the device first');
+  });
+
+  it('reports a waiting day before sign-out, uploads after 0009, then clears both local copies', async () => {
+    const data = fakeStorage();
+    const server = new FakeServer();
+    server.hasRoutineDays = false;
+    const store = pageStore();
+    const client = fakeSupabase(server);
+    assert.equal(await uploadBeforeSignOut(client, USER, store), 0);
+    assert.ok(store.swapExercise('pushA', 'push-a4', 'push-b4').ok);
+    assert.equal(await uploadBeforeSignOut(client, USER, store), 1);
+    assert.ok(data.has('hb_routine_v1'));
+    assert.ok(localSyncStore.load()?.pending['r|pushA']);
+    server.hasRoutineDays = true;
+    assert.equal(await uploadBeforeSignOut(client, USER, pageStore()), 0);
+    assert.ok(server.get('routine_days|pushA')?.plan);
+    await forgetDeviceProgress();
+    assert.equal(data.has('hb_routine_v1') || data.has('hb_sync_v1'), false);
   });
 
   it("uses the page's running sync, then stops it before clearing: a step it still had out writes nothing", async () => {
@@ -1101,5 +1133,410 @@ describe('sign-out', () => {
 
     assert.equal(await uploadBeforeSignOut(fakeSupabase(server), USER, pageStore()), 0);
     assert.equal(server.get('checks|push-a1|1'), undefined);
+  });
+});
+
+// ---------- edited routine days (r|<day>, 0009) ----------
+
+describe('edited routine days', () => {
+  const USER = 'user-1';
+  /** Push A with its 4th exercise swapped for the crossovers (as the store saves it). */
+  const swapped = () => {
+    const plan = protocolPlan('pushA');
+    plan.slots[3] = { ...plan.slots[3], exercise: 'push-b4' };
+    return plan;
+  };
+  const edit = (s: LegacyState, day: string, plan: object | null) => {
+    s.routine ??= { v: 1, days: {} };
+    if (plan) s.routine.days[day] = plan;
+    else delete s.routine.days[day];
+  };
+  const dayOn = (d: Device, day: string) => d.state.routine?.days[day] as RoutineDayValue | undefined;
+
+  it('compares plans all the way down (two different days used to look the same)', () => {
+    const a = swapped(), b = protocolPlan('pushA');
+    assert.equal(sameValue(a, b), false, 'one exercise swapped');
+    assert.equal(sameValue(a, { ...a, slots: [...a.slots].reverse() }), false, 'same slots in another order');
+    const fewer = protocolPlan('pushA');
+    fewer.slots[0] = { ...fewer.slots[0], sets: 2 };
+    assert.equal(sameValue(fewer, b), false, 'one set fewer');
+    const reordered = { slots: b.slots.map(x => ({ rir: x.rir, reps: x.reps, sets: x.sets, exercise: x.exercise, slot: x.slot })), v: 1 };
+    assert.equal(sameValue(reordered, b), true, 'the same plan with its keys in another order (as the database gives them back)');
+    assert.equal(sameValue(normalizePrefs({ unit: 'lb' }), normalizePrefs({ unit: 'lb' })), true);
+    assert.equal(sameValue({ w: 60, r: 8, rir: null, pr: false }, { w: 60, r: 8, rir: 1, pr: false }), false);
+  });
+
+  it('go to records and back, a newer version\'s day too; one the database can\'t hold stays on the device', () => {
+    const s = emptyState();
+    const newer = { v: 2, slots: [{ slot: 'legs-b1', exercise: 'legs-b1', sets: 3, reps: '8-10', rir: '1-2', tempo: '3-1-1' }] };
+    const huge = { v: 1, slots: Array.from({ length: 200 }, () => ({ slot: 'pull-b1', exercise: 'pull-b1', sets: 3, reps: '8-10', rir: '1-2' })) };
+    assert.ok(JSON.stringify(huge).length > ROUTINE_DAY_MAX_BYTES);
+    s.routine = { v: 1, days: { pushA: swapped(), armsA: swapped(), pullB: huge, legsA: { v: 1 } }, newer: { legsB: newer } };
+    const records = flatten(s);
+    assert.deepEqual(Object.keys(records).filter(k => k.startsWith('r|')).sort(), ['r|legsB', 'r|pushA']);
+    const rebuilt = applyChanges(emptyState(), Object.entries(records).map(([key, value]) => ({ key, value })));
+    assert.deepEqual(flatten(rebuilt), records);
+
+    const payload = toPushPayload([{ key: 'r|pushA', value: swapped(), ts: 5 }, { key: 'r|pullA', value: null, ts: 6 }]);
+    assert.deepEqual(payload.routine_days?.map(r => [r.day_id, r.plan === null]), [['pushA', false], ['pullA', true]]);
+    assert.equal(toPushPayload([{ key: 'c|push-a1|1', value: true, ts: 1 }]).routine_days, undefined, 'a push with no edited days has none');
+    const back = fromPullResult({
+      server_time: '', checks: [], logs: [], notes: [], days: [], settings: null,
+      routine_days: [...payload.routine_days!, { day_id: 'legsA', plan: 'junk', ts: '' }],
+    });
+    assert.deepEqual(back.map(c => [c.key, c.value === null]), [['r|pushA', false], ['r|pullA', true]], 'only explicit null resets a day');
+    assert.equal(toPushPayload([{ key: 'r|pushA', value: huge, ts: 7 }]).routine_days, undefined);
+  });
+
+  it('a future backup that cannot be uploaded never turns a previously synced day into a reset', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const p = phone.connect(USER, server);
+    phone.edit(s => { edit(s, 'pushA', swapped()); edit(s, 'legsA', protocolPlan('legsA')); });
+    await p.sync();
+    // Valid for a newer app, but one has a new format and the other exceeds
+    // the UTF-8 limit despite having fewer than 8192 JS characters.
+    const newer = { pushA: { v: 2, layout: [] }, legsA: { v: 2, slots: ['界'.repeat(6000)] } };
+    phone.edit(s => { s.routine = { v: 1, days: {}, newer }; tick(s, 'pull-a2', 1); });
+    await p.sync();
+    await phone.connect(USER, server).sync();
+    assert.deepEqual(server.get('routine_days|pushA')?.plan, swapped());
+    assert.deepEqual(server.get('routine_days|legsA')?.plan, protocolPlan('legsA'));
+    assert.equal(server.get('checks|pull-a2|1')?.checked, true);
+    assert.deepEqual(phone.state.routine?.newer, newer);
+  });
+
+  it('a reset or a newer day arriving replaces whatever the device had for that day', () => {
+    const s = emptyState();
+    s.routine = { v: 1, days: { pushA: swapped() }, newer: { legsB: { v: 2, slots: [] } } };
+    const after = applyChanges(s, [{ key: 'r|pushA', value: null }, { key: 'r|legsB', value: protocolPlan('legsB') }]);
+    assert.deepEqual(after.routine, { v: 1, days: { legsB: protocolPlan('legsB') }, newer: {} });
+    assert.equal(applyChanges(emptyState(), [{ key: 'c|push-a1|1', value: true }]).routine, undefined, 'no routine is made up');
+  });
+
+  it('a future plan already stored by the server can still be reset there, even above our upload limit', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const p = phone.connect(USER, server);
+    const plan = { v: 2, slots: ['x'.repeat(ROUTINE_DAY_MAX_BYTES)] };
+    server.push({ ...toPushPayload([]), routine_days: [{ day_id: 'pushA', plan, ts: new Date(phone.time).toISOString() }] }, phone.time);
+    await p.sync();
+    assert.deepEqual(dayOn(phone, 'pushA'), plan);
+    phone.time += 60_000;
+    server.push(toPushPayload([{ key: 'r|pushA', value: null, ts: phone.time }]), phone.time);
+    await p.sync();
+    assert.equal(dayOn(phone, 'pushA'), undefined);
+    assert.equal(p.pendingCount, 0);
+  });
+
+  it('an edited day reaches the other device, and edits to different days on two devices both survive', async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    await p.sync();
+    await l.sync();
+
+    phone.edit(s => edit(s, 'pushA', swapped()));
+    laptop.edit(s => edit(s, 'pullB', { v: 1, slots: protocolPlan('pullB').slots.slice(1) }), 2);
+    await p.sync();
+    await l.sync();
+    await p.sync();
+    for (const d of [phone, laptop]) {
+      assert.equal((dayOn(d, 'pushA')?.slots[3] as { exercise: string }).exercise, 'push-b4');
+      assert.equal(dayOn(d, 'pullB')?.slots.length, 7);
+    }
+    assert.equal(p.pendingCount + l.pendingCount, 0);
+  });
+
+  it('a change inside a day syncs, and the newest edit of the same day wins', async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    phone.edit(s => edit(s, 'pushA', swapped()));
+    await p.sync();
+    await l.sync();
+
+    // One number in one slot: with the old comparison this was "no change" and never left the phone.
+    phone.edit(s => { ((s.routine!.days.pushA as RoutineDayValue).slots[3] as { sets: number }).sets = 3; });
+    await p.sync();
+    await l.sync();
+    assert.equal((dayOn(laptop, 'pushA')!.slots[3] as { sets: number }).sets, 3);
+
+    // Both change Push A offline; the laptop's is later, so it wins on both.
+    phone.online = laptop.online = false;
+    phone.edit(s => edit(s, 'pushA', { v: 1, slots: protocolPlan('pushA').slots.slice(0, 5) }));
+    laptop.edit(s => edit(s, 'pushA', { v: 1, slots: protocolPlan('pushA').slots.slice(0, 3) }), 5);
+    phone.online = laptop.online = true;
+    await l.sync();
+    await p.sync();
+    await l.sync();
+    assert.equal(dayOn(phone, 'pushA')?.slots.length, 3);
+    assert.equal(dayOn(laptop, 'pushA')?.slots.length, 3);
+  });
+
+  it('a reset to the protocol reaches the other device', async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    phone.edit(s => edit(s, 'pushA', swapped()));
+    await p.sync();
+    await l.sync();
+    assert.ok(dayOn(laptop, 'pushA'));
+
+    phone.edit(s => edit(s, 'pushA', null));
+    await p.sync();
+    assert.equal(server.get('routine_days|pushA')?.plan, null, 'kept as a row with no plan');
+    await l.sync();
+    assert.equal(dayOn(laptop, 'pushA'), undefined);
+  });
+
+  it('an offline swap clears even an unseen earlier tick, whichever device comes back first', async () => {
+    for (const phoneFirst of [true, false]) {
+      const server = new FakeServer();
+      const phone = new Device(), laptop = new Device();
+      const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+      await p.sync();
+      await l.sync();
+      phone.edit(s => {
+        tick(s, 'push-a4', 1);
+        tick(s, 'push-a1', 1);
+        log(s, 'push-a4', '2026-11-23', 1, '40', '10');
+        s.sessionsMap['2026-11-23'] = 2;
+      });
+      p.capture();
+      laptop.edit(s => edit(s, 'pushA', swapped()), 2);
+      l.capture();
+      phone.time = laptop.time;
+      if (phoneFirst) await p.sync();
+      await laptop.connect(USER, server).sync(); // reopen after the offline swap
+      await p.sync();
+      await l.sync();
+      for (const d of [phone, laptop]) {
+        assert.deepEqual(dayOn(d, 'pushA'), swapped());
+        assert.equal(d.state.doneMap['push-a4-set1'], undefined);
+        assert.equal(d.state.doneMap['push-a1-set1'], true, 'untouched slot');
+        assert.equal(d.state.logMap['push-a4']['2026-11-23'][1].w, '40');
+        assert.equal(d.state.sessionsMap['2026-11-23'], 2);
+      }
+      assert.equal(server.get('checks|push-a4|1')?.checked, false);
+    }
+  });
+
+  it('a losing offline swap leaves the winning plan’s ticks alone', async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    await p.sync();
+    await l.sync();
+    phone.edit(s => tick(s, 'push-a4', 1));
+    await p.sync();
+    laptop.edit(s => edit(s, 'pushA', swapped()), 2);
+    l.capture();
+    const reordered = protocolPlan('pushA');
+    reordered.slots.reverse();
+    phone.edit(s => edit(s, 'pushA', reordered), 3);
+    await p.sync();
+    laptop.time = phone.time;
+    await l.sync();
+    assert.deepEqual(dayOn(laptop, 'pushA'), reordered);
+    assert.equal(laptop.state.doneMap['push-a4-set1'], true);
+    assert.equal(server.get('checks|push-a4|1')?.checked, true);
+  });
+
+  it('a new tick after a swap survives even if the old exercise had the same set ticked', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const p = phone.connect(USER, server);
+    phone.edit(s => tick(s, 'push-a4', 1));
+    await p.sync();
+    // A quick swap, then the new exercise's first set, all before sync runs.
+    phone.edit(s => { edit(s, 'pushA', swapped()); tick(s, 'push-a4', 1); });
+    await p.sync();
+    const check = server.get('checks|push-a4|1');
+    assert.equal(check?.checked, true);
+    assert.equal(check?.ts, new Date(phone.time).toISOString());
+  });
+
+  it('an upgraded phone gets days its old app skipped, even past the pull overlap', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const earlier = phone.time - 60_000;
+    server.push(toPushPayload([{ key: 'r|pushA', value: swapped(), ts: earlier }]), earlier);
+    // The old app read everything except routine_days and moved the cursor on.
+    phone.stored = { v: 1, owner: USER, cursor: server.pull(null, phone.time).server_time, shadow: flatten(emptyState()), pending: {} };
+    phone.edit(s => tick(s, 'pull-b1', 2));
+    await phone.connect(USER, server).sync();
+    assert.deepEqual(dayOn(phone, 'pushA'), swapped());
+    assert.equal(server.get('checks|pull-b1|2')?.checked, true);
+  });
+
+  it('a local day from before routine sync never wins just because the app updated', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const earlier = phone.time - 60_000;
+    server.push(toPushPayload([{ key: 'r|pushA', value: null, ts: earlier }]), earlier);
+    phone.stored = { v: 1, owner: USER, cursor: null, shadow: flatten(emptyState()), pending: {} };
+    edit(phone.state, 'pushA', swapped());
+    edit(phone.state, 'pullB', protocolPlan('pullB'));
+    await phone.connect(USER, server).sync();
+    assert.equal(dayOn(phone, 'pushA'), undefined);
+    assert.equal(server.get('routine_days|pushA')?.plan, null);
+    assert.deepEqual(server.get('routine_days|pullB')?.plan, protocolPlan('pullB'));
+  });
+
+  it('an old tab syncing logs cannot swallow a queued reset or skip another device’s edit', async () => {
+    const server = new FakeServer();
+    const browser = new Browser();
+    let now = Date.parse('2026-11-23T08:00:00Z');
+    const net = network(server, () => now);
+    const tab = new Tab(browser, net.remote, () => now);
+    await tab.engine.sync();
+    now += 60_000;
+    tab.store.swapExercise('pushA', 'push-a4', 'push-b4');
+    await settle();
+    assert.deepEqual(server.get('routine_days|pushA')?.plan, swapped());
+
+    net.online = false;
+    now += 60_000;
+    tab.store.resetRoutineDay('pushA');
+    await settle();
+    assert.equal(tab.engine.pendingCount, 1);
+    now += 60_000;
+    server.push(toPushPayload([{ key: 'r|pullB', value: protocolPlan('pullB'), ts: now }]), now);
+
+    // The pre-0009 engine replaces shadow with records it knows, confirms
+    // its whole outbox and advances cursor. It leaves other fields alone.
+    net.online = true;
+    now += 60_000;
+    const old = JSON.parse(browser.data.get('hb_sync_v1')!) as SyncMeta;
+    old.shadow = flatten(emptyState());
+    old.pending = {};
+    old.cursor = server.pull(null, now).server_time;
+    browser.data.set('hb_sync_v1', JSON.stringify(old));
+    await tab.engine.sync();
+    assert.equal(server.get('routine_days|pushA')?.plan, null);
+    assert.deepEqual(tab.store.getState().routine.days.pullB, protocolPlan('pullB'));
+  });
+
+  it("before 0009 has run, edited days wait on the device (nothing else does), and go up once it has", async () => {
+    const server = new FakeServer();
+    server.hasRoutineDays = false;
+    const phone = new Device(), laptop = new Device();
+    const statuses: SyncStatus[] = [];
+    const p = new SyncEngine(USER, phone.bridge, phone.remoteFor(server), phone.store, status => statuses.push(status), () => phone.time);
+    const l = laptop.connect(USER, server);
+    phone.edit(s => { edit(s, 'pushA', swapped()); tick(s, 'push-a1', 1); });
+    await p.sync();
+    assert.equal(server.get('checks|push-a1|1')?.checked, true, 'the tick went up as usual');
+    assert.equal(server.get('routine_days|pushA'), undefined);
+    assert.equal(p.pendingCount, 1, 'the edited day is still in the outbox, not lost');
+    assert.notEqual(statuses.at(-1), 'synced', 'never claim that everything was saved while a day is waiting');
+    await p.sync();
+    assert.equal(p.pendingCount, 1, 'and stays there, sync after sync');
+
+    server.hasRoutineDays = true; // Shrey runs 0009
+    await p.sync();
+    assert.equal(p.pendingCount, 0);
+    assert.equal(statuses.at(-1), 'synced');
+    await l.sync();
+    assert.equal((dayOn(laptop, 'pushA')?.slots[3] as { exercise: string }).exercise, 'push-b4');
+  });
+
+  it('a reset stays queued across a restart if a database stops returning routine_days', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    const p = phone.connect(USER, server);
+    phone.edit(s => edit(s, 'pushA', swapped()));
+    await p.sync();
+    server.hasRoutineDays = false;
+    phone.edit(s => edit(s, 'pushA', null));
+    await p.sync();
+    assert.equal(p.pendingCount, 1);
+    server.hasRoutineDays = true;
+    const reloaded = phone.connect(USER, server);
+    await reloaded.sync();
+    assert.equal(reloaded.pendingCount, 0);
+    assert.equal(server.get('routine_days|pushA')?.plan, null);
+  });
+
+  it('knowing the database has 0009 belongs to the device, so another account on it starts out knowing', async () => {
+    const server = new FakeServer();
+    const phone = new Device();
+    await phone.connect(USER, server).sync();
+    assert.equal(phone.stored?.routineDays, true);
+    // The second account signs in offline: its first pull hasn't answered yet.
+    phone.online = false;
+    const o = phone.connect('user-2', server);
+    phone.edit(s => edit(s, 'legsA', protocolPlan('legsA')));
+    await o.sync();
+    assert.equal(phone.stored?.owner, 'user-2');
+    assert.equal(phone.stored?.routineDays, true);
+  });
+
+  it("through the real store: a swap on the phone shows on the laptop; a newer version's day is never sent back changed", async () => {
+    const server = new FakeServer();
+    const clock = { time: Date.parse('2026-11-23T08:00:00Z') };
+    const net = network(server, () => clock.time);
+    const phone = new Tab(new Browser(), net.remote, () => clock.time);
+    const laptop = new Tab(new Browser(), net.remote, () => clock.time);
+    await phone.engine.sync();
+    await laptop.engine.sync();
+
+    clock.time += 60_000;
+    phone.store.toggleSet(protocolDay('pushA'), 'push-a4', 1);
+    await phone.engine.sync();
+    await laptop.engine.sync();
+    assert.equal(laptop.store.getState().doneMap['push-a4-set1'], true);
+    clock.time += 60_000;
+    const change = phone.store.swapExercise('pushA', 'push-a4', 'push-b4');
+    assert.ok(change.ok);
+    await settle();
+    await laptop.engine.sync();
+    const slot = routineDay(laptop.store.getRoutine(), 'pushA')!.slots[3];
+    assert.deepEqual([slot.key, slot.ex.key], ['push-a4', 'push-b4']);
+    assert.equal(laptop.store.getState().doneMap['push-a4-set1'], undefined, "the swap cleared the slot's tick there too");
+
+    clock.time += 60_000;
+    change.undo();
+    await settle();
+    await laptop.engine.sync();
+    assert.equal(laptop.store.getRoutine(), PROTOCOL, 'Undo puts the protocol back on both');
+    assert.equal(laptop.store.getState().doneMap['push-a4-set1'], true);
+
+    // A newer version saved Legs B on another device.
+    const newer = { v: 2, slots: [{ slot: 'legs-b1', exercise: 'legs-b1', sets: 3, reps: '8-10', rir: '1-2', tempo: '3-1-1' }] };
+    clock.time += 60_000;
+    server.push({ checks: [], logs: [], notes: [], days: [], timers: [], routine_days: [{ day_id: 'legsB', plan: newer, ts: new Date(clock.time).toISOString() }] });
+    const pushes = net.calls.push;
+    await laptop.engine.sync();
+    await settle();
+    await laptop.engine.sync();
+    assert.equal(routineDay(laptop.store.getRoutine(), 'legsB')!.readOnly, true);
+    assert.deepEqual(server.get('routine_days|legsB')?.plan, newer, 'still exactly as the newer version saved it');
+    assert.equal(net.calls.push, pushes, 'and the laptop sent nothing back');
+    assert.equal(laptop.engine.pendingCount, 0);
+  });
+
+  it('Undo cannot overwrite a read-only day that arrived from another device after the edit', async () => {
+    const server = new FakeServer();
+    let now = Date.parse('2026-11-23T08:00:00Z');
+    const tab = new Tab(new Browser(), network(server, () => now).remote, () => now);
+    await tab.engine.sync();
+    tab.store.swapExercise('pushA', 'push-a4', 'push-b4');
+    await tab.engine.sync();
+    now += 1000;
+    const change = tab.store.resetRoutineDay('pushA');
+    assert.ok(change.ok);
+    await tab.engine.sync();
+    now += 1000;
+    const newer = { v: 2, slots: [] };
+    server.push(toPushPayload([{ key: 'r|pushA', value: newer, ts: now }]), now);
+    await tab.engine.sync();
+    assert.equal(routineDay(tab.store.getRoutine(), 'pushA')?.readOnly, true);
+    now += 1000;
+    change.undo();
+    await tab.engine.sync();
+    assert.deepEqual(server.get('routine_days|pushA')?.plan, newer);
+    assert.equal(tab.store.getState().routine.days.pushA, undefined);
   });
 });

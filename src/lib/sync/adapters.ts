@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SyncError, type SyncBridge, type SyncRemote, type SyncStore } from './engine';
+import { SyncError, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore } from './engine';
 import type { LegacyState, PullResult, PushPayload } from './model';
 
 const META_KEY = 'hb_sync_v1';
@@ -46,23 +46,51 @@ export async function withSyncLock<T>(
   }
 }
 
-/**
- * Sync bookkeeping, kept next to the app's own data. Every tab of the site
- * shares it, and takes turns on it through the sync lock.
- */
+// An older tab shares hb_sync_v1. It rewrites shadow, confirms even keys
+// it didn't send and advances cursor without reading routine_days. Keep
+// the routine part in a field it leaves alone, in the same atomic write.
+type StoredMeta = SyncMeta & { routineSync?: Pick<SyncMeta, 'cursor' | 'shadow' | 'pending'> };
+
+function splitDays<T>(records: Record<string, T>): [Record<string, T>, Record<string, T>] {
+  const days: Record<string, T> = {};
+  let rest = records;
+  for (const key of Object.keys(records)) {
+    if (!key.startsWith('r|')) continue;
+    if (rest === records) rest = { ...records };
+    days[key] = records[key];
+    delete rest[key];
+  }
+  return [rest, days];
+}
+
+/** Sync bookkeeping shared by all tabs, under the sync lock. */
 export function storageSyncStore(storage: () => SyncStorage): SyncStore {
   return {
     load() {
       try {
         const raw = storage().getItem(META_KEY);
-        return raw ? JSON.parse(raw) : null;
+        if (!raw) return null;
+        const { routineSync, ...meta } = JSON.parse(raw) as StoredMeta;
+        if (routineSync) {
+          if (meta.shadow) Object.assign(meta.shadow, routineSync.shadow);
+          Object.assign(meta.pending, routineSync.pending);
+          // Catch up from the last pull that handled both kinds of records.
+          meta.cursor = routineSync.cursor;
+        }
+        return meta;
       } catch {
         return null;
       }
     },
     save(meta) {
       try {
-        storage().setItem(META_KEY, JSON.stringify(meta));
+        const [shadow, dayShadow] = splitDays(meta.shadow ?? {});
+        const [pending, dayPending] = splitDays(meta.pending);
+        const saved: StoredMeta = {
+          ...meta, shadow: meta.shadow && shadow, pending,
+          routineSync: { cursor: meta.cursor, shadow: dayShadow, pending: dayPending },
+        };
+        storage().setItem(META_KEY, JSON.stringify(saved));
       } catch {
         // Storage full: the outbox stays in memory for this visit; the app
         // already warns the lifter to export a backup in this case.

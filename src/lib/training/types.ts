@@ -20,12 +20,8 @@ import type { LegacyLogEntry, LegacyPrefs, LegacyState, WeightUnit } from '../sy
 export type { WeightUnit };
 export type LogEntry = LegacyLogEntry;
 export type Prefs = LegacyPrefs;
-/**
- * Sync's shapes, plus the lifter's routine (`hb_routine_v1`): the days
- * they've edited (src/lib/routine/overrides.ts). Sync passes the routine
- * through untouched until it syncs it (docs/custom-routines.md, PR 5).
- */
-export type TrainingState = LegacyState & { routine: RoutineOverrides };
+/** In the store, synced days have passed the routine validator (overrides.ts). */
+export type TrainingState = Omit<LegacyState, 'routine'> & { routine: RoutineOverrides };
 
 export type DoneMap = TrainingState['doneMap'];
 export type LogMap = TrainingState['logMap'];

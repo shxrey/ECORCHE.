@@ -6,11 +6,12 @@
  * stable key, so two states can be diffed record by record and each record
  * can win or lose a conflict on its own (last-write-wins per record).
  *
- *   c|<exercise>|<set>         ticked set dot          → set_checks
+ *   c|<slot>|<set>             ticked set dot          → set_checks
  *   l|<exercise>|<date>|<set>  weight / reps / RIR     → set_logs
  *   n|<exercise>|<date>        note                    → exercise_notes
  *   d|<date>                   sets done that day      → daily_set_counts
  *   t|<day>                    workout timer start     → active_sessions
+ *   r|<day>                    an edited day's plan    → routine_days (0009)
  *   s                          preferences             → user_settings
  *
  * A key missing from a RecordMap means "no value" (unticked, cleared, …).
@@ -45,6 +46,24 @@ export interface LegacyState {
   /** Running workout timers: day ("legsA") → when its first set was ticked (ms since epoch). */
   timers: Record<string, number>;
   prefs: LegacyPrefs;
+  /**
+   * The lifter's edited days (src/lib/routine/overrides.ts): `days` this
+   * version can read, `newer` saved by a newer version, kept exactly as they
+   * came. Missing from a blank start (another account), which clears it.
+   */
+  routine?: SyncedRoutine;
+}
+
+export interface SyncedRoutine {
+  v: 1;
+  days: Record<string, unknown>;
+  newer?: Record<string, unknown>;
+}
+
+/** One day's plan, as routine_days holds it: checked by the app when it arrives, not here. */
+export interface RoutineDayValue {
+  v: unknown;
+  slots: unknown[];
 }
 
 export interface LogValue {
@@ -54,7 +73,7 @@ export interface LogValue {
   pr: boolean;
 }
 
-export type RecordValue = true | LogValue | string | number | LegacyPrefs;
+export type RecordValue = true | LogValue | string | number | LegacyPrefs | RoutineDayValue;
 export type RecordMap = Record<string, RecordValue>;
 
 /** One record that changed. `value: null` means it was removed. */
@@ -72,6 +91,22 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SET_KEY = /^(.*)-set(\d+)$/;
 
 const DAY_ID = /^(push|pull|legs)[AB]$/;
+
+/**
+ * Upload budget for a plan as UTF-8 JSON. A full V1 day is about 1.5 KB.
+ * The database separately limits the binary jsonb value to 16 KB (0009).
+ */
+export const ROUTINE_DAY_MAX_BYTES = 8192;
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+const hasSlots = (v: unknown): v is RoutineDayValue => isPlainObject(v) && Array.isArray(v.slots);
+
+function canUploadDay(v: unknown): v is RoutineDayValue {
+  if (!hasSlots(v)) return false;
+  const json = JSON.stringify(v);
+  return json.length <= ROUTINE_DAY_MAX_BYTES && new TextEncoder().encode(json).length <= ROUTINE_DAY_MAX_BYTES;
+}
 
 const isExercise = (k: string) => EXERCISE_KEY.test(k);
 const isDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(d));
@@ -110,7 +145,7 @@ export function normalizePrefs(p: Partial<LegacyPrefs> | null | undefined): Lega
 
 // ---------- state → records ----------
 
-export function flatten(state: LegacyState): RecordMap {
+export function flatten(state: LegacyState, localOnlyDays?: Set<string>, known?: RecordMap): RecordMap {
   const out: RecordMap = {};
 
   for (const [key, done] of Object.entries(state.doneMap ?? {})) {
@@ -145,16 +180,33 @@ export function flatten(state: LegacyState): RecordMap {
     if (DAY_ID.test(day) && typeof start === 'number' && Number.isFinite(start) && start > 0) out[`t|${day}`] = start;
   }
 
+  // Every edited day, a newer version's too: it goes back to the account exactly as it came.
+  const routine = state.routine;
+  if (routine && routine.v === 1 && isPlainObject(routine.days)) {
+    for (const [day, plan] of Object.entries({ ...routine.newer, ...routine.days })) {
+      if (!DAY_ID.test(day)) continue;
+      const key = `r|${day}`;
+      // A larger plan already received from the account can still be
+      // compared and reset by another device. Only new uploads have a cap.
+      if (known?.[key] && sameValue(known[key], plan)) out[key] = known[key];
+      else if (canUploadDay(plan)) out[key] = plan;
+      else localOnlyDays?.add(key); // omitted for size or format, never a reset
+    }
+  }
+
   out.s = normalizePrefs(state.prefs);
   return out;
 }
 
 // ---------- comparing ----------
 
-export function sameValue(a: RecordValue | null | undefined, b: RecordValue | null | undefined): boolean {
+/** Compare saved data at every depth. jsonb reorders object keys, but slot order matters. */
+export function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object') return false;
-  return JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => Object.prototype.hasOwnProperty.call(b, k) && sameValue(a[k], b[k]));
 }
 
 /** Every record that differs between two snapshots, stamped with `ts`. */
@@ -180,6 +232,18 @@ export function applyChanges(state: LegacyState, changes: Pick<Change, 'key' | '
   s.timers ??= {};
 
   for (const { key, value } of changes) {
+    if (key.startsWith('r|')) {
+      // The store checks each day again as it takes the state (routineFromState):
+      // one it can't read is dropped, a newer version's is kept read-only.
+      const day = key.slice(2);
+      if (!DAY_ID.test(day) || (value !== null && !hasSlots(value))) continue;
+      const routine: SyncedRoutine = s.routine?.v === 1 && isPlainObject(s.routine.days) ? s.routine : { v: 1, days: {} };
+      if (routine.newer) delete routine.newer[day];
+      if (value !== null) routine.days[day] = value;
+      else delete routine.days[day];
+      s.routine = routine;
+      continue;
+    }
     const [kind, a, b, c] = key.split('|');
     if (kind === 'c') {
       if (value === true) s.doneMap[`${a}-set${b}`] = true;
@@ -261,6 +325,8 @@ export interface PushPayload {
   days: { day: string; sets: number; ts: string }[];
   /** started_at null = that day's timer was reset. */
   timers: { day_id: string; started_at: string | null; ts: string }[];
+  /** plan null = that day was reset to the protocol. Only for a database with 0009 (SyncEngine). */
+  routine_days?: { day_id: string; plan: RoutineDayValue | null; ts: string }[];
   settings?: {
     auto_rest: boolean; voice_announcements: boolean; high_contrast: boolean; mesocycle_week: number;
     weight_unit: WeightUnit; ts: string;
@@ -275,6 +341,8 @@ export interface PullResult {
   days: PushPayload['days'];
   /** Missing from a database that hasn't had 0005_session_timers.sql yet. */
   timers?: PushPayload['timers'];
+  /** Missing from a database that hasn't had 0009_routine_days.sql yet. */
+  routine_days?: { day_id: string; plan: unknown; ts: string }[];
   settings: PushPayload['settings'] | null;
 }
 
@@ -298,6 +366,8 @@ export function toPushPayload(changes: Change[]): PushPayload {
       p.days.push({ day: a, sets: typeof value === 'number' ? value : 0, ts: iso(ts) });
     } else if (kind === 't') {
       p.timers.push({ day_id: a, started_at: typeof value === 'number' ? iso(value) : null, ts: iso(ts) });
+    } else if (kind === 'r' && DAY_ID.test(a) && (value === null || canUploadDay(value))) {
+      (p.routine_days ??= []).push({ day_id: a, plan: value, ts: iso(ts) });
     } else if (kind === 's' && value && typeof value === 'object' && 'mesocycleWeek' in value) {
       p.settings = {
         auto_rest: value.autoRest, voice_announcements: value.audio,
@@ -330,6 +400,11 @@ export function fromPullResult(r: PullResult): Change[] {
   for (const x of r.timers ?? []) {
     const start = x.started_at ? Date.parse(x.started_at) : NaN;
     out.push({ key: `t|${x.day_id}`, value: start > 0 ? start : null, ts: ms(x.ts) });
+  }
+  for (const x of r.routine_days ?? []) {
+    // The server has already stored it. Our upload budget doesn't apply to reads.
+    if (!DAY_ID.test(x.day_id) || (x.plan !== null && !hasSlots(x.plan))) continue;
+    out.push({ key: `r|${x.day_id}`, value: x.plan, ts: ms(x.ts) });
   }
   if (r.settings) {
     out.push({
