@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { DocumentLink } from '@/components/DocumentLink';
 import '@/styles/auth.css';
+import { BrandLockup } from '@/components/brand/Brand';
 
 export const metadata: Metadata = {
   title: 'Page not found — ÉCORCHÉ',
@@ -11,8 +12,8 @@ export default function NotFound() {
   return (
     <main className="auth-page">
       <div className="auth-top">
-        <DocumentLink href="/" className="nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <DocumentLink href="/" className="nav-logo brand-lockup">
+          <BrandLockup />
         </DocumentLink>
       </div>
       <div className="auth-card">
