@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { FEEDBACK_HREF } from '@/lib/feedback';
+import { BrandLockup } from '@/components/brand/Brand';
 
 const LINKS: [href: string, label: string][] = [
   ['#tracker', 'Tracker'],
@@ -84,8 +85,8 @@ export function TopNav() {
   return (
     <>
       <nav className="top-nav">
-        <div className="nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <div className="nav-logo brand-lockup">
+          <BrandLockup />
         </div>
         <div className="nav-links">
           {LINKS.map(([href, label], i) => (
