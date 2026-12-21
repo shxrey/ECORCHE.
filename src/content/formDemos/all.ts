@@ -14,6 +14,10 @@ import { inclineBarbellPress, pecDeckFly, weightedChestDip } from './libraryChes
 import { barbellHipThrust, bulgarianSplitSquat, hackSquat, lyingLegCurl, seatedLegCurl } from './libraryLegs';
 import { frontSquat, goodMorning, singleLegCalfRaise, splitSquat } from './libraryLower';
 import { arnoldPress, barbellOverheadPress, closeGripBenchPress, dumbbellBenchPress, machineChestPress } from './libraryPresses';
+import { diamondPushUp, dumbbellFly, inclineMachinePress, lowToHighCableFly, pushUp } from './libraryChest3';
+import { chestSupportedDumbbellRow, machineLateralRaise, pendlayRow, reversePecDeck } from './libraryBack3';
+import { barbellGluteBridge, cableGluteKickback, gobletSquat, stiffLegDeadlift } from './libraryLegs3';
+import { abWheelRollout, concentrationCurl, dumbbellKickback, spiderCurl } from './libraryArms3';
 import { barbellRow, dumbbellRow } from './libraryPulls';
 import { legPress } from './legPress';
 import { machineShoulderPress } from './machineShoulderPress';
@@ -106,4 +110,22 @@ export const ALL_DEMOS: Demo[] = [
   reverseEzBarCurl,
   dumbbellOverheadExtension,
   hangingKneeRaise,
+  // batch 3 (drafts)
+  lowToHighCableFly,
+  inclineMachinePress,
+  pushUp,
+  diamondPushUp,
+  dumbbellFly,
+  pendlayRow,
+  chestSupportedDumbbellRow,
+  reversePecDeck,
+  machineLateralRaise,
+  gobletSquat,
+  stiffLegDeadlift,
+  barbellGluteBridge,
+  cableGluteKickback,
+  spiderCurl,
+  concentrationCurl,
+  dumbbellKickback,
+  abWheelRollout,
 ];

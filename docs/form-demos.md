@@ -72,7 +72,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2): drafts
 
-The library beyond the protocol (`src/content/catalog/`) brings 33 demos of its own (batch 1: 17, batch 2: 16), keyed by the library exercise's ID. **All 33 are drafts**: none is in `CHECKED`, so the live site shows their exercises' muscles on the figure instead (`FormDemoOrMap`). Review them on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-demos-review.html <ids>`, giving the ids from the two tables below (the file is gitignored; with all 33 it is about 8 MB, so open it in a desktop browser), then publish each one you're happy with by adding its id to `CHECKED`.
+The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17), keyed by the library exercise's ID. **All 50 are drafts**: none is in `CHECKED`, so the live site shows their exercises' muscles on the figure instead (`FormDemoOrMap`). Review them on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-demos-review.html <ids>`, giving the ids from the tables below (the file is gitignored; with all 50 it is about 12 MB, so review a batch at a time: batch 3 alone, `phase2-batch3-review.html`, is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
 ### Batch 1
 
@@ -116,5 +116,27 @@ The library beyond the protocol (`src/content/catalog/`) brings 33 demos of its 
 | Reverse-Grip EZ-Bar Curl | `reverse-ez-bar-curl` (libraryArmsCore.ts) |
 | Seated Dumbbell Overhead Extension | `dumbbell-overhead-extension` (libraryArmsCore.ts) |
 | Hanging Knee Raise | `hanging-knee-raise` (libraryArmsCore.ts) |
+
+### Batch 3
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Low-to-High Cable Fly | `low-to-high-cable-fly` (libraryChest3.ts) |
+| Incline Machine Press | `incline-machine-press` (libraryChest3.ts) |
+| Push-Ups | `push-up` (libraryChest3.ts, with the diamond push-up) |
+| Diamond Push-Ups | `diamond-push-up` (libraryChest3.ts) |
+| Flat Dumbbell Fly | `dumbbell-fly` (libraryChest3.ts) |
+| Pendlay Row | `pendlay-row` (libraryBack3.ts) |
+| Chest-Supported Dumbbell Row | `chest-supported-dumbbell-row` (libraryBack3.ts) |
+| Reverse Pec Deck | `reverse-pec-deck` (libraryBack3.ts) |
+| Machine Lateral Raise | `machine-lateral-raise` (libraryBack3.ts) |
+| Goblet Squat | `goblet-squat` (libraryLegs3.ts) |
+| Stiff-Leg Deadlift | `stiff-leg-deadlift` (libraryLegs3.ts) |
+| Barbell Glute Bridge | `barbell-glute-bridge` (libraryLegs3.ts) |
+| Cable Glute Kickback | `cable-glute-kickback` (libraryLegs3.ts) |
+| Spider Curl | `spider-curl` (libraryArms3.ts) |
+| Concentration Curl | `concentration-curl` (libraryArms3.ts) |
+| Dumbbell Kickback | `dumbbell-kickback` (libraryArms3.ts) |
+| Ab Wheel Rollout | `ab-wheel-rollout` (libraryArms3.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.

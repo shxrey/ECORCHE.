@@ -11,7 +11,7 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own demos (Phase 2, batches 1 and 2) are drafts until they're checked.
+ * library's own demos (Phase 2, batches 1 to 3) are drafts until they're checked.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -136,6 +136,24 @@ const ezBarCurl = entry('ez-bar-curl', () => import('./libraryArmsCore').then((m
 const reverseEzBarCurl = entry('reverse-ez-bar-curl', () => import('./libraryArmsCore').then((m) => m.reverseEzBarCurl));
 const dumbbellOverheadExtension = entry('dumbbell-overhead-extension', () => import('./libraryArmsCore').then((m) => m.dumbbellOverheadExtension));
 const hangingKneeRaise = entry('hanging-knee-raise', () => import('./libraryArmsCore').then((m) => m.hangingKneeRaise));
+// batch 3: drafts until checked
+const lowToHighCableFly = entry('low-to-high-cable-fly', () => import('./libraryChest3').then((m) => m.lowToHighCableFly));
+const inclineMachinePress = entry('incline-machine-press', () => import('./libraryChest3').then((m) => m.inclineMachinePress));
+const pushUp = entry('push-up', () => import('./libraryChest3').then((m) => m.pushUp));
+const diamondPushUp = entry('diamond-push-up', () => import('./libraryChest3').then((m) => m.diamondPushUp));
+const dumbbellFly = entry('dumbbell-fly', () => import('./libraryChest3').then((m) => m.dumbbellFly));
+const pendlayRow = entry('pendlay-row', () => import('./libraryBack3').then((m) => m.pendlayRow));
+const chestSupportedDumbbellRow = entry('chest-supported-dumbbell-row', () => import('./libraryBack3').then((m) => m.chestSupportedDumbbellRow));
+const reversePecDeck = entry('reverse-pec-deck', () => import('./libraryBack3').then((m) => m.reversePecDeck));
+const machineLateralRaise = entry('machine-lateral-raise', () => import('./libraryBack3').then((m) => m.machineLateralRaise));
+const gobletSquat = entry('goblet-squat', () => import('./libraryLegs3').then((m) => m.gobletSquat));
+const stiffLegDeadlift = entry('stiff-leg-deadlift', () => import('./libraryLegs3').then((m) => m.stiffLegDeadlift));
+const barbellGluteBridge = entry('barbell-glute-bridge', () => import('./libraryLegs3').then((m) => m.barbellGluteBridge));
+const cableGluteKickback = entry('cable-glute-kickback', () => import('./libraryLegs3').then((m) => m.cableGluteKickback));
+const spiderCurl = entry('spider-curl', () => import('./libraryArms3').then((m) => m.spiderCurl));
+const concentrationCurl = entry('concentration-curl', () => import('./libraryArms3').then((m) => m.concentrationCurl));
+const dumbbellKickback = entry('dumbbell-kickback', () => import('./libraryArms3').then((m) => m.dumbbellKickback));
+const abWheelRollout = entry('ab-wheel-rollout', () => import('./libraryArms3').then((m) => m.abWheelRollout));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -223,6 +241,24 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'reverse-ez-bar-curl': [reverseEzBarCurl],
   'dumbbell-overhead-extension': [dumbbellOverheadExtension],
   'hanging-knee-raise': [hangingKneeRaise],
+  // batch 3
+  'low-to-high-cable-fly': [lowToHighCableFly],
+  'incline-machine-press': [inclineMachinePress],
+  'push-up': [pushUp],
+  'diamond-push-up': [diamondPushUp],
+  'dumbbell-fly': [dumbbellFly],
+  'pendlay-row': [pendlayRow],
+  'chest-supported-dumbbell-row': [chestSupportedDumbbellRow],
+  'reverse-pec-deck': [reversePecDeck],
+  'machine-lateral-raise': [machineLateralRaise],
+  'goblet-squat': [gobletSquat],
+  'stiff-leg-deadlift': [stiffLegDeadlift],
+  'barbell-glute-bridge': [barbellGluteBridge],
+  'cable-glute-kickback': [cableGluteKickback],
+  'spider-curl': [spiderCurl],
+  'concentration-curl': [concentrationCurl],
+  'dumbbell-kickback': [dumbbellKickback],
+  'ab-wheel-rollout': [abWheelRollout],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
