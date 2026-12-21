@@ -169,11 +169,6 @@ export function defFromInput(input: CustomExerciseInput, archived = false): { ok
 
 // ---------- as an exercise ----------
 
-/** Text the lifter typed, made safe to show as HTML (the cards draw their words as HTML). */
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
-
 /** An own exercise starts at 3 × 8-12, 1-2 RIR: inside every rule the routine checks (overrides.ts). */
 export const OWN_PRESCRIPTION = { sets: 3, reps: '8-12', rir: '1-2' } as const;
 
@@ -188,9 +183,7 @@ const listOf = (labels: string[]) => (labels.length < 2 ? labels.join('') : `${l
  */
 export function customExercise(id: string, def: CustomExerciseDef): Exercise {
   const tags = def.muscles.map((m) => ({ ...MUSCLE_TAGS[m] }));
-  const cues = def.cues
-    ? escapeHtml(def.cues).replace(/\r?\n/g, '<br>')
-    : 'No cues yet. Add your own on You, under Your exercises.';
+  const cues = def.cues ?? 'No cues yet. Add your own on You, under Your exercises.';
   return {
     key: id,
     number: 1,
@@ -203,13 +196,13 @@ export function customExercise(id: string, def: CustomExerciseDef): Exercise {
     pillVariant: null,
     setDots: dots(OWN_PRESCRIPTION.sets),
     blocks: [
-      { heading: 'Your Cues', items: [{ kind: 'text', html: cues }] },
+      { heading: 'Your Cues', items: [{ kind: 'plain', text: cues }] },
       {
         heading: 'Muscles',
         items: [
           {
             kind: 'sourceNote',
-            html: `Your own exercise, so there are no measured activation numbers. Week counts its sets toward ${escapeHtml(listOf(tags.map((t) => t.label)))}.`,
+            html: `Your own exercise, so there are no measured activation numbers. Week counts its sets toward ${listOf(tags.map((t) => t.label))}.`,
           },
         ],
       },

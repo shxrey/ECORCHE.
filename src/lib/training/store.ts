@@ -19,6 +19,7 @@ import { checkDay, NO_EDITS, protocolPlan, readRoutine, resolveRoutine, routineF
 import { customFromState, NO_CUSTOM, readCustom, savedCustom, type CustomExerciseDef } from '@/lib/routine/custom';
 import { baseDirectory, onCatalog, withCustom, type ExerciseDirectory } from '@/lib/routine/directory';
 import { isOwnId, newOwnId } from '@/lib/exerciseIds';
+import type { SharedRoutine } from '@/lib/routine/share';
 import type { DayId } from '@/content/types';
 import type { ExerciseId, Routine, RoutineDay, SlotKey } from '@/lib/routine/routine';
 import { applyBackup, datedLogs, datedNotes, SCHEMA_VERSION, type BackupContents } from './backup';
@@ -266,8 +267,8 @@ export class TrainingStore {
     if (b.highContrast !== a.highContrast) this.write(STORAGE_KEYS.highContrast, JSON.stringify(b.highContrast));
     if (b.mesocycleWeek !== a.mesocycleWeek) this.write(STORAGE_KEYS.trainingWeek, String(b.mesocycleWeek));
     if (b.unit !== a.unit) this.write(STORAGE_KEYS.unit, b.unit);
-    if (next.routine !== prev.routine) this.write(STORAGE_KEYS.routine, JSON.stringify(savedRoutine(next.routine)));
     if (next.custom !== prev.custom) this.write(STORAGE_KEYS.custom, JSON.stringify(savedCustom(next.custom)));
+    if (next.routine !== prev.routine) this.write(STORAGE_KEYS.routine, JSON.stringify(savedRoutine(next.routine)));
 
     for (const listener of this.listeners) listener();
   }
@@ -413,13 +414,47 @@ export class TrainingStore {
     return this.changeDays(Object.fromEntries(ids.map((id) => [id, null])));
   }
 
+  /** Adopt the entire preview, including its unedited protocol days, in one store change. */
+  applySharedRoutine(shared: SharedRoutine): RoutineChange {
+    const s = this.state;
+    if (s.routine.newer || shared.routine.newer || shared.custom.newer) return { ok: false, refused: 'read-only' };
+    const defs = readCustom(shared.custom);
+    if (!defs || defs.dropped.length || defs.custom.newer) return { ok: false, refused: 'invalid' };
+    const checked = readRoutine(shared.routine, withCustom(baseDirectory(), defs.custom));
+    if (!checked || checked.dropped.length || checked.routine.newer) return { ok: false, refused: 'invalid' };
+
+    // A link cannot rename an existing lift or attach itself to unrelated history.
+    const items = { ...s.custom.items };
+    const taken = (id: string) => items[id] || s.custom.newer?.[id] || s.logMap[id] || s.notesMap[id];
+    const imported = new Map<string, string>();
+    for (const plan of Object.values(checked.routine.days)) {
+      for (const slot of plan.slots) {
+        const id = slot.exercise;
+        if (!isOwnId(id)) continue;
+        const def = defs.custom.items[id];
+        if (sameValue(items[id], def)) continue;
+        if (!imported.has(id)) {
+          let key = id;
+          if (taken(key)) {
+            do { key = newOwnId(); } while (taken(key) || defs.custom.items[key]);
+          }
+          items[key] = def;
+          imported.set(id, key);
+        }
+        slot.exercise = imported.get(id)!;
+      }
+    }
+    const reset = Object.fromEntries(Object.keys(s.routine.days).map(id => [id, null]));
+    return this.changeDays({ ...reset, ...checked.routine.days }, [], imported.size ? { ...s.custom, items } : s.custom);
+  }
+
   /**
    * Saves new plans for some days (null: back to the protocol). Ticks this
    * week on a slot that's gone, now holds another exercise, or has lost
    * that set are cleared; the day's set count in View History stays, since
    * those sets were done (Rule 6). Logs and notes are never touched.
    */
-  private changeDays(changes: Partial<Record<DayId, DayPlan | null>>, putBack: readonly string[] = []): RoutineChange {
+  private changeDays(changes: Partial<Record<DayId, DayPlan | null>>, putBack: readonly string[] = [], custom = this.state.custom): RoutineChange {
     const s = this.state;
     const before = s.routine;
     const days = { ...before.days };
@@ -427,22 +462,35 @@ export class TrainingStore {
       if (plan) days[id] = plan;
       else delete days[id];
     }
-    if (sameValue(days, before.days) && !putBack.length) return { ok: true, undo: () => {} };
+    if (sameValue(days, before.days) && !putBack.length && custom === s.custom) return { ok: true, undo: () => {} };
     const routine: RoutineOverrides = { ...before, days };
     const ids = Object.keys(changes) as DayId[];
-    const cleared = ids.flatMap(id => setsLost(id, before.days[id], days[id], this.directory()))
+    // On import and Undo the directory must understand both versions of each slot.
+    const dir = custom === s.custom ? this.directory() : withCustom(baseDirectory(), { v: 1, items: { ...s.custom.items, ...custom.items } });
+    const cleared = ids.flatMap(id => setsLost(id, before.days[id], days[id], dir))
       .map(({ slot, idx }) => setKey(slot, idx)).filter(key => s.doneMap[key]);
     const doneMap = { ...s.doneMap };
     for (const key of cleared) delete doneMap[key];
     for (const key of putBack) doneMap[key] = true;
-    this.commit({ ...s, routine, doneMap: cleared.length || putBack.length ? doneMap : s.doneMap });
+    this.commit({ ...s, routine, custom, doneMap: cleared.length || putBack.length ? doneMap : s.doneMap });
     const previous = Object.fromEntries(ids.map((id) => [id, before.days[id] ?? null]));
     const undo = () => {
       // Another device may have replaced the day while the toast was up.
       // Never put this edit's plan or ticks onto a different or read-only day.
       const current = this.state.routine;
       if (ids.some((id) => current.newer?.[id] !== undefined || !sameValue(current.days[id], days[id]))) return;
-      this.changeDays(previous, cleared);
+      let restored = this.state.custom;
+      if (custom !== s.custom && !current.newer) {
+        // Roll back only new, unchanged imports that haven't been used since.
+        const items = { ...restored.items };
+        for (const [id, def] of Object.entries(custom.items)) {
+          if (s.custom.items[id] || !sameValue(items[id], def) || this.state.logMap[id] || this.state.notesMap[id]) continue;
+          if (Object.entries(current.days).some(([day, plan]) => !(day in previous) && plan.slots.some(slot => slot.exercise === id))) continue;
+          delete items[id];
+        }
+        restored = { ...restored, items };
+      }
+      this.changeDays(previous, cleared, restored);
     };
     return { ok: true, undo };
   }

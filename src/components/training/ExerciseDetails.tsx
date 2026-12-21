@@ -28,6 +28,8 @@ export function DetailBlockView({ block }: { block: DetailBlock }) {
 
 function BlockItemView({ item }: { item: BlockItem }) {
   switch (item.kind) {
+    case 'plain':
+      return <p className="detail-text" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.text}</p>;
     case 'subLabel':
       return <span className="sub-label" dangerouslySetInnerHTML={{ __html: item.html }} />;
     case 'text':

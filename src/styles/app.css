@@ -49,8 +49,8 @@
 .app-nav-link:hover { color: var(--ink); }
 .app-nav-link[aria-current='page'] { color: var(--accent-bright); background: var(--accent-glow); }
 .app-nav-link[aria-current='page'] svg { filter: drop-shadow(0 0 6px var(--accent)); }
-/* Sync status on the You tab: the same dot as the account pill (auth.css animates it). */
-.app-nav-link .dot {
+/* Keep the default weaker than auth.css's [data-sync] > .dot in either load order. */
+:where(.app-nav-link) .dot {
   position: absolute; top: 7px; left: calc(50% + 7px);
   width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent);
 }
@@ -281,10 +281,10 @@ html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-hea
   width: 6px; height: 6px; background: currentColor; border-radius: 50%;
 }
 :is(.program-days,.train-picker) button:disabled { cursor: default; }
-:is(.program-days,.train-picker) :is(.edit-day, .edit-bar button, .edit-actions button, .reset-plan, .picker-bar button, .picker-lift) {
+:is(.program-days,.train-picker) :is(.edit-day, .share-routine, .edit-bar button, .edit-actions button, .reset-plan, .picker-bar button, .picker-lift) {
   font-family: var(--font-body); cursor: pointer;
 }
-:is(.program-days,.train-picker) :is(.edit-day, .edit-bar button, .picker-bar button, .edit-actions button, .reset-plan) {
+:is(.program-days,.train-picker) :is(.edit-day, .share-routine, .edit-bar button, .picker-bar button, .edit-actions button, .reset-plan) {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; min-width: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-full);
   padding: 0 16px; font-size: 14px; font-weight: 650; background: var(--bg-elevated); color: var(--ink);
@@ -293,11 +293,15 @@ html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-hea
   color: var(--accent-bright); background: var(--accent-glow); border-color: var(--accent);
 }
 .program-days .edit-day { margin-top: 16px; }
+.program-days .share-routine { margin: 16px 0 0 8px; }
+.share-hint { color: var(--ink-muted); font-size: 13px; line-height: 1.5; margin-top: 10px; }
+.share-manual { display: block; font-size: 14px; margin-top: 12px; }
+.share-manual input { display: block; padding: 10px; width: 100%; font-size: 16px; }
 .edit-day .app-nav-lock { position: static; margin: 0; width: 15px; height: 15px; }
 :is(.program-days,.train-picker) :is(.edit-bar,.picker-bar) .edit-primary {
   background: var(--accent-bright); color: var(--bg); border-color: transparent; padding-inline: 22px;
 }
-.program-days :is(.edit-day, .day-editor button):focus-visible, .exercise-picker :is(input,button):focus-visible {
+.program-days :is(.edit-day, .share-routine, .day-editor button):focus-visible, .exercise-picker :is(input,button):focus-visible {
   outline: 2px solid var(--accent-bright); outline-offset: 2px;
 }
 .day-editor { scroll-margin-top: 12px; outline: none; }
@@ -331,7 +335,7 @@ html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-hea
 .day-editor :is(button:disabled, [data-moving]) { opacity: .48; cursor: default; }
 .app-frame:has(.day-editor) .standards-fab { display: none; }
 @media (hover:hover) {
-  :is(.program-days,.train-picker) :is(.edit-day,.edit-actions button,.edit-bar button,.picker-bar button,.picker-lift,.reset-plan):enabled:hover {
+  :is(.program-days,.train-picker) :is(.edit-day,.share-routine,.edit-actions button,.edit-bar button,.picker-bar button,.picker-lift,.reset-plan):enabled:hover {
     border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
   }
 }
@@ -488,7 +492,66 @@ button.doctor-line > :first-child { font: 600 13px var(--font-body); color: var(
 .doctor-open span:last-child { position: absolute; right: 14px; top: 20%; font-size: 24px; }
 .doctor-sheet .modal-close { font-size: 24px; }
 .doctor-sheet .doctor-report h3 { margin-bottom: 10px; }
-body:has(.doctor-sheet[open]) { overflow: hidden; }
+body:has(.doctor-sheet[open], .share-dialog[open]) { overflow: hidden; }
+
+/* Routine link preview. Keep the decision visible while browsing the week. */
+.share-dialog .app-modal {
+  display: flex; flex-direction: column; background: var(--bg-card); padding: 0;
+  max-width: none; max-height: 90dvh; overscroll-behavior: contain;
+}
+.share-dialog header { padding: 20px 72px 0 24px; }
+.share-dialog h2 { font: 400 34px/1.1 var(--font-display); }
+.share-dialog .modal-close { font-size: 24px; }
+.share-dialog .share-count { margin: 6px 24px 18px; color: var(--ink-muted); font: 500 13px var(--font-mono); }
+.share-dialog .app-modal > [role=alert] { margin: 20px 24px 32px; }
+.share-switch { display: none; }
+.share-body {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 0;
+  border-block: 1px solid var(--border-strong);
+}
+.share-body section { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px; scrollbar-width: thin; }
+.share-volume { background: var(--bg-elevated); border-left: 1px solid var(--border); }
+.share-volume .doctor-head { letter-spacing: 0; }
+.share-volume .doctor-note { background: var(--bg-card); }
+.share-days details + details { border-top: 1px solid var(--border); }
+.share-days summary { padding: 14px 2px; font-size: 16px; font-weight: 650; cursor: pointer; }
+.share-days summary::marker { color: var(--accent-bright); }
+.share-days summary small { margin-left: 10px; font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--accent-bright); }
+.share-days summary span:last-child { display: block; margin: 5px 0 0 20px; font: 500 12px var(--font-mono); color: var(--ink-muted); }
+.share-days ol { list-style: none; padding: 0 0 12px; }
+.share-days li { padding: 10px 14px; background: var(--bg-elevated); font-size: 14px; overflow-wrap: anywhere; }
+.share-days li + li { border-top: 1px solid var(--border); }
+.share-days li:first-child { border-radius: 12px 12px 0 0; }
+.share-days li:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+.share-days li span { display: block; margin-top: 3px; color: var(--accent-bright); font: 500 12px/1.5 var(--font-mono); }
+.share-days li p { white-space: pre-wrap; color: var(--ink-muted); line-height: 1.5; margin-top: 6px; }
+.share-dialog footer {
+  display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; gap: 16px;
+  color: var(--ink-muted); font: 500 14px/1.45 var(--font-body);
+}
+.share-use {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; border: 0;
+  min-height: 46px; padding: 0 22px; border-radius: var(--radius-full); background: var(--accent-bright);
+  color: var(--bg); text-decoration: none; font: 700 15px var(--font-body);
+}
+.share-dialog :is(summary,button,a):focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .share-dialog.science-panel { width: 100%; margin: auto 0 0; }
+  .share-dialog .app-modal { max-height: 94dvh; border-radius: 22px 22px 0 0; }
+  .share-dialog header { padding-left: 16px; }
+  .share-dialog h2 { font-size: 28px; }
+  .share-dialog .share-count { margin: 6px 16px 12px; font-size: 12px; }
+  .share-switch { display: flex; padding: 0 12px; }
+  .share-switch button {
+    flex: 1; min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: none;
+    color: var(--ink-muted); font: 600 14px var(--font-body); cursor: pointer;
+  }
+  .share-switch [aria-pressed=true] { color: var(--accent-bright); border-color: currentColor; }
+  .share-body { grid-template-columns: minmax(0, 1fr); min-height: 120px; }
+  .share-body section { padding: 12px 16px; }
+  .share-body[data-doctor=true] .share-days, .share-body[data-doctor=false] .share-volume { display: none; }
+  .share-dialog footer { flex-direction: column; align-items: stretch; font-size: 13px; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+}
 .muscle-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; justify-content: space-between; }
 .muscle-heading a { color: var(--accent-bright); font-weight: 600; font-size: 14px; text-underline-offset: 4px; }
 @media (min-width: 1024px) {

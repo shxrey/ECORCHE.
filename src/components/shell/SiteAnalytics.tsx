@@ -12,5 +12,5 @@ import { usePathname } from 'next/navigation';
 export function SiteAnalytics() {
   const path = usePathname();
   if (path?.startsWith('/auth/')) return null;
-  return <Analytics />;
+  return <Analytics beforeSend={event => ({ ...event, url: event.url.split('#routine=')[0] })} />;
 }

@@ -15,6 +15,7 @@ import { useRoutine } from '@/lib/routine/useRoutine';
 import { useHydrated } from '@/lib/useHydrated';
 import { DEFAULT_VIEW, useView } from '@/lib/view';
 import { ExerciseInfoCard } from './ExerciseInfoCard';
+import { RoutineLink, ShareButton } from './RoutineLink';
 
 /** The training week, in the order it's trained. */
 const WEEK_ORDER: { group: Group; day: DayLetter }[] = [
@@ -92,6 +93,7 @@ export function ProgramDays() {
           ? `${routine.days.reduce((sum, d) => sum + d.slots.length, 0)} exercises and ${weekSets(routine)} hard sets a week.`
           : <><span>{routineSummary(routine)}</span><br /></>}{' '}Pick a day to see its exercises. Tap a lift for cues and the science behind it.
       </PageHeader>
+      <RoutineLink canEdit={canEdit} loading={auth.status === 'loading'} editing={editingDay} order={WEEK_ORDER} />
       <section id="routine" className="program-days" data-accent={shown.group} aria-label="The six training days">
         <MuscleMapFigures>
           <div className="group-tabs program-day-tabs">
@@ -133,6 +135,7 @@ export function ProgramDays() {
                   {opening ? 'Opening…' : 'Edit day'}
                 </button>
               )}
+              {canEdit && hydrated && !editingDay && <ShareButton />}
             </div>
             {editingDay && Editor ? <Editor key={dayId} day={day} close={close} /> : <div className="exercise-list">
               {day.slots.map((slot) => (

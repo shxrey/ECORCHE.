@@ -434,6 +434,20 @@ rough.
   outside `CHECKED`, so the live site shows those lifts' muscles on the figure until each is
   checked and published.
 
+### Share links
+
+Program's **Share routine** copies `/program#routine=…`. The browser deflates a versioned JSON
+document and encodes it as base64url. The limits are 8,192 encoded characters and 64 KiB
+inflated. The link carries edited days, prescriptions and only the custom exercises they use,
+including names and cues. Anyone with the link can read it. Logs, notes and account fields
+stay out. The fragment stays in the browser through sign-in. There is no link table or API.
+
+Opening the link runs the backup readers against the shared definitions and the app catalogue.
+Invalid links fail as a whole. A newer exercise blocks adoption until an update (Rule 8).
+The preview shows the six days and Volume Doctor against the protocol. **Use this routine**
+replaces the whole week, restoring protocol days where the sender had no edits. Conflicting
+custom IDs get fresh IDs so local history stays put. The usual sync and Undo apply after saving.
+
 ### Still to design
 
 - **"Just today" swaps on Train**, if decision 1 is "for good" in V1.
@@ -444,10 +458,6 @@ rough.
     and the tabs come from that list. The long page stays Push/Pull/Legs.
   - Days beyond the six need the `day_id` and slot-key rules widened. Alternatively, custom days
     can reuse the six existing day ids under new names: no migration, but at most six days.
-- **Share links.** `/program#routine=…` carries the days, prescriptions and any of your own
-  exercises, with no logs and nothing about the account. Opening one shows a preview with the
-  Doctor and **Use this routine**. The backup validator checks it, and nothing is stored on the
-  server.
 
 ## Risks and how they're handled
 
