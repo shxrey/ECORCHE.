@@ -50,7 +50,11 @@ export function TrainingMinibar({ pinned = false }: { pinned?: boolean }) {
     if (pinned) return;
     const hero = document.querySelector('.hero');
     if (!hero) return;
-    const observer = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting), { rootMargin: '-120px 0px 0px 0px', threshold: 0 });
+    const observer = new IntersectionObserver((entries) => {
+      // An initial anchor scroll can put the hero's entry and exit in one batch.
+      const latest = entries[entries.length - 1];
+      if (latest) setHeroGone(!latest.isIntersecting);
+    }, { rootMargin: '-120px 0px 0px 0px', threshold: 0 });
     observer.observe(hero);
     return () => observer.disconnect();
   }, [pinned]);

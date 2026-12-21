@@ -10,7 +10,7 @@ import { MuscleMapFigures } from '@/components/app/MuscleMap';
 import { replayEntrance } from '@/components/training/cardBody';
 import { groupIntros } from '@/content/groups';
 import type { DayLetter, Group } from '@/content/types';
-import { PROTOCOL, routineDay, weekSets } from '@/lib/routine/routine';
+import { daySummary, PROTOCOL, routineDay, routineSummary, weekSets } from '@/lib/routine/routine';
 import { useRoutine } from '@/lib/routine/useRoutine';
 import { useHydrated } from '@/lib/useHydrated';
 import { DEFAULT_VIEW, useView } from '@/lib/view';
@@ -88,7 +88,9 @@ export function ProgramDays() {
   return (
     <>
       <PageHeader eyebrow="Program" title={routine === PROTOCOL ? <>The <span className="accent">6-Day</span> Split</> : <>Your <span className="accent">Routine</span></>}>
-        {routine.days.reduce((sum, d) => sum + d.slots.length, 0)} exercises and {weekSets(routine)} hard sets a week. Pick a day to see its exercises. Tap a lift for cues and the science behind it.
+        {routine === PROTOCOL
+          ? `${routine.days.reduce((sum, d) => sum + d.slots.length, 0)} exercises and ${weekSets(routine)} hard sets a week.`
+          : <><span>{routineSummary(routine)}</span><br /></>}{' '}Pick a day to see its exercises. Tap a lift for cues and the science behind it.
       </PageHeader>
       <section id="routine" className="program-days" data-accent={shown.group} aria-label="The six training days">
         <MuscleMapFigures>
@@ -121,7 +123,7 @@ export function ProgramDays() {
                 {day.title} <span className="accent">{day.letter}</span>
               </h2>
               <p className="program-day-facts">
-                {day.eyebrow} · {day.slots.length} exercises · {day.totalSets} sets{!day.edited && <> · {intro.minutes} min</>}
+                {day.eyebrow} · {daySummary(day)}{!day.edited && <> · {intro.minutes} min</>}
               </p>
               {!day.edited && !editingDay && <p className="program-day-text" dangerouslySetInnerHTML={{ __html: day.subtitleHtml }} />}
               {day.readOnly ? <p className="program-day-text">Update the app to edit this day.</p> : !editingDay && (

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { announce, askToConfirm, showToast } from '@/components/overlays/feedback';
 import { addExercise, moveSlot, removeSlot, setPrescription, swapExercise, type EditResult } from '@/lib/routine/edit';
-import { isPlain, MAX_SLOTS, protocolPlan, resolveRoutine, resolveSlot } from '@/lib/routine/overrides';
+import { isPlain, MAX_SLOTS, protocolPlan, resolveRoutine } from '@/lib/routine/overrides';
 import { routineDay, type RoutineDay } from '@/lib/routine/routine';
 import { sameValue } from '@/lib/sync/model';
 import { trainingStore, useTraining } from '@/lib/training/client';
@@ -104,14 +104,7 @@ export default function DayEditor({ day, close }: { day: RoutineDay; close: () =
       )}>Reset day to ÉCORCHÉ</button>}
       </div>
       <VolumeDoctor routine={preview} />
-      {swap && <ExercisePicker routine={preview} dayId={id} replacing={replacing?.ex} close={() => setSwap(null)}
-        preview={ex => {
-          if (!replacing) return ex;
-          const swap = swapExercise(draft, replacing.key, ex.key);
-          if (!swap.ok) return ex;
-          const index = swap.plan.slots.findIndex(slot => slot.slot === replacing.key);
-          return resolveSlot(swap.plan.slots[index], index + 1).ex;
-        }}
+      {swap && <ExercisePicker routine={preview} dayId={id} replacing={replacing} plan={draft} close={() => setSwap(null)}
         choose={ex => {
           if (replacing) update(swapExercise(draft, replacing.key, ex.key), 'Swapped for ' + ex.name);
           else {

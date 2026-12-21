@@ -4,7 +4,9 @@
 tags and the picker's order, is open (#16). PR 3, the routine's data, is open on top of it (#18),
 and PR 4, Train and Week following the routine (#19), builds on PR 3. PR 5 adds migration
 0009 and sync on top of #19 (#20). PR 6 (#21) adds the first part of the Program editor on #20.
-PR 7 adds exercises, prescriptions and Volume Doctor on #21. PRs 2–7 are unmerged. Production is still on migration 0008.
+PR 7 (#22) adds exercises, prescriptions and Volume Doctor on #21. PR 8 adds Train Swap,
+personal counts and the You routine row on #22. See the [V1 release checklist](routine-release.md)
+for migration 0009 and the merge order.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
