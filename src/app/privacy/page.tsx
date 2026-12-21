@@ -47,6 +47,11 @@ export default function PrivacyPage() {
           exercise notes, sets completed per day, when a workout in progress started (for the session timer), and app
           settings (auto rest timer, voice cues, high-contrast mode, training week, kg or lb).
         </li>
+        <li>
+          <strong>Exercises you make yourself:</strong> the name you give each one, the muscles and equipment you pick, any
+          cues you write, and whether you&apos;ve archived it. Names and cues are free text, so put nothing in them you
+          wouldn&apos;t want stored with your training data.
+        </li>
       </ul>
       <h3>When anyone visits</h3>
       <p>

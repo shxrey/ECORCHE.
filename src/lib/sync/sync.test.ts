@@ -9,7 +9,7 @@ import {
   type ClockEstimate, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStatus, type SyncStore,
 } from './engine';
 import {
-  applyChanges, emptyState, flatten, fromPullResult, normalizeLog, normalizePrefs, ROUTINE_DAY_MAX_BYTES, sameValue, toPushPayload,
+  applyChanges, emptyState, flatten, fromPullResult, needsOpenIds, normalizeLog, normalizePrefs, ROUTINE_DAY_MAX_BYTES, sameValue, toPushPayload,
   type LegacyPrefs, type LegacyState, type PullResult, type PushPayload, type RoutineDayValue,
 } from './model';
 import { setRunningSync } from './active';
@@ -25,8 +25,8 @@ const protocolDay = (id: string) => routineDay(PROTOCOL, id)!;
 
 // ---------- fakes ----------
 
-type Table = 'checks' | 'logs' | 'notes' | 'days' | 'timers' | 'routine_days';
-const TABLES: Table[] = ['checks', 'logs', 'notes', 'days', 'timers', 'routine_days'];
+type Table = 'checks' | 'logs' | 'notes' | 'days' | 'timers' | 'routine_days' | 'custom_exercises';
+const TABLES: Table[] = ['checks', 'logs', 'notes', 'days', 'timers', 'routine_days', 'custom_exercises'];
 const rowKey: Record<Table, (r: Record<string, unknown>) => string> = {
   checks: r => `${r.exercise_key}|${r.set_idx}`,
   logs: r => `${r.exercise_key}|${r.log_date}|${r.set_idx}`,
@@ -34,7 +34,10 @@ const rowKey: Record<Table, (r: Record<string, unknown>) => string> = {
   days: r => `${r.day}`,
   timers: r => `${r.day_id}`,
   routine_days: r => `${r.day_id}`,
+  custom_exercises: r => `${r.exercise_id}`,
 };
+/** The protocol's key shape: all a database before 0010 accepts in logs and notes. */
+const V1_KEY = /^(push|pull|legs)-[ab][1-9][0-9]?$/;
 
 /** As 0007_sync_server_time.sql: no change can claim a later time than the server's clock. */
 const upTo = <T extends { ts: string }>(serverTime: number, row: T): T =>
@@ -58,9 +61,15 @@ class FakeServer {
   reject: (row: Record<string, unknown>) => boolean = () => false;
   /** false: a database that hasn't had 0009 yet. It ignores routine_days in a push and never returns it. */
   hasRoutineDays = true;
+  /**
+   * false: a database that hasn't had 0010 yet. It ignores custom_exercises,
+   * never returns it, and refuses a log or note under anything but the
+   * protocol's key shape (its exercise_key check).
+   */
+  hasOpenIds = true;
 
   private get tables() {
-    return this.hasRoutineDays ? TABLES : TABLES.filter(t => t !== 'routine_days');
+    return TABLES.filter(t => (t !== 'routine_days' || this.hasRoutineDays) && (t !== 'custom_exercises' || this.hasOpenIds));
   }
 
   push(p: PushPayload, at = this.clock) {
@@ -68,6 +77,9 @@ class FakeServer {
     for (const table of this.tables) {
       for (const row of (p[table] ?? []) as Record<string, unknown>[]) {
         if (this.reject(row)) throw new SyncError('check constraint', 'data');
+        if (!this.hasOpenIds && (table === 'logs' || table === 'notes') && !V1_KEY.test(String(row.exercise_key))) {
+          throw new SyncError('value for domain exercise_key violates check constraint', 'data');
+        }
       }
     }
     for (const table of this.tables) {
@@ -93,6 +105,7 @@ class FakeServer {
       server_time: new Date(at).toISOString(), checks: [], logs: [], notes: [], days: [], timers: [],
       settings: this.settings.updated > after ? this.settings.row : null,
       ...(this.hasRoutineDays && { routine_days: [] }),
+      ...(this.hasOpenIds && { custom_exercises: [] }),
     };
     for (const { table, row, updated } of this.rows.values()) {
       if (updated > after && result[table]) (result[table] as unknown[]).push(row);
@@ -1538,5 +1551,120 @@ describe('edited routine days', () => {
     await tab.engine.sync();
     assert.deepEqual(server.get('routine_days|pushA')?.plan, newer);
     assert.equal(tab.store.getState().routine.days.pushA, undefined);
+  });
+});
+
+describe('your own exercises and open exercise IDs (0010)', () => {
+  const USER = 'user-1';
+  const OWN = 'u-7k2m9x4q';
+  const def = (name: string, extra: object = {}) => ({ v: 1 as const, name, muscles: ['chest'], equipment: 'machine', ...extra });
+  const make = (s: LegacyState, id: string, value: object | null) => {
+    s.custom ??= { v: 1, items: {} };
+    if (value) s.custom.items[id] = value as never;
+    else delete s.custom.items[id];
+  };
+
+  it('own exercises and logs under library slugs go to records and back; malformed IDs never become records', () => {
+    const s = emptyState();
+    make(s, OWN, def('Plate-Loaded Press'));
+    make(s, 'u-BAD', def('Not an own ID'));
+    log(s, 'incline-barbell-press', '2026-11-20', 1, '80', '8');
+    log(s, OWN, '2026-11-20', 1, '60', '10');
+    log(s, 'push-a1', '2026-11-20', 1, '40', '12');
+    log(s, 'Bad Key', '2026-11-20', 1, '40', '12');
+    s.notesMap['incline-barbell-press'] = { '2026-11-20': 'Pins at 3' };
+    const records = flatten(s);
+    const keys = Object.keys(records).sort();
+    assert.ok(keys.includes(`x|${OWN}`));
+    assert.ok(!keys.some(k => k.includes('u-BAD') || k.includes('Bad Key')));
+    assert.ok(keys.includes('l|incline-barbell-press|2026-11-20|1') && keys.includes(`l|${OWN}|2026-11-20|1`));
+    assert.deepEqual(keys.filter(needsOpenIds), ['l|incline-barbell-press|2026-11-20|1', `l|${OWN}|2026-11-20|1`, 'n|incline-barbell-press|2026-11-20', `x|${OWN}`]);
+    const rebuilt = applyChanges(emptyState(), Object.entries(records).map(([key, value]) => ({ key, value })));
+    assert.deepEqual(flatten(rebuilt), records);
+
+    const payload = toPushPayload([{ key: `x|${OWN}`, value: def('Press'), ts: 5 }, { key: 'x|u-00000000', value: null, ts: 6 }]);
+    assert.deepEqual(payload.custom_exercises?.map(r => [r.exercise_id, r.def === null]), [[OWN, false], ['u-00000000', true]]);
+    assert.equal(toPushPayload([{ key: 'c|push-a1|1', value: true, ts: 1 }]).custom_exercises, undefined);
+    const back = fromPullResult({
+      server_time: '', checks: [], logs: [], notes: [], days: [], settings: null,
+      custom_exercises: [...payload.custom_exercises!, { exercise_id: 'u-junkjunk', def: { muscles: [] }, ts: '' }, { exercise_id: 'push-a1', def: def('X'), ts: '' }],
+    });
+    assert.deepEqual(back.map(c => [c.key, c.value === null]), [[`x|${OWN}`, false], ['x|u-00000000', true]], 'only a named definition or an explicit null');
+  });
+
+  it('a definition too big for the database stays on the device', () => {
+    const big = def('Big', { cues: 'x'.repeat(3000) });
+    assert.equal(toPushPayload([{ key: `x|${OWN}`, value: big, ts: 1 }]).custom_exercises, undefined);
+  });
+
+  it('before 0010 has run, own exercises and open-ID logs wait on the device (nothing else does), and go up once it has', async () => {
+    const server = new FakeServer();
+    server.hasOpenIds = false;
+    const phone = new Device(), laptop = new Device();
+    const statuses: SyncStatus[] = [];
+    const p = new SyncEngine(USER, phone.bridge, phone.remoteFor(server), phone.store, status => statuses.push(status), () => phone.time);
+    phone.edit(s => {
+      make(s, OWN, def('Plate-Loaded Press'));
+      log(s, OWN, '2026-11-23', 1, '60', '10');
+      log(s, 'incline-barbell-press', '2026-11-23', 1, '80', '8');
+      log(s, 'push-a1', '2026-11-23', 1, '40', '12');
+      tick(s, 'push-a1', 1);
+    });
+    await p.sync();
+    assert.equal(server.get('logs|push-a1|2026-11-23|1')?.weight, 40, 'the protocol log went up as usual');
+    assert.equal(server.get('checks|push-a1|1')?.checked, true);
+    assert.equal(server.get('logs|incline-barbell-press|2026-11-23|1'), undefined);
+    assert.equal(server.get(`custom_exercises|${OWN}`), undefined);
+    assert.equal(p.pendingCount, 3, 'waiting in the outbox, not lost and not refused');
+    assert.notEqual(statuses.at(-1), 'synced');
+    await p.sync();
+    assert.equal(p.pendingCount, 3);
+
+    server.hasOpenIds = true; // the migration runs
+    await p.sync();
+    assert.equal(p.pendingCount, 0);
+    assert.equal(statuses.at(-1), 'synced');
+    assert.equal((server.get(`custom_exercises|${OWN}`)?.def as { name: string }).name, 'Plate-Loaded Press');
+    await laptop.connect(USER, server).sync();
+    assert.equal((laptop.state.custom?.items[OWN] as { name?: string } | undefined)?.name, 'Plate-Loaded Press');
+    assert.equal(Number(laptop.state.logMap['incline-barbell-press']?.['2026-11-23']?.[1]?.w), 80);
+    assert.equal(Number(laptop.state.logMap[OWN]?.['2026-11-23']?.[1]?.w), 60);
+  });
+
+  it('the later edit wins on either device; an archive travels like any edit', async () => {
+    const server = new FakeServer();
+    const phone = new Device(), laptop = new Device();
+    const p = phone.connect(USER, server), l = laptop.connect(USER, server);
+    phone.edit(s => make(s, OWN, def('Press')));
+    await p.sync();
+    await l.sync();
+    phone.edit(s => make(s, OWN, def('Chest Press')), 1);
+    laptop.edit(s => make(s, OWN, def('Press', { archived: true })), 5);
+    await p.sync();
+    await l.sync();
+    await p.sync();
+    for (const d of [phone, laptop]) assert.deepEqual(d.state.custom?.items[OWN], def('Press', { archived: true }));
+  });
+
+  it('knowing the database has 0010 is remembered, and an older tab can’t see waiting records as deletions', async () => {
+    const browser = new Browser();
+    const server = new FakeServer();
+    server.hasOpenIds = false;
+    let now = Date.parse('2026-11-23T08:00:00Z');
+    const tab = new Tab(browser, network(server, () => now).remote, () => now);
+    await tab.engine.sync();
+    now += 60_000;
+    tab.store.createExercise({ v: 1, name: 'Plate-Loaded Press', muscles: ['chest'], equipment: 'machine' }, OWN);
+    await settle();
+    await tab.engine.sync();
+    const meta = JSON.parse(browser.data.get('hb_sync_v1')!) as Record<string, unknown>;
+    assert.ok(!JSON.stringify(meta.shadow ?? {}).includes(OWN), 'kept out of the fields older versions read');
+    assert.ok(JSON.stringify(meta.openSync ?? {}).includes(OWN), 'kept in its own sidecar');
+    server.hasOpenIds = true;
+    now += 60_000;
+    await tab.engine.sync();
+    assert.equal(tab.engine.pendingCount, 0);
+    assert.equal((server.get(`custom_exercises|${OWN}`)?.def as { name: string }).name, 'Plate-Loaded Press');
+    assert.equal((JSON.parse(browser.data.get('hb_sync_v1')!) as SyncMeta).openIds, true);
   });
 });

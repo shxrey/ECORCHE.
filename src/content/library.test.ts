@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { weekMusclesOf } from '@/lib/training/volume';
+import { CATALOG_LIBRARY } from './catalog';
 import { DEMO_TABLE } from './formDemos';
 import { EQUIPMENT, LIBRARY, PATTERNS, type Equipment } from './library';
 import { exercises } from './program';
@@ -95,9 +96,11 @@ test('equipment agrees with the name wherever the name says', () => {
   assert.equal(checked, 36);
 });
 
-test('every pattern and piece of equipment is used, and a pattern’s exercises share their main muscle', () => {
-  assert.deepEqual(new Set(exercises.map((ex) => LIBRARY[ex.key].pattern)), new Set(Object.keys(PATTERNS)));
-  assert.deepEqual(new Set(exercises.map((ex) => LIBRARY[ex.key].equipment)), new Set(Object.keys(EQUIPMENT)));
+test('every pattern and piece of equipment is used, and a pattern’s exercises in the protocol share their main muscle', () => {
+  // Since Phase 2 the bigger library (src/content/catalog) shares these words.
+  const used = [...exercises.map((ex) => LIBRARY[ex.key]), ...Object.values(CATALOG_LIBRARY)];
+  assert.deepEqual(new Set(used.map((facts) => facts.pattern)), new Set(Object.keys(PATTERNS)));
+  assert.deepEqual(new Set(used.map((facts) => facts.equipment)), new Set(Object.keys(EQUIPMENT)));
   const mainOf = new Map<string, string>();
   for (const ex of exercises) {
     const main = weekMusclesOf(ex)[0];

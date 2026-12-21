@@ -412,21 +412,30 @@ rough.
      site description, share image and long page keep the protocol's 132.
    - You's routine row, and `CLAUDE.md` and its invariants.
 
-## Phase 2: designed in now
+## Phase 2
 
-- **Open exercise IDs** (migration 0010). The `exercise_key` rule, in the database and in
-  `model.ts`, also accepts library slugs (`incline-barbell-press`) and your own exercises (`u-`
-  plus 8 letters or digits). Older versions keep skipping records they can't hold, as they
-  already do. Run it before the release that writes such IDs.
-- **A bigger library.** Each new exercise brings its cues, mistakes, MVIC rows and citations in
-  the repo's content, and a form demo through `docs/form-demos.md` (a draft until checked). The
-  picker, the Doctor and Week take new entries with no other change.
-- **Your own exercises.**
-  - Each has a name, the muscles it trains (from Week's list) and equipment.
-  - They sync as their own records, in a new table. They're kept, not deleted, while they have
-    logs; the picker hides archived ones.
-  - Their Form & science shows their muscles on the figure, without a demo.
-  - Their names are free text, so the privacy page will mention them.
+### Built (branch `phase2/catalog-custom`, December 2026)
+
+- **Open exercise IDs** (migration `0010_open_exercises.sql`). The `exercise_key` rule, in the
+  database and in `model.ts`, also accepts library slugs (`incline-barbell-press`) and your own
+  exercises (`u-` plus 8 letters or digits). The 46 protocol keys are unchanged, and older
+  versions keep skipping records they can't hold. `sync_push` refuses a non-list routine or
+  own-exercise payload (a JSON `null` counts as left out). It is **not yet run in production**:
+  run it in the SQL Editor (preflight, transaction, verification) before the release that writes
+  such IDs.
+- **A bigger library**: 162 lifts in `src/content/catalog/`, each with its cues, muscles, MVIC
+  rows and citations from the repo's own sources. The picker, the Doctor and Week take them with
+  no other change.
+- **Your own exercises.** Each has a name, the muscles it trains and equipment, made from the
+  picker ("+ Create your own exercise") or on You. They sync as their own records in the new
+  `custom_exercises` table and are archived, not deleted, while they have logs. Their Form &
+  science shows their muscles on the figure, without a demo. The privacy page mentions them.
+- **Form demos**: 50 for library lifts (three batches, `docs/form-demos.md`). All are drafts,
+  outside `CHECKED`, so the live site shows those lifts' muscles on the figure until each is
+  checked and published.
+
+### Still to design
+
 - **"Just today" swaps on Train**, if decision 1 is "for good" in V1.
 - **One history per lift** for the ten A/B twins (one PR list, one trend), if you want it. The
   library's `lift` already links them.

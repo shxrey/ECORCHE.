@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SyncError, type SyncBridge, type SyncMeta, type SyncRemote, type SyncStore } from './engine';
-import type { LegacyState, PullResult, PushPayload } from './model';
+import { needsOpenIds, type LegacyState, type PullResult, type PushPayload } from './model';
 
 const META_KEY = 'hb_sync_v1';
 /** The one lock every open tab's sync takes turns on (Web Locks API). A name, not a storage key. */
@@ -47,21 +47,31 @@ export async function withSyncLock<T>(
 }
 
 // An older tab shares hb_sync_v1. It rewrites shadow, confirms even keys
-// it didn't send and advances cursor without reading routine_days. Keep
-// the routine part in a field it leaves alone, in the same atomic write.
-type StoredMeta = SyncMeta & { routineSync?: Pick<SyncMeta, 'cursor' | 'shadow' | 'pending'> };
+// it didn't send and advances cursor without reading routine_days (before
+// 0009's app) or own exercises (before 0010's). Keep each part it can't
+// handle in a field it leaves alone, in the same atomic write: routine days
+// in routineSync, records with the new exercise IDs (needsOpenIds) in
+// openSync. Left in the main snapshot, an older tab would read them as
+// deleted and send removals for them.
+type Sidecar = Pick<SyncMeta, 'cursor' | 'shadow' | 'pending'>;
+type StoredMeta = SyncMeta & { routineSync?: Sidecar; openSync?: Sidecar };
 
-function splitDays<T>(records: Record<string, T>): [Record<string, T>, Record<string, T>] {
-  const days: Record<string, T> = {};
+const isDayKey = (key: string) => key.startsWith('r|');
+
+function split<T>(records: Record<string, T>, belongs: (key: string) => boolean): [Record<string, T>, Record<string, T>] {
+  const part: Record<string, T> = {};
   let rest = records;
   for (const key of Object.keys(records)) {
-    if (!key.startsWith('r|')) continue;
+    if (!belongs(key)) continue;
     if (rest === records) rest = { ...records };
-    days[key] = records[key];
+    part[key] = records[key];
     delete rest[key];
   }
-  return [rest, days];
+  return [rest, part];
 }
+
+/** The earlier of two pull cursors (null, "from the start", is the earliest). */
+const earlier = (a: string | null, b: string | null) => (a === null || b === null ? null : Date.parse(a) <= Date.parse(b) ? a : b);
 
 /** Sync bookkeeping shared by all tabs, under the sync lock. */
 export function storageSyncStore(storage: () => SyncStorage): SyncStore {
@@ -70,13 +80,16 @@ export function storageSyncStore(storage: () => SyncStorage): SyncStore {
       try {
         const raw = storage().getItem(META_KEY);
         if (!raw) return null;
-        const { routineSync, ...meta } = JSON.parse(raw) as StoredMeta;
-        if (routineSync) {
-          if (meta.shadow) Object.assign(meta.shadow, routineSync.shadow);
-          Object.assign(meta.pending, routineSync.pending);
-          // Catch up from the last pull that handled both kinds of records.
-          meta.cursor = routineSync.cursor;
+        const { routineSync, openSync, ...meta } = JSON.parse(raw) as StoredMeta;
+        let cursor: string | null | undefined;
+        for (const side of [routineSync, openSync]) {
+          if (!side) continue;
+          if (meta.shadow) Object.assign(meta.shadow, side.shadow);
+          Object.assign(meta.pending, side.pending);
+          cursor = cursor === undefined ? side.cursor : earlier(cursor, side.cursor);
         }
+        // Catch up from the last pull that handled every kind of record.
+        if (cursor !== undefined) meta.cursor = cursor;
         return meta;
       } catch {
         return null;
@@ -84,11 +97,14 @@ export function storageSyncStore(storage: () => SyncStorage): SyncStore {
     },
     save(meta) {
       try {
-        const [shadow, dayShadow] = splitDays(meta.shadow ?? {});
-        const [pending, dayPending] = splitDays(meta.pending);
+        const [rest, dayShadow] = split(meta.shadow ?? {}, isDayKey);
+        const [shadow, openShadow] = split(rest, needsOpenIds);
+        const [restPending, dayPending] = split(meta.pending, isDayKey);
+        const [pending, openPending] = split(restPending, needsOpenIds);
         const saved: StoredMeta = {
           ...meta, shadow: meta.shadow && shadow, pending,
           routineSync: { cursor: meta.cursor, shadow: dayShadow, pending: dayPending },
+          openSync: { cursor: meta.cursor, shadow: openShadow, pending: openPending },
         };
         storage().setItem(META_KEY, JSON.stringify(saved));
       } catch {

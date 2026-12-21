@@ -69,3 +69,74 @@ These are how the demos read the program. Say if any should change.
 - **Overhead Cable Extensions (push-a6)**: the cue doesn't say where the cable is. The demo faces away from a pulley at about head height, one foot forward, leaning forward (push-b7 is the low-pulley version).
 - **Seated Cable Incline Press (push-a1, push-b3)**: drawn on a ~35° incline bench between two low pulleys.
 - **Flat Barbell Bench Press**: "brief chest touch", so the demo touches for 0.4 s instead of the usual 1-second pause.
+
+## The bigger library (Phase 2): drafts
+
+The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17), keyed by the library exercise's ID. **All 50 are drafts**: none is in `CHECKED`, so the live site shows their exercises' muscles on the figure instead (`FormDemoOrMap`). Review them on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-demos-review.html <ids>`, giving the ids from the tables below (the file is gitignored; with all 50 it is about 12 MB, so review a batch at a time: batch 3 alone, `phase2-batch3-review.html`, is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
+
+### Batch 1
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Incline Barbell Bench Press | `incline-barbell-press` (libraryChest.ts) |
+| Weighted Chest Dips | `weighted-chest-dip` (libraryChest.ts) |
+| Pec Deck Fly | `pec-deck-fly` (libraryChest.ts) |
+| Weighted Pull-Ups | `weighted-pull-up` (libraryBack.ts) |
+| Chin-Ups | `chin-up` (libraryBack.ts) |
+| Chest-Supported T-Bar Row | `chest-supported-t-bar-row` (libraryBack.ts) |
+| Face Pulls | `face-pull` (libraryBack.ts) |
+| Hack Squat | `hack-squat` (libraryLegs.ts) |
+| Bulgarian Split Squat | `bulgarian-split-squat` (libraryLegs.ts) |
+| Seated Leg Curl | `seated-leg-curl` (libraryLegs.ts) |
+| Lying Leg Curl | `lying-leg-curl` (libraryLegs.ts) |
+| Barbell Hip Thrust | `barbell-hip-thrust` (libraryLegs.ts) |
+| Hammer Curls | `hammer-curl` (libraryArms.ts) |
+| Incline Dumbbell Curls | `incline-dumbbell-curl` (libraryArms.ts) |
+| Skull Crushers | `skull-crusher` (libraryArms.ts) |
+| Dumbbell Lateral Raises | `dumbbell-lateral-raise` (libraryArms.ts) |
+| Standing Cable Crunch | `standing-cable-crunch` (libraryArms.ts) |
+
+### Batch 2
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Flat Dumbbell Bench Press | `dumbbell-bench-press` (libraryPresses.ts) |
+| Close-Grip Bench Press | `close-grip-bench-press` (libraryPresses.ts) |
+| Seated Machine Chest Press | `machine-chest-press` (libraryPresses.ts) |
+| Standing Barbell Overhead Press | `barbell-overhead-press` (libraryPresses.ts) |
+| Arnold Press | `arnold-press` (libraryPresses.ts) |
+| Barbell Bent-Over Row | `barbell-row` (libraryPulls.ts) |
+| One-Arm Dumbbell Row | `dumbbell-row` (libraryPulls.ts) |
+| Neutral-Grip Pull-Ups | `neutral-grip-pull-up` (libraryBack.ts, with the pull-up and chin-up) |
+| Barbell Front Squat | `front-squat` (libraryLower.ts) |
+| Dumbbell Split Squat | `split-squat` (libraryLower.ts) |
+| Barbell Good Morning | `good-morning` (libraryLower.ts) |
+| Single-Leg Dumbbell Calf Raise | `single-leg-calf-raise` (libraryLower.ts) |
+| EZ-Bar Curl | `ez-bar-curl` (libraryArmsCore.ts) |
+| Reverse-Grip EZ-Bar Curl | `reverse-ez-bar-curl` (libraryArmsCore.ts) |
+| Seated Dumbbell Overhead Extension | `dumbbell-overhead-extension` (libraryArmsCore.ts) |
+| Hanging Knee Raise | `hanging-knee-raise` (libraryArmsCore.ts) |
+
+### Batch 3
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Low-to-High Cable Fly | `low-to-high-cable-fly` (libraryChest3.ts) |
+| Incline Machine Press | `incline-machine-press` (libraryChest3.ts) |
+| Push-Ups | `push-up` (libraryChest3.ts, with the diamond push-up) |
+| Diamond Push-Ups | `diamond-push-up` (libraryChest3.ts) |
+| Flat Dumbbell Fly | `dumbbell-fly` (libraryChest3.ts) |
+| Pendlay Row | `pendlay-row` (libraryBack3.ts) |
+| Chest-Supported Dumbbell Row | `chest-supported-dumbbell-row` (libraryBack3.ts) |
+| Reverse Pec Deck | `reverse-pec-deck` (libraryBack3.ts) |
+| Machine Lateral Raise | `machine-lateral-raise` (libraryBack3.ts) |
+| Goblet Squat | `goblet-squat` (libraryLegs3.ts) |
+| Stiff-Leg Deadlift | `stiff-leg-deadlift` (libraryLegs3.ts) |
+| Barbell Glute Bridge | `barbell-glute-bridge` (libraryLegs3.ts) |
+| Cable Glute Kickback | `cable-glute-kickback` (libraryLegs3.ts) |
+| Spider Curl | `spider-curl` (libraryArms3.ts) |
+| Concentration Curl | `concentration-curl` (libraryArms3.ts) |
+| Dumbbell Kickback | `dumbbell-kickback` (libraryArms3.ts) |
+| Ab Wheel Rollout | `ab-wheel-rollout` (libraryArms3.ts) |
+
+Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.

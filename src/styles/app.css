@@ -375,6 +375,49 @@ body:has(.exercise-picker[open]) { overflow: hidden; }
   .picker-lift .muscle-tags { grid-column: 1/-1; }
   .picker-lift small { text-align: right; }
 }
+/* Your own exercises (Phase 2): the form in the picker and on You, You's list,
+   and the picker's "Create your own" button. */
+.picker-own {
+  display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px dashed var(--accent);
+  border-radius: var(--radius-md); background: var(--accent-glow); color: var(--accent-bright);
+  font: 650 14px var(--font-body); cursor: pointer;
+}
+.picker-make .own-form { max-height: 64dvh; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.own-form { display: grid; gap: 8px; margin-top: 14px; }
+.own-form label, .own-form legend { font: 600 12px/1.5 var(--font-mono); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .08em; }
+.own-form small { text-transform: none; letter-spacing: 0; color: var(--ink-dim); font-family: var(--font-body); }
+.own-form fieldset { border: 0; padding: 0; margin: 6px 0 4px; min-width: 0; }
+.own-form :is(input, select, textarea) {
+  width: 100%; margin: 0 0 8px; font: 400 16px/1.4 var(--font-body); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; background: var(--bg-elevated);
+}
+.own-form textarea { resize: vertical; min-height: 84px; }
+.own-muscles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.own-muscles .muscle-tag { min-height: 36px; padding: 6px 10px; border: 1px solid transparent; font-family: var(--font-body); cursor: pointer; }
+.own-muscles .muscle-tag[aria-pressed='false'] { background: var(--bg-elevated); color: var(--ink-muted); border-color: var(--border-strong); }
+.own-muscles .muscle-tag[aria-pressed='true'] { border-color: currentColor; }
+.own-muscles .muscle-tag:disabled { color: var(--ink-dim); cursor: default; }
+.own-main { font-weight: 800; }
+.own-problem { margin: 0; color: var(--danger-bright); font-size: 13px; }
+.own-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.own-actions button {
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-full); border: 1px solid var(--border-strong);
+  background: var(--bg-elevated); color: var(--ink); font: 650 14px var(--font-body); cursor: pointer;
+}
+.own-actions .edit-primary { background: var(--accent-bright); color: var(--bg); border-color: transparent; }
+:is(.own-form :is(input, select, textarea, button), .picker-own, .own-row button):focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+.own-list { list-style: none; display: grid; gap: 10px; padding: 0; margin: 0 0 4px; }
+.own-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px;
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.own-what { flex: 1; min-width: 200px; display: grid; gap: 6px; }
+.own-what strong { color: var(--ink); font-size: 15px; }
+.own-what small { font: 600 12px var(--font-mono); color: var(--ink-muted); }
+.own-what .muscle-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.own-buttons { display: flex; gap: 8px; }
+.own-buttons .reset-btn { min-height: 40px; }
+.you-group .own-list + .you-buttons { margin-top: 14px; }
 /* Draft prescriptions and the live weekly comparison. */
 .edit-main { min-width: 0; }
 .edit-list li { flex-wrap: wrap; }

@@ -12,13 +12,21 @@
  *   d|<date>                   sets done that day      → daily_set_counts
  *   t|<day>                    workout timer start     → active_sessions
  *   r|<day>                    an edited day's plan    → routine_days (0009)
+ *   x|<own exercise>           an exercise the lifter made → custom_exercises (0010)
  *   s                          preferences             → user_settings
+ *
+ * Ticks are filed by slot (push-a1 … push-a99); logs and notes by exercise
+ * ID, which since 0010 can also be a library slug or an own exercise
+ * (src/lib/exerciseIds.ts). Records only a database with 0010 can hold
+ * (needsOpenIds) wait on the device until it has shown it has it.
  *
  * A key missing from a RecordMap means "no value" (unticked, cleared, …).
  * Records the database can't hold (an unknown exercise, reps of 8.5) are
  * left out of the map: they stay on the device exactly as before, they just
  * don't sync.
  */
+
+import { isExerciseId, isOpenId, isOwnId, isSlotKey } from '../exerciseIds';
 
 export interface LegacyLogEntry {
   w?: string | number | null;
@@ -52,6 +60,28 @@ export interface LegacyState {
    * came. Missing from a blank start (another account), which clears it.
    */
   routine?: SyncedRoutine;
+  /**
+   * The exercises the lifter made (src/lib/routine/custom.ts), by ID:
+   * `items` this version can read, `newer` saved by a newer version, kept
+   * exactly as they came. Missing from a blank start (another account).
+   */
+  custom?: SyncedCustom;
+}
+
+export interface SyncedCustom {
+  v: 1;
+  items: Record<string, unknown>;
+  newer?: Record<string, unknown>;
+}
+
+/** An own exercise's definition, as custom_exercises holds it: checked by the app when it arrives, not here. */
+export interface CustomExerciseValue {
+  name: string;
+  muscles?: unknown;
+  v?: unknown;
+  equipment?: unknown;
+  cues?: unknown;
+  archived?: unknown;
 }
 
 export interface SyncedRoutine {
@@ -73,7 +103,7 @@ export interface LogValue {
   pr: boolean;
 }
 
-export type RecordValue = true | LogValue | string | number | LegacyPrefs | RoutineDayValue;
+export type RecordValue = true | LogValue | string | number | LegacyPrefs | RoutineDayValue | CustomExerciseValue;
 export type RecordMap = Record<string, RecordValue>;
 
 /** One record that changed. `value: null` means it was removed. */
@@ -86,7 +116,6 @@ export interface Change {
 
 // ---------- validation (mirrors supabase/migrations) ----------
 
-const EXERCISE_KEY = /^(push|pull|legs)-[ab][1-9][0-9]?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SET_KEY = /^(.*)-set(\d+)$/;
 
@@ -102,13 +131,35 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null &
 
 const hasSlots = (v: unknown): v is RoutineDayValue => isPlainObject(v) && Array.isArray(v.slots);
 
+/**
+ * Upload budget for an own exercise's definition as UTF-8 JSON. The app's own
+ * are well under 1 KB; the database separately limits the jsonb to 4 KB (0010).
+ */
+export const CUSTOM_DEF_MAX_BYTES = 2048;
+
+const hasName = (v: unknown): v is CustomExerciseValue => isPlainObject(v) && typeof v.name === 'string';
+
+function canUploadDef(v: unknown): v is CustomExerciseValue {
+  if (!hasName(v) || !Array.isArray(v.muscles) || !v.name.trim() || v.name.length > 60) return false;
+  const json = JSON.stringify(v);
+  return json.length <= CUSTOM_DEF_MAX_BYTES && new TextEncoder().encode(json).length <= CUSTOM_DEF_MAX_BYTES;
+}
+
 function canUploadDay(v: unknown): v is RoutineDayValue {
   if (!hasSlots(v)) return false;
   const json = JSON.stringify(v);
   return json.length <= ROUTINE_DAY_MAX_BYTES && new TextEncoder().encode(json).length <= ROUTINE_DAY_MAX_BYTES;
 }
 
-const isExercise = (k: string) => EXERCISE_KEY.test(k);
+/**
+ * Whether a record can only go to a database with migration 0010: an own
+ * exercise, or a log or note filed under a library slug or an own exercise.
+ */
+export function needsOpenIds(key: string): boolean {
+  if (key.startsWith('x|')) return true;
+  if (!key.startsWith('l|') && !key.startsWith('n|')) return false;
+  return isOpenId(key.split('|')[1] ?? '');
+}
 const isDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(d));
 const isSetIdx = (s: string) => /^\d+$/.test(s) && Number(s) >= 1 && Number(s) <= 12;
 
@@ -150,11 +201,11 @@ export function flatten(state: LegacyState, localOnlyDays?: Set<string>, known?:
 
   for (const [key, done] of Object.entries(state.doneMap ?? {})) {
     const m = SET_KEY.exec(key);
-    if (done === true && m && isExercise(m[1]) && isSetIdx(m[2])) out[`c|${m[1]}|${Number(m[2])}`] = true;
+    if (done === true && m && isSlotKey(m[1]) && isSetIdx(m[2])) out[`c|${m[1]}|${Number(m[2])}`] = true;
   }
 
   for (const [ex, dates] of Object.entries(state.logMap ?? {})) {
-    if (!isExercise(ex) || !dates || typeof dates !== 'object') continue;
+    if (!isExerciseId(ex) || !dates || typeof dates !== 'object') continue;
     for (const [date, sets] of Object.entries(dates)) {
       if (!isDate(date) || !sets || typeof sets !== 'object') continue;
       for (const [idx, entry] of Object.entries(sets)) {
@@ -166,7 +217,7 @@ export function flatten(state: LegacyState, localOnlyDays?: Set<string>, known?:
   }
 
   for (const [ex, dates] of Object.entries(state.notesMap ?? {})) {
-    if (!isExercise(ex) || !dates || typeof dates !== 'object') continue;
+    if (!isExerciseId(ex) || !dates || typeof dates !== 'object') continue;
     for (const [date, body] of Object.entries(dates)) {
       if (isDate(date) && typeof body === 'string' && body && body.length <= 2000) out[`n|${ex}|${date}`] = body;
     }
@@ -191,6 +242,18 @@ export function flatten(state: LegacyState, localOnlyDays?: Set<string>, known?:
       if (known?.[key] && sameValue(known[key], plan)) out[key] = known[key];
       else if (canUploadDay(plan)) out[key] = plan;
       else localOnlyDays?.add(key); // omitted for size or format, never a reset
+    }
+  }
+
+  // Every own exercise, a newer version's too (it goes back exactly as it came).
+  const custom = state.custom;
+  if (custom && custom.v === 1 && isPlainObject(custom.items)) {
+    for (const [id, def] of Object.entries({ ...custom.newer, ...custom.items })) {
+      if (!isOwnId(id)) continue;
+      const key = `x|${id}`;
+      if (known?.[key] && sameValue(known[key], def)) out[key] = known[key];
+      else if (canUploadDef(def)) out[key] = def;
+      // (Too large or malformed: it stays on this device, as a day plan does.)
     }
   }
 
@@ -242,6 +305,17 @@ export function applyChanges(state: LegacyState, changes: Pick<Change, 'key' | '
       if (value !== null) routine.days[day] = value;
       else delete routine.days[day];
       s.routine = routine;
+      continue;
+    }
+    if (key.startsWith('x|')) {
+      // The store checks each definition again as it takes the state (customFromState).
+      const id = key.slice(2);
+      if (!isOwnId(id) || (value !== null && !hasName(value))) continue;
+      const custom: SyncedCustom = s.custom?.v === 1 && isPlainObject(s.custom.items) ? s.custom : { v: 1, items: {} };
+      if (custom.newer) delete custom.newer[id];
+      if (value !== null) custom.items[id] = value;
+      else delete custom.items[id];
+      s.custom = custom;
       continue;
     }
     const [kind, a, b, c] = key.split('|');
@@ -327,6 +401,8 @@ export interface PushPayload {
   timers: { day_id: string; started_at: string | null; ts: string }[];
   /** plan null = that day was reset to the protocol. Only for a database with 0009 (SyncEngine). */
   routine_days?: { day_id: string; plan: RoutineDayValue | null; ts: string }[];
+  /** def null = that exercise was removed. Only for a database with 0010 (SyncEngine). */
+  custom_exercises?: { exercise_id: string; def: CustomExerciseValue | null; ts: string }[];
   settings?: {
     auto_rest: boolean; voice_announcements: boolean; high_contrast: boolean; mesocycle_week: number;
     weight_unit: WeightUnit; ts: string;
@@ -343,6 +419,8 @@ export interface PullResult {
   timers?: PushPayload['timers'];
   /** Missing from a database that hasn't had 0009_routine_days.sql yet. */
   routine_days?: { day_id: string; plan: unknown; ts: string }[];
+  /** Missing from a database that hasn't had 0010_open_exercises.sql yet. */
+  custom_exercises?: { exercise_id: string; def: unknown; ts: string }[];
   settings: PushPayload['settings'] | null;
 }
 
@@ -368,6 +446,8 @@ export function toPushPayload(changes: Change[]): PushPayload {
       p.timers.push({ day_id: a, started_at: typeof value === 'number' ? iso(value) : null, ts: iso(ts) });
     } else if (kind === 'r' && DAY_ID.test(a) && (value === null || canUploadDay(value))) {
       (p.routine_days ??= []).push({ day_id: a, plan: value, ts: iso(ts) });
+    } else if (kind === 'x' && isOwnId(a) && (value === null || canUploadDef(value))) {
+      (p.custom_exercises ??= []).push({ exercise_id: a, def: value, ts: iso(ts) });
     } else if (kind === 's' && value && typeof value === 'object' && 'mesocycleWeek' in value) {
       p.settings = {
         auto_rest: value.autoRest, voice_announcements: value.audio,
@@ -405,6 +485,10 @@ export function fromPullResult(r: PullResult): Change[] {
     // The server has already stored it. Our upload budget doesn't apply to reads.
     if (!DAY_ID.test(x.day_id) || (x.plan !== null && !hasSlots(x.plan))) continue;
     out.push({ key: `r|${x.day_id}`, value: x.plan, ts: ms(x.ts) });
+  }
+  for (const x of r.custom_exercises ?? []) {
+    if (!isOwnId(x.exercise_id) || (x.def !== null && !hasName(x.def))) continue;
+    out.push({ key: `x|${x.exercise_id}`, value: x.def as CustomExerciseValue | null, ts: ms(x.ts) });
   }
   if (r.settings) {
     out.push({

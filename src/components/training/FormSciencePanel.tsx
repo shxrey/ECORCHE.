@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Exercise } from '@/content/types';
 import { createSignal } from '@/lib/signal';
 import { DetailBlockView } from './ExerciseDetails';
-import { FormDemoSlot } from './FormDemoSlot';
+import { FormDemoOrMap } from './FormDemoOrMap';
 
 /** Which exercise's "Form & science" is open, if any: as its card shows it. */
 const shown = createSignal<Exercise | null>(null);
@@ -21,7 +21,7 @@ export const openFormScience = (ex: Exercise) => shown.set(ex);
  * screen. A native <dialog>: the focus stays inside, Escape closes it (and
  * only it: Workout Mode stays on), and the focus goes back to the button
  * that opened it. The form demo (U2 in the review), when the exercise has
- * one, sits above the cues (FormDemoSlot).
+ * one, sits above the cues; without one, the muscle map does (FormDemoOrMap).
  */
 export function FormSciencePanel() {
   const ex = shown.use();
@@ -74,7 +74,7 @@ export function FormSciencePanel() {
               </span>
             ))}
           </div>
-          <FormDemoSlot key={ex.key} exKey={ex.key} />
+          <FormDemoOrMap key={ex.key} ex={ex} />
           <div className="body-grid">
             {ex.blocks.map((block, i) => (
               <DetailBlockView key={i} block={block} />

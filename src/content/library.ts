@@ -3,6 +3,10 @@
  * (docs/custom-routines.md). The exercise picker ranks by them; the cards'
  * own words, muscles and prescriptions stay in program.ts. Written by hand,
  * so they're program content: check them as you would a card.
+ *
+ * LIBRARY is the protocol's 46. The bigger library (Phase 2) keeps its facts
+ * beside its cards, in src/content/catalog/, and shares these patterns and
+ * equipment; only the app pages load it (src/lib/routine/catalog.ts).
  */
 
 /** How an exercise moves: the picker's Best matches share one. */
@@ -26,6 +30,21 @@ export const PATTERNS = {
   'calf-raise': 'Calf raise',
   crunch: 'Crunch',
   'leg-raise': 'Leg raise',
+  // Since Phase 2: the bigger library's movements (src/content/catalog/).
+  dip: 'Dip',
+  'front-raise': 'Front raise',
+  'upright-row': 'Upright row',
+  /** single-leg, knee-led legs work: lunges, split squats, step-ups */
+  lunge: 'Lunge',
+  'leg-curl': 'Leg curl',
+  'hip-thrust': 'Hip thrust',
+  'hip-abduction': 'Hip abduction',
+  /** hip extension without a hinge's load path: back extensions, kickbacks */
+  'hip-extension': 'Hip extension',
+  carry: 'Carry',
+  'anti-extension': 'Anti-extension',
+  rotation: 'Rotation',
+  'side-bend': 'Side bend',
 } as const;
 export type Pattern = keyof typeof PATTERNS;
 
@@ -37,6 +56,10 @@ export const EQUIPMENT = {
   cable: 'Cable',
   machine: 'Machine',
   bodyweight: 'Bodyweight',
+  // Since Phase 2 (the bigger library):
+  smith: 'Smith machine',
+  kettlebell: 'Kettlebell',
+  'trap-bar': 'Trap bar',
 } as const;
 export type Equipment = keyof typeof EQUIPMENT;
 
