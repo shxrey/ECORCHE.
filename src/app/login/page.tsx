@@ -3,6 +3,7 @@ import { DocumentLink } from '@/components/DocumentLink';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import '@/styles/auth.css';
 import { LoginForm } from './LoginForm';
+import { BrandLockup } from '@/components/brand/Brand';
 
 export const metadata: Metadata = {
   title: 'Sign in — ÉCORCHÉ',
@@ -14,8 +15,8 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <div className="auth-top">
-        <DocumentLink href="/" className="nav-logo">
-          ÉCORCHÉ<span>.</span>
+        <DocumentLink href="/" className="nav-logo brand-lockup">
+          <BrandLockup />
         </DocumentLink>
         <DocumentLink href="/" className="auth-back">
           ← Back to protocol
