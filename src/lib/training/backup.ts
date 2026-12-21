@@ -9,12 +9,18 @@
  *   - schemaVersion 3: notes are dated; preferences add weightUnit
  *   - … plus routine, the lifter's edited days, with its own v (December 2026).
  *     schemaVersion stays 3: the store reads it as "logs and notes are dated"
+ *   - … plus customExercises, the exercises the lifter made, with its own v
+ *     (Phase 2). Older versions ignore it, like any section they don't know
  *   - logs saved before they were dated ({set: entry} per exercise) and
  *     undated notes (one string per exercise) are filed under today
  *
  * Importing checks the whole file before anything changes. Entries that are
- * malformed, out of range, or for exercises (logs, notes) or slots (ticks)
- * that don't exist are dropped; the rest of the file still imports. That includes the daily set
+ * malformed, out of range, or for slots (ticks) that don't exist are dropped;
+ * the rest of the file still imports. Logs and notes are kept for every
+ * exercise this version knows, and for any well-formed library slug or own
+ * exercise ID it doesn't (a newer version's library): they wait, unseen,
+ * until the app knows that exercise. Keys shaped like the protocol's that
+ * aren't one of its exercises (push-a9 is a slot) are dropped, as before. That includes the daily set
  * counts (sessionsMap) and the preferences: only real days with whole counts,
  * and only the known settings with the right kind of value. A section that
  * isn't an object at all (a list, a number) counts as missing.
@@ -23,7 +29,15 @@
  * malformed day is dropped and follows the protocol, and the file's ticks
  * are kept only for slots in the file's own routine. A file without one
  * leaves the current routine as it is.
+ *
+ * Own exercises are read as strictly as hb_custom_exercises_v1 (custom.ts)
+ * and added to the lifter's: importing never takes one away (a log may be
+ * filed under it), and the file's own wins where both have the same ID.
+ * The routine section is read knowing the file's own exercises.
  */
+import { isOpenId } from '../exerciseIds';
+import { mergeCustom, NO_CUSTOM, readCustom, savedCustom, type CustomExercises } from '../routine/custom';
+import { pageDirectory, withCustom, type ExerciseDirectory } from '../routine/directory';
 import { editedDayCount, readRoutine, resolveRoutine, savedRoutine, type RoutineOverrides } from '../routine/overrides';
 import { slotKeysOf } from '../routine/routine';
 import { isCalendarDateKey, isDateKey } from './dates';
@@ -53,6 +67,8 @@ export interface BackupFile {
   preferences: BackupPreferences;
   /** The lifter's edited days ({"v": 1, "days": {}} for the protocol). Older versions ignore it. */
   routine: ReturnType<typeof savedRoutine>;
+  /** The exercises the lifter made ({"v": 1, "items": {}} for none). Older versions ignore it. */
+  customExercises: ReturnType<typeof savedCustom>;
 }
 
 /** The file "Export Backup" saves (pretty-printed JSON, the same field order as ever). */
@@ -67,6 +83,7 @@ export function buildBackup(state: TrainingState, now: Date): BackupFile {
     sessionsMap: state.sessionsMap,
     preferences: { autoRestEnabled: state.prefs.autoRest, audioEnabled: state.prefs.audio, weightUnit: state.prefs.unit },
     routine: savedRoutine(state.routine),
+    customExercises: savedCustom(state.custom),
   };
 }
 
@@ -129,14 +146,18 @@ export function cleanDoneMap(raw: Record<string, unknown>, slots: ReadonlySet<st
   return clean;
 }
 
+/** Logs and notes can be filed under it: a known exercise, or a newer version's library slug or own exercise. */
+const fileable = (ex: string, exercises: ReadonlySet<string>) => exercises.has(ex) || isOpenId(ex);
+
 /**
  * Keeps entries with weight 0–2000, reps 0–100 and RIR 0–20 (each may be
- * blank), on dated keys and numbered sets, for known exercises.
+ * blank), on dated keys and numbered sets, for known exercises (and
+ * well-formed library slugs and own exercise IDs).
  */
 export function cleanLogMap(raw: Record<string, unknown>, exercises: ReadonlySet<string>): LogMap {
   const clean: LogMap = {};
   for (const [ex, dates] of Object.entries(raw)) {
-    if (!exercises.has(ex) || !isObject(dates)) continue;
+    if (!fileable(ex, exercises) || !isObject(dates)) continue;
     const cleanDates: LogMap[string] = {};
     for (const [date, sets] of Object.entries(dates)) {
       if (!isDateKey(date) || !isObject(sets)) continue;
@@ -155,11 +176,11 @@ export function cleanLogMap(raw: Record<string, unknown>, exercises: ReadonlySet
   return clean;
 }
 
-/** Keeps non-empty text notes (cut to 2,000 characters) on dated keys, for known exercises. */
+/** Keeps non-empty text notes (cut to 2,000 characters) on dated keys, for known exercises (and well-formed new IDs). */
 export function cleanNotesMap(raw: Record<string, unknown>, exercises: ReadonlySet<string>): NotesMap {
   const clean: NotesMap = {};
   for (const [ex, dates] of Object.entries(raw)) {
-    if (!exercises.has(ex) || !isObject(dates)) continue;
+    if (!fileable(ex, exercises) || !isObject(dates)) continue;
     const cleanDates: Record<string, string> = {};
     for (const [date, text] of Object.entries(dates)) {
       if (isDateKey(date) && typeof text === 'string' && text) cleanDates[date] = text.slice(0, 2000);
@@ -210,6 +231,8 @@ export interface BackupContents {
   preferences: Partial<BackupPreferences> | null;
   /** null = the file has none (or not a readable one), so the current routine is kept. */
   routine: RoutineOverrides | null;
+  /** null = the file has none: the lifter's own exercises stay as they are. Otherwise added to them. */
+  custom: CustomExercises | null;
 }
 
 export type ReadResult = { ok: true; contents: BackupContents; summary: string } | { ok: false; reason: 'too-large' | 'not-a-backup' };
@@ -220,6 +243,8 @@ export interface KnownKeys {
   exercises: ReadonlySet<string>;
   /** Every slot in the current routine: ticks are filed by slot. A file with its own routine uses that one's. */
   slots: ReadonlySet<string>;
+  /** The exercises a routine section's days can hold (default: the page's); the file's own exercises are added. */
+  directory?: ExerciseDirectory;
 }
 
 /**
@@ -250,14 +275,17 @@ export function readBackup(text: string, known: KnownKeys, today: string, sizeBy
   const notes = section('notesMap');
   const sessions = section('sessionsMap');
   const preferences = section('preferences');
-  const routine = readRoutine(section('routine'))?.routine ?? null;
+  const custom = readCustom(section('customExercises'))?.custom ?? null;
+  const dir = withCustom(known.directory ?? pageDirectory(), custom ?? NO_CUSTOM);
+  const routine = readRoutine(section('routine'), dir)?.routine ?? null;
   const contents: BackupContents = {
-    doneMap: cleanDoneMap(done, routine ? slotKeysOf(resolveRoutine(routine)) : known.slots),
+    doneMap: cleanDoneMap(done, routine ? slotKeysOf(resolveRoutine(routine, dir)) : known.slots),
     logMap: logs && cleanLogMap(datedLogs(logs, today), known.exercises),
     notesMap: notes && cleanNotesMap(datedNotes(notes, today), known.exercises),
     sessionsMap: sessions && cleanSessionsMap(sessions),
     preferences: preferences && cleanPreferences(preferences),
     routine,
+    custom,
   };
   return { ok: true, contents, summary: importSummary(contents) };
 }
@@ -276,6 +304,8 @@ export function importSummary(c: BackupContents): string {
   if (c.preferences) parts.push('your saved preferences');
   const edited = c.routine ? editedDayCount(c.routine) : 0;
   if (edited) parts.push(`your routine (${plural(edited, 'edited day', 'edited days')})`);
+  const own = c.custom ? Object.keys(c.custom.items).length + Object.keys(c.custom.newer ?? {}).length : 0;
+  if (own) parts.push(plural(own, 'exercise you made', 'exercises you made'));
   return `This backup contains ${parts.join(', ')}. Importing will replace your current progress with this data — this can't be undone. Continue?`;
 }
 
@@ -289,6 +319,7 @@ export function applyBackup(state: TrainingState, c: BackupContents): TrainingSt
     notesMap: c.notesMap ?? state.notesMap,
     sessionsMap: c.sessionsMap ?? state.sessionsMap,
     routine: c.routine ?? state.routine,
+    custom: c.custom ? mergeCustom(state.custom, c.custom) : state.custom,
     prefs: {
       ...state.prefs,
       ...(typeof p?.autoRestEnabled === 'boolean' && { autoRest: p.autoRestEnabled }),

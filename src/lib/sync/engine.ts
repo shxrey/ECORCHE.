@@ -1,6 +1,6 @@
 import { setsLost } from '../routine/overrides';
 import {
-  applyChanges, diff, emptyState, flatten, fromPullResult, isStaleTimer, normalizePrefs, sameValue, shiftTimerStarts,
+  applyChanges, diff, emptyState, flatten, fromPullResult, isStaleTimer, needsOpenIds, normalizePrefs, sameValue, shiftTimerStarts,
   toPushPayload, withoutStaleTimers,
   type Change, type LegacyState, type PullResult, type PushPayload, type RecordMap, type RecordValue,
 } from './model';
@@ -41,6 +41,12 @@ export interface SyncMeta {
    * app's snapshot: it advanced the cursor without reading any edited days.
    */
   routineDays?: boolean;
+  /**
+   * Whether the last pull included custom_exercises (0010), so the database
+   * takes own exercises and logs and notes under library slugs and own
+   * exercises. Missing on an older app's snapshot.
+   */
+  openIds?: boolean;
 }
 
 /**
@@ -117,11 +123,13 @@ const CLOCK_TOLERANCE_MS = CLOCK_MAX_ROUND_TRIP_MS / 2;
  */
 const fresh = (owner: string | null, was?: SyncMeta | null): SyncMeta => ({
   v: 1, owner, cursor: null, shadow: null, pending: {},
-  ...(was?.clock && { clock: was.clock }), routineDays: was?.routineDays,
+  ...(was?.clock && { clock: was.clock }), routineDays: was?.routineDays, openIds: was?.openIds,
 });
 
 /** An edited day's record: sent only to a database that has routine_days. */
 const isRoutineRecord = (key: string) => key.startsWith('r|');
+/** An own exercise's record. */
+const isCustomRecord = (key: string) => key.startsWith('x|');
 
 const offsetOf = (clock: ClockEstimate | undefined) =>
   clock && typeof clock.offset === 'number' && Number.isFinite(clock.offset) ? clock.offset : 0;
@@ -309,8 +317,9 @@ export class SyncEngine {
     // Only uploads show as "syncing": background catch-up pulls stay silent.
     if (this.pendingCount) this.onStatus('syncing', this.pendingCount);
     const pulled = await this.pull();
-    await this.push(pulled && this.meta.routineDays === true);
-    // A pre-0009 database can save the rest while edited days are still waiting.
+    await this.push(pulled && this.meta.routineDays === true, pulled && this.meta.openIds === true);
+    // A pre-0009 (or pre-0010) database can save the rest while edited days
+    // (or records with the new exercise IDs) are still waiting.
     this.onStatus(this.pendingCount ? (pulled ? 'error' : 'syncing') : 'synced', this.pendingCount);
     return true;
   }
@@ -375,6 +384,7 @@ export class SyncEngine {
     const localOnly = new Set<string>();
     const current = withoutStaleTimers(flatten(this.bridge.readState(), localOnly, this.meta.shadow ?? undefined), now);
     const upgrading = this.firstCapture && this.meta.routineDays === undefined;
+    const upgradingOpen = this.firstCapture && this.meta.openIds === undefined;
     if (this.firstCapture) {
       this.firstCapture = false;
       if (!localOnly.size && this.meta.shadow && hasProgress(this.meta.shadow) && !hasProgress(current)) this.startOver();
@@ -402,6 +412,10 @@ export class SyncEngine {
       // A plan can predate routine sync even on a device already syncing its
       // logs. Give that plan the same priority as other first-time uploads.
       if (upgrading && isRoutineRecord(c.key) && !this.meta.shadow?.[c.key] && !this.meta.pending[c.key]) ts = UNKNOWN_AGE;
+      // Likewise logs an older version pulled under the new IDs (it keeps
+      // them on the device but never in its snapshot): the account's copy
+      // is at least as new, so these never override it.
+      if (upgradingOpen && needsOpenIds(c.key) && !this.meta.shadow?.[c.key] && !this.meta.pending[c.key]) ts = UNKNOWN_AGE;
       const pending: SyncMeta['pending'][string] = { value: c.value, ts };
       if (isRoutineRecord(c.key) && ts !== UNKNOWN_AGE) {
         // Remember these with the plan until it wins or loses the conflict.
@@ -437,8 +451,9 @@ export class SyncEngine {
   private async pull(): Promise<boolean> {
     if (this.bridge.isBusy()) return false; // try again next cycle; the cursor doesn't move
     // Backfill once on upgrade. An older app could be up to date on logs
-    // while missing every routine row before its cursor, including resets.
-    const cursor = this.meta.routineDays === undefined ? null : this.meta.cursor;
+    // while missing every routine row (or own exercise) before its cursor,
+    // including resets.
+    const cursor = this.meta.routineDays === undefined || this.meta.openIds === undefined ? null : this.meta.cursor;
     const since = cursor ? new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString() : null;
     const sent = this.now();
     const result = await this.request(() => this.remote.pull(since));
@@ -482,20 +497,23 @@ export class SyncEngine {
       this.bridge.applyState(applyChanges(this.bridge.readState(), toApply));
       // Retain even a larger future plan if it came from the account and
       // survived the store's validation untouched.
-      for (const { key, value } of toApply) if (isRoutineRecord(key) && value) current[key] = value;
+      for (const { key, value } of toApply) if ((isRoutineRecord(key) || isCustomRecord(key)) && value) current[key] = value;
       this.meta.shadow = withoutStaleTimers(flatten(this.bridge.readState(), undefined, current), now);
     }
     this.meta.cursor = result.server_time;
     this.meta.routineDays = Array.isArray(result.routine_days);
+    this.meta.openIds = Array.isArray(result.custom_exercises);
     this.persist();
     return true;
   }
 
-  private async push(canSendDays: boolean): Promise<void> {
+  private async push(canSendDays: boolean, canSendOpen: boolean): Promise<void> {
     // Wait for this cycle's pull. An older database would accept the push
     // and quietly drop the edited days, even if the last database had 0009.
+    // One without 0010 would drop own exercises and refuse logs under the
+    // new IDs (and a refused record leaves the outbox), so those wait too.
     const batch = Object.entries(this.meta.pending)
-      .filter(([key]) => canSendDays || !isRoutineRecord(key))
+      .filter(([key]) => (canSendDays || !isRoutineRecord(key)) && (canSendOpen || !needsOpenIds(key)))
       .map(([key, p]) => ({ key, value: p.value, ts: p.ts }));
     // Timer starts go to the account on the server's clock (see pull).
     const send = (changes: Change[]) =>
