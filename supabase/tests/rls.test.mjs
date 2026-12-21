@@ -7,6 +7,7 @@
 //   • no device can stamp a change later than the server's clock (0007)
 //   • error reports stay private and capped, and repeats are counted, not stored (0006, 0008)
 //   • edited routine days sync one day at a time, privately and last-write-wins (0009)
+//   • logs and notes take library slugs and own exercise IDs, and own exercises sync privately (0010)
 //   npm run test:db
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -72,7 +73,14 @@ await db.exec(migration('0008_client_errors_repeats.sql'));
 // What the app relies on before 0009 has run: its pull has no routine_days, so edited days stay in the outbox.
 check(!('routine_days' in await pull(C)), 'before 0009, sync_pull has no routine_days (so the app keeps edited days on the device)');
 await db.exec(migration('0009_routine_days.sql'));
-console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0009)');
+// What the app relies on before 0010 has run: its pull has no custom_exercises, so own exercises
+// and logs under the new IDs stay in the outbox (the database would refuse those logs anyway).
+check(!('custom_exercises' in await pull(C)), 'before 0010, sync_pull has no custom_exercises (so the app keeps records with the new IDs on the device)');
+check(await fails(C, `select public.sync_push($1::jsonb)`, [JSON.stringify({
+  logs: [{ exercise_key: 'incline-barbell-press', log_date: '2026-12-20', set_idx: 1, weight: 60, reps: 8, rir: 1, ts: '2026-12-20T10:00:00Z' }],
+})]), 'before 0010, a log under a library slug is refused');
+await db.exec(migration('0010_open_exercises.sql'));
+console.log('✓ migrations applied (0002 on top of existing data, then 0003 to 0010)');
 
 const counts = await db.query(`select (select count(*) from public.profiles) p, (select count(*) from public.user_settings) s`);
 console.log('✓ signup trigger created rows:', counts.rows[0]);
@@ -397,6 +405,116 @@ await push(E, { routine_days: [{ day_id: 'legsA', plan: plan('legs-a1'), ts: R1 
 await as(D, `select public.delete_my_account()`);
 const days = await db.query(`select user_id from public.routine_days`);
 check(days.rows.every(x => x.user_id === E) && days.rows.length === 1, "deleting an account removes that lifter's days, and only theirs");
+
+// ---------- open exercise IDs and the lifter's own exercises (0010) ----------
+const F = '66666666-6666-6666-6666-666666666666';
+const G = '77777777-7777-7777-7777-777777777777';
+await db.exec(`insert into auth.users values ('${F}','f@x'), ('${G}','g@x');`);
+const O1 = isoHoursAgo(3), O2 = isoHoursAgo(2), O3 = isoHoursAgo(1);
+const own = (name, extra = {}) => ({ v: 1, name, muscles: ['chest', 'front delts'], equipment: 'machine', ...extra });
+const ownOf = (r, id) => r.custom_exercises.find(x => x.exercise_id === id);
+const logRow = (exercise_key, ts = O1) => ({ exercise_key, log_date: '2026-12-20', set_idx: 1, weight: 80, reps: 8, rir: 1, is_pr: false, ts });
+
+check((await db.query(`select count(*) n from public.set_logs where user_id = '${B}' and exercise_key = 'legs-a1'`)).rows[0].n > 0,
+  'logs stored before 0010 are all still there under their keys');
+await push(F, {
+  logs: [logRow('incline-barbell-press'), logRow('u-7k2m9x4q'), logRow('push-a1')],
+  notes: [{ exercise_key: 'u-7k2m9x4q', note_date: '2026-12-20', body: 'slow negatives', ts: O1 }],
+});
+r = await pull(F);
+check(['incline-barbell-press', 'u-7k2m9x4q', 'push-a1'].every(k => r.logs.some(x => x.exercise_key === k)) && r.notes[0]?.exercise_key === 'u-7k2m9x4q',
+  'logs and notes are filed under library slugs and own exercises, as well as the protocol\'s keys');
+const badIds = ['Incline-Press', 'incline_press', 'press', 'i-press', '-press', 'press-', 'incline--press', 'u-abc', 'u-7k2m9x4q1', 'u-7K2M9X4Q', 'u-7k2m9x4!', `${'x'.repeat(60)}-press`];
+const refusedIds = [];
+for (const id of badIds) if (!(await fails(F, `insert into public.set_logs (exercise_key, log_date, set_idx) values ($1, '2026-12-21', 1)`, [id]))) refusedIds.push(id);
+check(!refusedIds.length, `rejects malformed exercise IDs in logs (accepted: ${refusedIds.join(', ') || 'none'})`);
+check(await fails(F, `insert into public.exercise_notes (exercise_key, note_date, body) values ('Bench Press', '2026-12-21', 'x')`), 'rejects malformed exercise IDs in notes');
+check(await fails(F, `select public.sync_push($1::jsonb)`, [JSON.stringify({ checks: [{ exercise_key: 'incline-barbell-press', set_idx: 1, checked: true, ts: O1 }] })])
+  && await fails(F, `select public.sync_push($1::jsonb)`, [JSON.stringify({ checks: [{ exercise_key: 'u-7k2m9x4q', set_idx: 1, checked: true, ts: O1 }] })]),
+  'ticks stay filed by slot: a library slug or own exercise is refused there');
+
+r = await pull(F);
+check(Array.isArray(r.custom_exercises) && r.custom_exercises.length === 0, "sync_pull returns custom_exercises, an empty list for a lifter who hasn't made one (how the app knows 0010 has run)");
+await push(F, { custom_exercises: [{ exercise_id: 'u-7k2m9x4q', def: own('Landmine Press', { cues: 'Lean in, press up and across.' }), ts: O2 }] });
+r = await pull(F);
+check(isDeepStrictEqual(ownOf(r, 'u-7k2m9x4q').def, own('Landmine Press', { cues: 'Lean in, press up and across.' })) && Date.parse(ownOf(r, 'u-7k2m9x4q').ts) === Date.parse(O2),
+  'an own exercise syncs, its definition exactly as it was sent');
+await push(F, { custom_exercises: [{ exercise_id: 'u-7k2m9x4q', def: own('Old name'), ts: O1 }] });
+check(ownOf(await pull(F), 'u-7k2m9x4q').def.name === 'Landmine Press', 'an older edit of an own exercise never overwrites a newer one');
+const beforeArchive = (await pull(F)).server_time;
+await db.exec('select pg_sleep(0.01)');
+await push(F, { custom_exercises: [{ exercise_id: 'u-7k2m9x4q', def: own('Landmine Press', { archived: true }), ts: O3 }] });
+r = await pull(F, beforeArchive);
+check(r.custom_exercises.length === 1 && ownOf(r, 'u-7k2m9x4q').def.archived === true, 'archiving is a newer edit, and an incremental pull returns it');
+await push(F, { custom_exercises: [{ exercise_id: 'u-a1b2c3d4', def: own('Cable Y-Raise'), ts: new Date(Date.now() + 365 * 86_400_000).toISOString() }] });
+r = await pull(F);
+check(Date.parse(ownOf(r, 'u-a1b2c3d4').ts) <= Date.parse(r.server_time), "an own exercise edited a year ahead is stored at the server's time instead");
+await push(F, { custom_exercises: [{ exercise_id: 'u-a1b2c3d4', def: null, ts: new Date().toISOString() }] });
+r = await pull(F);
+check(ownOf(r, 'u-a1b2c3d4').def === null && ownOf(r, 'u-7k2m9x4q').def !== null, 'a removal is kept as a row with no definition, so other devices hear about it');
+await push(F, { custom_exercises: [{ exercise_id: 'u-a1b2c3d4', def: own('Revived'), ts: O3 }] });
+check(ownOf(await pull(F), 'u-a1b2c3d4').def === null, 'a stale edit cannot bring a removed exercise back');
+await push(F, { checks: [{ exercise_key: 'push-a1', set_idx: 2, checked: true, ts: O3 }] });
+check((await pull(F)).custom_exercises.length === 2, 'a push from an older app (no custom_exercises) changes no own exercise');
+
+const refusedOwn = async item => fails(F, `select public.sync_push($1::jsonb)`, [JSON.stringify({ custom_exercises: [{ exercise_id: 'u-zzzzzzzz', ts: O3, ...item }] })]);
+check(await refusedOwn({}), 'an omitted definition cannot remove an exercise by accident');
+check(await refusedOwn({ def: [] }) && await refusedOwn({ def: 'Landmine' }) && await refusedOwn({ def: { v: 1, muscles: ['chest'] } }),
+  'rejects a definition that is not an object with a name');
+check(await refusedOwn({ def: own('') }) && await refusedOwn({ def: own('   ') }) && await refusedOwn({ def: own('x'.repeat(61)) }),
+  'rejects a blank name or one over 60 characters');
+check(await refusedOwn({ def: { v: 1, name: 'No muscles' } }) && await refusedOwn({ def: own('Bad muscles', { muscles: 'chest' }) }),
+  'rejects a definition without a list of muscles');
+check(await refusedOwn({ def: own('Huge', { cues: 'x'.repeat(5000) }) }), 'rejects a definition over 4 KB');
+check(await refusedOwn({ exercise_id: 'landmine-press', def: own('Slug') }) && await refusedOwn({ exercise_id: 'u-ZZZZZZZZ', def: own('Caps') }),
+  'own exercises take own IDs only (u- and 8 lower-case letters or digits)');
+check(await refusedOwn({ def: own('No time'), ts: null }), 'rejects an own exercise with no time');
+check(ownOf(await pull(F), 'u-zzzzzzzz') === undefined, 'a rejected push stores nothing');
+
+// Lists that aren't lists: a JSON null is the same as leaving the list out; anything else is a clean 22023.
+const codeOf = async payload => { try { await push(F, payload); return 'ok'; } catch (e) { return e.code ?? String(e.message); } };
+const ownBefore = JSON.stringify((await pull(F)).custom_exercises);
+const daysBefore = JSON.stringify((await pull(F)).routine_days);
+check(await codeOf({ routine_days: null }) === 'ok' && await codeOf({ custom_exercises: null }) === 'ok'
+  && await codeOf({ routine_days: null, custom_exercises: null, checks: [{ exercise_key: 'push-a1', set_idx: 3, checked: true, ts: O3 }] }) === 'ok',
+  'a JSON null routine_days or custom_exercises is the same as leaving it out (no error)');
+r = await pull(F);
+check(JSON.stringify(r.custom_exercises) === ownBefore && JSON.stringify(r.routine_days) === daysBefore
+  && r.checks.some(x => x.exercise_key === 'push-a1' && x.set_idx === 3 && x.checked),
+  '…and changes no day or own exercise, while the rest of that push still lands');
+const notLists = [{ routine_days: {} }, { routine_days: 'legsA' }, { routine_days: 3 }, { routine_days: true },
+  { custom_exercises: {} }, { custom_exercises: 'u-7k2m9x4q' }, { custom_exercises: 7 }, { custom_exercises: false }];
+const badCodes = [];
+for (const payload of notLists) { const c = await codeOf(payload); if (c !== '22023') badCodes.push(`${JSON.stringify(payload)} → ${c}`); }
+check(!badCodes.length, `a routine_days or custom_exercises that isn't a list is refused with 22023 (others: ${badCodes.join('; ') || 'none'})`);
+const badItems = [{ routine_days: [null] }, { routine_days: ['plan'] }, { routine_days: [[]] },
+  { custom_exercises: [null] }, { custom_exercises: ['def'] }, { custom_exercises: [7] }];
+const badItemCodes = [];
+for (const payload of badItems) { const c = await codeOf(payload); if (c !== '22023') badItemCodes.push(`${JSON.stringify(payload)} → ${c}`); }
+check(!badItemCodes.length, `an item that isn't an object is refused with 22023 (others: ${badItemCodes.join('; ') || 'none'})`);
+check(JSON.stringify((await pull(F)).custom_exercises) === ownBefore, 'and none of those refused pushes stored anything');
+
+r = await pull(G);
+check(r.custom_exercises.length === 0 && r.logs.length === 0, "sync_pull never returns another lifter's own exercises or logs");
+check((await as(G, `select * from public.custom_exercises`)).rows.length === 0, "a lifter can't read another lifter's own exercises");
+check(await fails(G, `insert into public.custom_exercises (user_id, exercise_id, def, client_updated_at) values ('${F}', 'u-gggggggg', '{"name":"x","muscles":[]}', now())`),
+  "a lifter can't add an exercise to another lifter's account");
+await as(G, `update public.custom_exercises set def = null`);
+await as(G, `delete from public.custom_exercises`);
+check(ownOf(await pull(F), 'u-7k2m9x4q').def?.name === 'Landmine Press', "a lifter can't change or delete another lifter's own exercises");
+check(await fails(null, `select * from public.custom_exercises`) || (await as(null, `select * from public.custom_exercises`)).rows.length === 0,
+  'visitors without an account see no own exercises');
+check(await fails(null, `select public.sync_push($1::jsonb)`, [JSON.stringify({ custom_exercises: [{ exercise_id: 'u-7k2m9x4q', def: own('x'), ts: O3 }] })]),
+  "visitors can't push own exercises");
+
+await push(G, { custom_exercises: [{ exercise_id: 'u-7k2m9x4q', def: own('Same ID, other lifter'), ts: O1 }] });
+check(ownOf(await pull(G), 'u-7k2m9x4q').def.name === 'Same ID, other lifter' && ownOf(await pull(F), 'u-7k2m9x4q').def.name === 'Landmine Press',
+  'two lifters can hold the same own ID without touching each other');
+await as(F, `select public.delete_my_account()`);
+const owns = await db.query(`select user_id from public.custom_exercises`);
+const fLogs = await db.query(`select count(*) n from public.set_logs where user_id = '${F}'`);
+check(owns.rows.length === 1 && owns.rows[0].user_id === G && Number(fLogs.rows[0].n) === 0,
+  "deleting an account removes that lifter's own exercises and their logs, and only theirs");
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

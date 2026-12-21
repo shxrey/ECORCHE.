@@ -355,7 +355,7 @@ describe('backups', () => {
     assert.ok(r.ok);
     assert.deepEqual(r.contents, {
       doneMap: { 'push-a1-set1': true, 'push-a1-set2': true, 'push-b6-set5': true },
-      logMap: null, notesMap: null, sessionsMap: null, preferences: null, routine: null,
+      logMap: null, notesMap: null, sessionsMap: null, preferences: null, routine: null, custom: null,
     });
     assert.equal(r.summary, "This backup contains 3 completed sets. Importing will replace your current progress with this data — this can't be undone. Continue?");
   });

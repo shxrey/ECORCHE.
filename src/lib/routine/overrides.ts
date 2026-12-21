@@ -12,10 +12,15 @@
  * - anything else about a day (wrong types, a slot key from another day,
  *   the same exercise twice, too many sets) drops that day, which then
  *   follows the protocol. The other days still count.
+ *
+ * Which exercises a version knows is its exercise directory (directory.ts):
+ * the protocol's on the long page, the bigger library and the lifter's own
+ * on the app pages. Every function here takes one, by default the page's.
  */
-import { LIBRARY } from '@/content/library';
 import type { DayId, DetailBlock, Exercise, SetDot } from '@/content/types';
-import { exerciseById, PROTOCOL, type ExerciseId, type Routine, type RoutineDay, type RoutineSlot, type SlotKey } from './routine';
+import { isExerciseId } from '@/lib/exerciseIds';
+import { pageDirectory, type ExerciseDirectory } from './directory';
+import { PROTOCOL, type ExerciseId, type Routine, type RoutineDay, type RoutineSlot, type SlotKey } from './routine';
 
 /** One place in an edited day. */
 export interface SlotPlan {
@@ -88,15 +93,16 @@ export function isRir(text: string): boolean {
 export const isSets = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_SETS;
 
 /** Whether an exercise's sets can be changed: only a plain one's (Rule 4). Unknown exercises can't. */
-export const isPlain = (id: ExerciseId) => LIBRARY[id]?.structure === 'plain';
-
-/** Something that could be a newer version's exercise ID: a library slug or a lifter's own ("u-7k2m9x4q"). */
-const looksLikeExerciseId = (id: string) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
+export const isPlain = (id: ExerciseId, dir: ExerciseDirectory = pageDirectory()) => dir.facts(id)?.structure === 'plain';
 
 export type DayCheck = { kind: 'plan'; plan: DayPlan } | { kind: 'newer' } | { kind: 'bad' };
 
-/** Reads one saved day of `dayId`. */
-export function checkDay(dayId: DayId, raw: unknown): DayCheck {
+/**
+ * Reads one saved day of `dayId`. An exercise that isn't in `dir` but has
+ * the shape of an exercise ID (a library slug or a lifter's own,
+ * "u-7k2m9x4q") makes it a newer version's: kept as it is, read-only.
+ */
+export function checkDay(dayId: DayId, raw: unknown, dir: ExerciseDirectory = pageDirectory()): DayCheck {
   if (!isRecord(raw)) return { kind: 'bad' };
   if (typeof raw.v === 'number' && Number.isInteger(raw.v) && raw.v > 1) return { kind: 'newer' };
   if (raw.v !== 1 || !Array.isArray(raw.slots) || raw.slots.length < 1 || raw.slots.length > MAX_SLOTS) return { kind: 'bad' };
@@ -109,10 +115,10 @@ export function checkDay(dayId: DayId, raw: unknown): DayCheck {
     }
     if (slotNumber(dayId, s.slot) === null || !isSets(s.sets)) return { kind: 'bad' };
     if (slots.some((other) => other.slot === s.slot || other.exercise === s.exercise)) return { kind: 'bad' };
-    if (!exerciseById(s.exercise)) {
-      if (!looksLikeExerciseId(s.exercise)) return { kind: 'bad' };
+    if (!dir.get(s.exercise)) {
+      if (!isExerciseId(s.exercise)) return { kind: 'bad' };
       newer = true;
-    } else if (isPlain(s.exercise) && (!isReps(s.reps) || !isRir(s.rir))) {
+    } else if (isPlain(s.exercise, dir) && (!isReps(s.reps) || !isRir(s.rir))) {
       // A pill format this version doesn't know.
       newer = true;
     }
@@ -126,7 +132,7 @@ export function checkDay(dayId: DayId, raw: unknown): DayCheck {
  * it isn't one at all; `dropped` lists the days left out as malformed. Days
  * with ids this version doesn't know are left out too.
  */
-export function readRoutine(raw: unknown): { routine: RoutineOverrides; dropped: string[] } | null {
+export function readRoutine(raw: unknown, dir: ExerciseDirectory = pageDirectory()): { routine: RoutineOverrides; dropped: string[] } | null {
   if (!isRecord(raw) || raw.v !== 1 || !isRecord(raw.days)) return null;
   const days: RoutineOverrides['days'] = {};
   const newer: NonNullable<RoutineOverrides['newer']> = {};
@@ -136,7 +142,7 @@ export function readRoutine(raw: unknown): { routine: RoutineOverrides; dropped:
       dropped.push(id);
       continue;
     }
-    const check = checkDay(id, value);
+    const check = checkDay(id, value, dir);
     if (check.kind === 'plan') days[id] = check.plan;
     else if (check.kind === 'newer') newer[id] = value;
     else dropped.push(id);
@@ -154,9 +160,9 @@ export function savedRoutine(routine: RoutineOverrides): { v: 1; days: Record<st
  * again. Anything else, or none at all (another account's blank start), is
  * no edits.
  */
-export function routineFromState(value: unknown): RoutineOverrides {
+export function routineFromState(value: unknown, dir: ExerciseDirectory = pageDirectory()): RoutineOverrides {
   if (!isRecord(value) || value.v !== 1 || !isRecord(value.days)) return NO_EDITS;
-  return readRoutine(savedRoutine(value as unknown as RoutineOverrides))?.routine ?? NO_EDITS;
+  return readRoutine(savedRoutine(value as unknown as RoutineOverrides), dir)?.routine ?? NO_EDITS;
 }
 
 /** How many days the lifter has changed (their own and newer versions'). */
@@ -187,9 +193,9 @@ const withoutIntensity = (blocks: DetailBlock[]): DetailBlock[] =>
  * the lifter changes a prescription, its red "Peak Intensity" label and the
  * cues' "Intensity: …" lines are dropped: they describe the protocol's.
  */
-export function resolveSlot(plan: SlotPlan, number: number): RoutineSlot {
-  const base = exerciseById(plan.exercise)!;
-  const own = !isPlain(plan.exercise) || (plan.sets === base.setDots.length && plan.reps === base.reps && plan.rir === base.rir);
+export function resolveSlot(plan: SlotPlan, number: number, dir: ExerciseDirectory = pageDirectory()): RoutineSlot {
+  const base = dir.get(plan.exercise)!;
+  const own = !isPlain(plan.exercise, dir) || (plan.sets === base.setDots.length && plan.reps === base.reps && plan.rir === base.rir);
   if (own) return { key: plan.slot, ex: number === base.number ? base : { ...base, number } };
   return {
     key: plan.slot,
@@ -207,8 +213,8 @@ export function resolveSlot(plan: SlotPlan, number: number): RoutineSlot {
   };
 }
 
-function resolveDay(day: RoutineDay, plan: DayPlan): RoutineDay {
-  const slots = plan.slots.map((slot, i) => resolveSlot(slot, i + 1));
+function resolveDay(day: RoutineDay, plan: DayPlan, dir: ExerciseDirectory): RoutineDay {
+  const slots = plan.slots.map((slot, i) => resolveSlot(slot, i + 1, dir));
   return { ...day, slots, totalSets: slots.reduce((n, slot) => n + slot.ex.setDots.length, 0), edited: true };
 }
 
@@ -217,13 +223,13 @@ function resolveDay(day: RoutineDay, plan: DayPlan): RoutineDay {
  * here, and sync clears older ticks another device may still have offline.
  * Missing plans follow the protocol. Never infer changes to a newer format.
  */
-export function setsLost(dayId: string, before: unknown, after: unknown): { slot: SlotKey; idx: string }[] {
+export function setsLost(dayId: string, before: unknown, after: unknown, dir: ExerciseDirectory = pageDirectory()): { slot: SlotKey; idx: string }[] {
   const base = PROTOCOL.days.find(day => day.id === dayId);
   if (!base) return [];
   const read = (raw: unknown) => {
     if (raw == null) return base;
-    const checked = checkDay(base.id, raw);
-    return checked.kind === 'plan' ? resolveDay(base, checked.plan) : null;
+    const checked = checkDay(base.id, raw, dir);
+    return checked.kind === 'plan' ? resolveDay(base, checked.plan, dir) : null;
   };
   const from = read(before), to = read(after);
   if (!from || !to) return [];
@@ -243,13 +249,15 @@ export function setsLost(dayId: string, before: unknown, after: unknown): { slot
  * its place. A newer version's day is drawn as the protocol, read-only. With
  * no edits it's PROTOCOL itself.
  */
-export function resolveRoutine(overrides: RoutineOverrides): Routine {
+export function resolveRoutine(overrides: RoutineOverrides, dir: ExerciseDirectory = pageDirectory()): Routine {
   if (!editedDayCount(overrides)) return PROTOCOL;
   return {
     days: PROTOCOL.days.map((day) => {
       if (overrides.newer?.[day.id] !== undefined) return { ...day, readOnly: true };
       const plan = overrides.days[day.id];
-      return plan ? resolveDay(day, plan) : day;
+      // (A plan is only ever checked against a directory that has its
+      // exercises; one that has since lost one is drawn as a newer version's.)
+      return plan ? (plan.slots.every((s) => dir.get(s.exercise)) ? resolveDay(day, plan, dir) : { ...day, readOnly: true }) : day;
     }),
   };
 }

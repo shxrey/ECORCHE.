@@ -10,18 +10,20 @@
  *   timers       "legsA" → start time (ms)                  running workout timers
  *   prefs        auto-rest, voice, high contrast, training week, kg/lb
  *   routine      the lifter's edited days (empty: the protocol)
+ *   custom       the exercises the lifter made (empty: none)
  *
  * Saved values keep the types they were typed with (usually strings such as
  * "102.5"), because old backups and synced rows depend on them.
  */
+import type { CustomExercises } from '../routine/custom';
 import type { RoutineOverrides } from '../routine/overrides';
 import type { LegacyLogEntry, LegacyPrefs, LegacyState, WeightUnit } from '../sync/model';
 
 export type { WeightUnit };
 export type LogEntry = LegacyLogEntry;
 export type Prefs = LegacyPrefs;
-/** In the store, synced days have passed the routine validator (overrides.ts). */
-export type TrainingState = Omit<LegacyState, 'routine'> & { routine: RoutineOverrides };
+/** In the store, synced days and own exercises have passed their validators (overrides.ts, custom.ts). */
+export type TrainingState = Omit<LegacyState, 'routine' | 'custom'> & { routine: RoutineOverrides; custom: CustomExercises };
 
 export type DoneMap = TrainingState['doneMap'];
 export type LogMap = TrainingState['logMap'];

@@ -26,6 +26,7 @@ const PROGRESS_KEYS = [
   'hb_sessions_v1',
   'hb_sessionTimerStarts_v1',
   'hb_routine_v1',
+  'hb_custom_exercises_v1',
   OLD_ACCOUNT_COPY_KEY,
 ];
 

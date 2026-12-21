@@ -13,8 +13,9 @@
  *   (push-a9, push-a10, …), so it never reuses a protocol slot's key.
  */
 import type { DayId } from '@/content/types';
+import { pageDirectory, type ExerciseDirectory } from './directory';
 import { isPlain, isReps, isRir, isSets, MAX_SLOT_NUMBER, MAX_SLOTS, protocolSlot, slotNumber, slotPrefix, type DayPlan, type SlotPlan } from './overrides';
-import { exerciseById, PROTOCOL, type ExerciseId, type SlotKey } from './routine';
+import { PROTOCOL, type ExerciseId, type SlotKey } from './routine';
 
 export type Refusal =
   /** the exercise is already in the day */
@@ -38,14 +39,14 @@ const done = (slots: SlotPlan[]): EditResult => ({ ok: true, plan: { v: 1, slots
 const refuse = (refused: Refusal): EditResult => ({ ok: false, refused });
 
 /** Puts `exercise` in `slot`'s place. */
-export function swapExercise(plan: DayPlan, slot: SlotKey, exercise: ExerciseId): EditResult {
+export function swapExercise(plan: DayPlan, slot: SlotKey, exercise: ExerciseId, dir: ExerciseDirectory = pageDirectory()): EditResult {
   const at = plan.slots.findIndex((s) => s.slot === slot);
   if (at < 0) return refuse('no-slot');
-  const ex = exerciseById(exercise);
+  const ex = dir.get(exercise);
   if (!ex) return refuse('unknown-exercise');
   if (plan.slots.some((s) => s.exercise === exercise)) return refuse('in-day');
   const old = plan.slots[at];
-  const next = isPlain(old.exercise) && isPlain(exercise) ? { ...old, exercise } : protocolSlot(slot, ex);
+  const next = isPlain(old.exercise, dir) && isPlain(exercise, dir) ? { ...old, exercise } : protocolSlot(slot, ex);
   return done(plan.slots.map((s, i) => (i === at ? next : s)));
 }
 
@@ -58,8 +59,8 @@ export function nextSlotKey(dayId: DayId, plan: DayPlan): SlotKey | null {
 }
 
 /** Adds `exercise` at the end of the day, with its own prescription. */
-export function addExercise(dayId: DayId, plan: DayPlan, exercise: ExerciseId): EditResult {
-  const ex = exerciseById(exercise);
+export function addExercise(dayId: DayId, plan: DayPlan, exercise: ExerciseId, dir: ExerciseDirectory = pageDirectory()): EditResult {
+  const ex = dir.get(exercise);
   if (!ex) return refuse('unknown-exercise');
   if (plan.slots.some((s) => s.exercise === exercise)) return refuse('in-day');
   const key = plan.slots.length < MAX_SLOTS ? nextSlotKey(dayId, plan) : null;
@@ -83,11 +84,13 @@ export function moveSlot(plan: DayPlan, slot: SlotKey, to: number): EditResult {
 }
 
 /** Changes a plain slot's sets, reps or RIR. */
-export function setPrescription(plan: DayPlan, slot: SlotKey, changes: Partial<Pick<SlotPlan, 'sets' | 'reps' | 'rir'>>): EditResult {
+export function setPrescription(
+  plan: DayPlan, slot: SlotKey, changes: Partial<Pick<SlotPlan, 'sets' | 'reps' | 'rir'>>, dir: ExerciseDirectory = pageDirectory(),
+): EditResult {
   const at = plan.slots.findIndex((s) => s.slot === slot);
   if (at < 0) return refuse('no-slot');
   const next = { ...plan.slots[at], ...changes };
-  if (!isPlain(next.exercise)) return refuse('structured');
+  if (!isPlain(next.exercise, dir)) return refuse('structured');
   if (!isSets(next.sets) || !isReps(next.reps) || !isRir(next.rir)) return refuse('bad-prescription');
   return done(plan.slots.map((s, i) => (i === at ? { slot: next.slot, exercise: next.exercise, sets: next.sets, reps: next.reps, rir: next.rir } : s)));
 }

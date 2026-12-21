@@ -216,3 +216,9 @@
   .fd-phase-name, .fd-phase-count.big { font-size: 22px; }
   .fd-mrow { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* ---------- no demo yet (FormDemoOrMap.tsx): the muscle map in the player's place ---------- */
+.fd-map { display: grid; justify-items: center; gap: 10px; }
+.fd-map .muscle-map { --map-h: 168px; gap: 10px; }
+.fd-map-note { margin: 0; max-width: 34em; color: var(--ink-dim); font-size: 13px; line-height: 1.5; text-align: center; }
+@media (max-width: 480px) { .fd-map .muscle-map { --map-h: 136px; } }

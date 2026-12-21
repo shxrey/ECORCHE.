@@ -1,7 +1,8 @@
 import type { Demo } from '@/lib/formDemo/demo';
 
 /**
- * Which form demo goes with which exercise (keys from program.ts). Each
+ * Which form demo goes with which exercise (the protocol's keys from
+ * program.ts, and the bigger library's IDs from src/content/catalog). Each
  * demo loads on its own, only when its "Form & science" opens, so the rest
  * of the site never downloads them.
  *
@@ -9,7 +10,8 @@ import type { Demo } from '@/lib/formDemo/demo';
  * on the live site; the others show in development and in the browser tests
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
- * on 2 Dec 2026, at the program's author's request (docs/form-demos.md).
+ * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
+ * library's own demos (Phase 2, batches 1 and 2) are drafts until they're checked.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -99,6 +101,42 @@ const bayesianCurl = entry('bayesian-curl', () => import('./curls').then((m) => 
 const ezPreacherCurl = entry('ez-preacher-curl', () => import('./curls').then((m) => m.ezPreacherCurl));
 const hammerPreacherCurl = entry('hammer-preacher-curl', () => import('./curls').then((m) => m.hammerPreacherCurl));
 
+// The bigger library (Phase 2, batch 1): drafts until checked (docs/form-demos.md).
+const inclineBarbellPress = entry('incline-barbell-press', () => import('./libraryChest').then((m) => m.inclineBarbellPress));
+const weightedChestDip = entry('weighted-chest-dip', () => import('./libraryChest').then((m) => m.weightedChestDip));
+const pecDeckFly = entry('pec-deck-fly', () => import('./libraryChest').then((m) => m.pecDeckFly));
+const weightedPullUp = entry('weighted-pull-up', () => import('./libraryBack').then((m) => m.weightedPullUp));
+const chinUp = entry('chin-up', () => import('./libraryBack').then((m) => m.chinUp));
+const chestSupportedTBarRow = entry('chest-supported-t-bar-row', () => import('./libraryBack').then((m) => m.chestSupportedTBarRow));
+const facePull = entry('face-pull', () => import('./libraryBack').then((m) => m.facePull));
+const hackSquat = entry('hack-squat', () => import('./libraryLegs').then((m) => m.hackSquat));
+const bulgarianSplitSquat = entry('bulgarian-split-squat', () => import('./libraryLegs').then((m) => m.bulgarianSplitSquat));
+const seatedLegCurl = entry('seated-leg-curl', () => import('./libraryLegs').then((m) => m.seatedLegCurl));
+const lyingLegCurl = entry('lying-leg-curl', () => import('./libraryLegs').then((m) => m.lyingLegCurl));
+const barbellHipThrust = entry('barbell-hip-thrust', () => import('./libraryLegs').then((m) => m.barbellHipThrust));
+const hammerCurl = entry('hammer-curl', () => import('./libraryArms').then((m) => m.hammerCurl));
+const inclineDumbbellCurl = entry('incline-dumbbell-curl', () => import('./libraryArms').then((m) => m.inclineDumbbellCurl));
+const skullCrusher = entry('skull-crusher', () => import('./libraryArms').then((m) => m.skullCrusher));
+const dumbbellLateralRaise = entry('dumbbell-lateral-raise', () => import('./libraryArms').then((m) => m.dumbbellLateralRaise));
+const standingCableCrunch = entry('standing-cable-crunch', () => import('./libraryArms').then((m) => m.standingCableCrunch));
+// Batch 2: drafts too.
+const dumbbellBenchPress = entry('dumbbell-bench-press', () => import('./libraryPresses').then((m) => m.dumbbellBenchPress));
+const closeGripBenchPress = entry('close-grip-bench-press', () => import('./libraryPresses').then((m) => m.closeGripBenchPress));
+const machineChestPress = entry('machine-chest-press', () => import('./libraryPresses').then((m) => m.machineChestPress));
+const barbellOverheadPress = entry('barbell-overhead-press', () => import('./libraryPresses').then((m) => m.barbellOverheadPress));
+const arnoldPress = entry('arnold-press', () => import('./libraryPresses').then((m) => m.arnoldPress));
+const barbellRow = entry('barbell-row', () => import('./libraryPulls').then((m) => m.barbellRow));
+const dumbbellRow = entry('dumbbell-row', () => import('./libraryPulls').then((m) => m.dumbbellRow));
+const neutralGripPullUp = entry('neutral-grip-pull-up', () => import('./libraryBack').then((m) => m.neutralGripPullUp));
+const frontSquat = entry('front-squat', () => import('./libraryLower').then((m) => m.frontSquat));
+const splitSquat = entry('split-squat', () => import('./libraryLower').then((m) => m.splitSquat));
+const goodMorning = entry('good-morning', () => import('./libraryLower').then((m) => m.goodMorning));
+const singleLegCalfRaise = entry('single-leg-calf-raise', () => import('./libraryLower').then((m) => m.singleLegCalfRaise));
+const ezBarCurl = entry('ez-bar-curl', () => import('./libraryArmsCore').then((m) => m.ezBarCurl));
+const reverseEzBarCurl = entry('reverse-ez-bar-curl', () => import('./libraryArmsCore').then((m) => m.reverseEzBarCurl));
+const dumbbellOverheadExtension = entry('dumbbell-overhead-extension', () => import('./libraryArmsCore').then((m) => m.dumbbellOverheadExtension));
+const hangingKneeRaise = entry('hanging-knee-raise', () => import('./libraryArmsCore').then((m) => m.hangingKneeRaise));
+
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
   'push-a2': [benchPress],
@@ -146,6 +184,45 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'legs-b5': [legExtension],
   'legs-b6': [standingCalfRaise, seatedCalfRaise],
   'legs-b7': [reverseWristCurl],
+  // the bigger library: the same movement as a published demo shares it
+  'standing-calf-raise': [standingCalfRaise],
+  'seated-calf-raise': [seatedCalfRaise],
+  'close-grip-pulldown': [closeGripPulldown],
+  // and its own drafts
+  'incline-barbell-press': [inclineBarbellPress],
+  'weighted-chest-dip': [weightedChestDip],
+  'pec-deck-fly': [pecDeckFly],
+  'weighted-pull-up': [weightedPullUp],
+  'chin-up': [chinUp],
+  'chest-supported-t-bar-row': [chestSupportedTBarRow],
+  'face-pull': [facePull],
+  'hack-squat': [hackSquat],
+  'bulgarian-split-squat': [bulgarianSplitSquat],
+  'seated-leg-curl': [seatedLegCurl],
+  'lying-leg-curl': [lyingLegCurl],
+  'barbell-hip-thrust': [barbellHipThrust],
+  'hammer-curl': [hammerCurl],
+  'incline-dumbbell-curl': [inclineDumbbellCurl],
+  'skull-crusher': [skullCrusher],
+  'dumbbell-lateral-raise': [dumbbellLateralRaise],
+  'standing-cable-crunch': [standingCableCrunch],
+  // batch 2
+  'dumbbell-bench-press': [dumbbellBenchPress],
+  'close-grip-bench-press': [closeGripBenchPress],
+  'machine-chest-press': [machineChestPress],
+  'barbell-overhead-press': [barbellOverheadPress],
+  'arnold-press': [arnoldPress],
+  'barbell-row': [barbellRow],
+  'dumbbell-row': [dumbbellRow],
+  'neutral-grip-pull-up': [neutralGripPullUp],
+  'front-squat': [frontSquat],
+  'split-squat': [splitSquat],
+  'good-morning': [goodMorning],
+  'single-leg-calf-raise': [singleLegCalfRaise],
+  'ez-bar-curl': [ezBarCurl],
+  'reverse-ez-bar-curl': [reverseEzBarCurl],
+  'dumbbell-overhead-extension': [dumbbellOverheadExtension],
+  'hanging-knee-raise': [hangingKneeRaise],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
