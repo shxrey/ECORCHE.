@@ -90,7 +90,7 @@ export function ProgramDays() {
       <PageHeader eyebrow="Program" title={routine === PROTOCOL ? <>The <span className="accent">6-Day</span> Split</> : <>Your <span className="accent">Routine</span></>}>
         {routine.days.reduce((sum, d) => sum + d.slots.length, 0)} exercises and {weekSets(routine)} hard sets a week. Pick a day to see its exercises. Tap a lift for cues and the science behind it.
       </PageHeader>
-      <section className="program-days" data-accent={shown.group} aria-label="The six training days">
+      <section id="routine" className="program-days" data-accent={shown.group} aria-label="The six training days">
         <MuscleMapFigures>
           <div className="group-tabs program-day-tabs">
             {WEEK_ORDER.map(({ group, day: letter }) => {

@@ -3,7 +3,8 @@
 **Status:** decided 12 December 2026. PR 1, the routine seam, is merged (#15). PR 2, the library's
 tags and the picker's order, is open (#16). PR 3, the routine's data, is open on top of it (#18),
 and PR 4, Train and Week following the routine (#19), builds on PR 3. PR 5 adds migration
-0009 and sync on top of #19 (#20). PR 6 builds the first part of the Program editor on #20. PRs 2–5 are unmerged. Production is still on migration 0008.
+0009 and sync on top of #19 (#20). PR 6 (#21) adds the first part of the Program editor on #20.
+PR 7 adds exercises, prescriptions and Volume Doctor on #21. PRs 2–7 are unmerged. Production is still on migration 0008.
 
 Today every lifter trains the same program: six days, 46 exercises, 132 sets a week. This plan
 lets a signed-in lifter make it theirs: swap an exercise, add or remove one, change its sets,
@@ -399,6 +400,10 @@ rough.
    - Add exercise, and the sets/reps/RIR steppers.
    - The Doctor, as a bottom bar and a side column.
    - Week's Edit routine link.
+   - The comparison uses Week's tagged sets on both sides. The protocol target for biceps,
+     for example, includes pulldowns. Only changed totals replace Learn's verdict and note.
+   - The prescription controls change the draft immediately. Save applies it to Train and
+     Week. A structured lift keeps its fixed prescription.
 8. **Swap on Train, and finishing** (about 1 session).
    - Train's Swap, with Undo (the old exercise and its ticks come back).
    - "Your routine: 44 exercises · 128 sets" wherever the page means the lifter's own week. The
