@@ -7,7 +7,7 @@ import { muscleGlow } from '@/lib/training/volume';
 
 type Rows = ReturnType<typeof volumeReport>;
 
-function Report({ rows }: { rows: Rows }) {
+export function Report({ rows, shared = false }: { rows: Rows; shared?: boolean }) {
   const [selected, select] = useState<string | null>(null);
   const [hover, point] = useState<string | null>(null);
   const report = useRef<HTMLDivElement>(null);
@@ -25,15 +25,15 @@ function Report({ rows }: { rows: Rows }) {
   };
 
   return <div ref={report} className="doctor-report">
-    <small>Weekly sets · Draft</small>
+    <small>Weekly sets · {shared ? 'Shared routine' : 'Draft'}</small>
     <h3>Volume Doctor</h3>
     <WeekFigure muscles={muscles} active={selected ?? hover} peek={selected && hover !== selected ? hover : null} onHover={point} onPick={pick}
-      label="Weekly sets in your draft. Brighter muscles have more sets." />
+      label={shared ? 'Weekly sets in the shared routine. Brighter muscles have more sets.' : 'Weekly sets in your draft. Brighter muscles have more sets.'} />
     {chosen && <div className="doctor-note" role="status" data-level={chosen.level}>
       <strong>{chosen.card.muscle} · {chosen.label}</strong>
       <p>{chosen.note}</p>
     </div>}
-    <div className="doctor-line doctor-head"><span>Muscle</span><span title="ÉCORCHÉ protocol">Plan</span><span>Yours</span><span>Δ</span></div>
+    <div className="doctor-line doctor-head"><span>Muscle</span><span title="ÉCORCHÉ protocol">Plan</span><span>{shared ? 'Shared' : 'Yours'}</span><span>Δ</span></div>
     {rows.map(({ card, sets, target, change, level, label }) => (
       <button key={card.muscle} className="doctor-line" data-level={level} data-muscle={card.muscle}
         aria-pressed={selected === card.muscle} onClick={() => pick(card.muscle)}

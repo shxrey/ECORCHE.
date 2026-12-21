@@ -18,7 +18,7 @@ export function FeedbackLinks() {
       const link = event.target instanceof Element ? event.target.closest('a[data-feedback]') : null;
       if (!(link instanceof HTMLAnchorElement)) return;
       link.href = feedbackMailto({
-        page: location.host + location.pathname + location.hash,
+        page: location.host + location.pathname + (location.hash.startsWith('#routine=') ? '' : location.hash),
         userAgent: navigator.userAgent,
         width: window.innerWidth,
         version: VERSION,

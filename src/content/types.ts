@@ -46,6 +46,7 @@ export interface ActivationRow {
 }
 
 export type BlockItem =
+  | { kind: 'plain'; text: string }
   | { kind: 'subLabel'; html: string }
   | { kind: 'text'; html: string }
   | { kind: 'sourceNote'; html: string }

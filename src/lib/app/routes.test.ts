@@ -32,6 +32,7 @@ describe('the address to return to after signing in', () => {
   it('is carried to the sign-in page, encoded', () => {
     assert.equal(loginUrl('/week'), '/login?next=%2Fweek');
     assert.equal(loginUrl('/train#pushB'), '/login?next=%2Ftrain%23pushB');
+    assert.equal(loginUrl('/program#routine=abc'), '/login?next=%2Fprogram#routine=abc');
     assert.equal(loginUrl('//evil.com'), '/login?next=%2Ftrain');
   });
 });
