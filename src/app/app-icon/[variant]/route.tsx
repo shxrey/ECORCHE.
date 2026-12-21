@@ -1,10 +1,10 @@
 import { ImageResponse } from 'next/og';
-import { BRAND, loadAnton, Mark } from '@/lib/brand';
+import { CrestTile } from '@/lib/brand';
 
 /**
  * The home-screen icons the web app manifest lists (src/app/manifest.ts),
- * drawn from the logo mark at build time like the tab and iPhone icons:
- * 192 and 512 px, and a "maskable" 512 px one whose mark keeps inside the
+ * drawn from the crest at build time like the tab and iPhone icons:
+ * 192 and 512 px, and a "maskable" 512 px one whose crest keeps inside the
  * middle 80%, so Android can crop it to a circle or a squircle.
  */
 const VARIANTS = {
@@ -23,15 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ var
   const { variant } = await params;
   if (!(variant in VARIANTS)) return new Response('Not found', { status: 404 });
   const { size, maskable } = VARIANTS[variant as Variant];
-  const mark = maskable ? Math.round(size * 0.62) : size;
-  return new ImageResponse(
-    (
-      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: BRAND.bg }}>
-        <div style={{ width: mark, height: mark, display: 'flex' }}>
-          <Mark size={mark} rounded={false} />
-        </div>
-      </div>
-    ),
-    { width: size, height: size, fonts: await loadAnton() },
-  );
+  // A maskable icon may be cut to a circle of 80% of its width: at 0.56 even
+  // the crest's top wing tips stay inside it.
+  return new ImageResponse(<CrestTile size={size} scale={maskable ? 0.56 : 0.72} />, { width: size, height: size });
 }
