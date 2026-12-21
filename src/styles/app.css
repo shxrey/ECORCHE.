@@ -199,6 +199,12 @@
   font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   cursor: pointer; touch-action: manipulation; transition: background 0.2s ease, color 0.2s ease;
 }
+.swap-notice { color: var(--ink-muted); font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+.set-log-tools .train-swap { background: var(--bg-elevated); border-color: var(--border-strong); color: var(--ink); }
+@media (max-width: 540px) {
+  .set-log-tools { gap: 6px; }
+  .set-log-tools :is(.science-btn,.warmup-toggle-btn) { padding-inline: 10px; font-size: 11px; letter-spacing: 0; }
+}
 .science-btn:hover { background: var(--accent-dim); color: var(--ink); }
 .set-log-panel[data-flow='app'] .warmup-calc { margin-top: 10px; }
 .set-log-panel[data-flow='app'] .last-session { margin-top: 14px; }
@@ -267,16 +273,18 @@
   .program-day-tabs .group-tab { padding: 10px 4px; }
 }
 /* Only browsers with saved edits need to wait for the local routine. */
-html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-header:has(+ .program-days), .week-page, .app-meter) { visibility: hidden; }
+html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-header:has(+ .program-days), .week-page, .app-meter, .session-strip, .routine-setting) {
+  visibility: hidden;
+}
 .program-day-tabs [data-edited]::after {
   content: ''; display: inline-block; vertical-align: middle; margin-left: 6px;
   width: 6px; height: 6px; background: currentColor; border-radius: 50%;
 }
-.program-days button:disabled { cursor: default; }
-.program-days :is(.edit-day, .edit-bar button, .edit-actions button, .reset-plan, .picker-bar button, .picker-lift) {
+:is(.program-days,.train-picker) button:disabled { cursor: default; }
+:is(.program-days,.train-picker) :is(.edit-day, .edit-bar button, .edit-actions button, .reset-plan, .picker-bar button, .picker-lift) {
   font-family: var(--font-body); cursor: pointer;
 }
-.program-days :is(.edit-day, .edit-bar button, .picker-bar button, .edit-actions button, .reset-plan) {
+:is(.program-days,.train-picker) :is(.edit-day, .edit-bar button, .picker-bar button, .edit-actions button, .reset-plan) {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; min-width: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-full);
   padding: 0 16px; font-size: 14px; font-weight: 650; background: var(--bg-elevated); color: var(--ink);
@@ -286,10 +294,10 @@ html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-hea
 }
 .program-days .edit-day { margin-top: 16px; }
 .edit-day .app-nav-lock { position: static; margin: 0; width: 15px; height: 15px; }
-.program-days :is(.edit-bar,.picker-bar) .edit-primary {
+:is(.program-days,.train-picker) :is(.edit-bar,.picker-bar) .edit-primary {
   background: var(--accent-bright); color: var(--bg); border-color: transparent; padding-inline: 22px;
 }
-.program-days :is(.edit-day, .day-editor button):focus-visible, .exercise-picker input:focus-visible {
+.program-days :is(.edit-day, .day-editor button):focus-visible, .exercise-picker :is(input,button):focus-visible {
   outline: 2px solid var(--accent-bright); outline-offset: 2px;
 }
 .day-editor { scroll-margin-top: 12px; outline: none; }
@@ -323,7 +331,7 @@ html[data-routine] .app-frame:not([data-ready]) :is(.program-days, .app-page-hea
 .day-editor :is(button:disabled, [data-moving]) { opacity: .48; cursor: default; }
 .app-frame:has(.day-editor) .standards-fab { display: none; }
 @media (hover:hover) {
-  .program-days :is(.edit-day,.edit-actions button,.edit-bar button,.picker-bar button,.picker-lift,.reset-plan):enabled:hover {
+  :is(.program-days,.train-picker) :is(.edit-day,.edit-actions button,.edit-bar button,.picker-bar button,.picker-lift,.reset-plan):enabled:hover {
     border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
   }
 }
@@ -534,6 +542,17 @@ body:has(.doctor-sheet[open]) { overflow: hidden; }
 /* ===== WEEK ===== */
 .week-page { max-width: 980px; }
 .week-page .mesocycle-banner { margin: 0 0 16px; }
+.routine-summary, .week-summary .tracker-info .routine-summary {
+  margin: 6px 0 0; color: var(--ink-muted); font: 500 13px/1.55 var(--font-mono);
+}
+.session-strip .routine-summary { margin: 0 0 12px; }
+.routine-setting {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--ink); font-size: 15px;
+}
+.routine-setting > div { margin-right: auto; }
+.routine-setting a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-bright); font-weight: 650; }
+.routine-setting .reset-btn { min-height: 44px; }
 .week-summary { margin-bottom: 24px; }
 .week-summary .tracker-top { margin-bottom: 8px; }
 .week-summary .tracker-info h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }

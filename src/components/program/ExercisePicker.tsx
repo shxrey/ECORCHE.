@@ -5,8 +5,10 @@ import { DetailBlockView } from '@/components/training/ExerciseDetails';
 import { FormDemoSlot } from '@/components/training/FormDemoSlot';
 import { EQUIPMENT, LIBRARY } from '@/content/library';
 import type { DayId, Exercise } from '@/content/types';
+import { swapExercise } from '@/lib/routine/edit';
+import { resolveSlot, type DayPlan } from '@/lib/routine/overrides';
 import { pickerGroups } from '@/lib/routine/picker';
-import type { Routine } from '@/lib/routine/routine';
+import type { Routine, RoutineSlot } from '@/lib/routine/routine';
 import { useToday, useTraining } from '@/lib/training/client';
 import { lastLoggedText, lastSessionText } from '@/lib/training/history';
 
@@ -19,14 +21,22 @@ function Tags({ ex }: { ex: Exercise }) {
 interface Props {
   routine: Routine;
   dayId: DayId;
-  replacing?: Exercise;
+  replacing?: RoutineSlot;
+  plan: DayPlan;
+  immediate?: boolean;
   close: () => void;
-  /** Preview the exact prescription, labels and cues this lift will have in its new slot. */
-  preview: (ex: Exercise) => Exercise;
   choose: (ex: Exercise) => void;
 }
 
-export function ExercisePicker({ routine, dayId, replacing, close, preview, choose }: Props) {
+export function ExercisePicker({ routine, dayId, replacing: slot, plan, immediate, close, choose }: Props) {
+  const replacing = slot?.ex;
+  function preview(ex: Exercise) {
+    if (!slot) return ex;
+    const swap = swapExercise(plan, slot.key, ex.key);
+    if (!swap.ok) return ex;
+    const index = swap.plan.slots.findIndex(s => s.slot === slot.key);
+    return resolveSlot(swap.plan.slots[index], index + 1).ex;
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   const [detail, setDetail] = useState<Exercise | null>(null);
@@ -90,6 +100,7 @@ export function ExercisePicker({ routine, dayId, replacing, close, preview, choo
             <h3>{detail.name} {detail.nameSuffix?.text}</h3>
             <Tags ex={detail} />
             <p className="swap-plan">{replacing ? 'After swap' : 'Starting plan'} · {detail.sets} × {detail.reps} · {detail.rir === 'FAILURE' ? 'Failure' : detail.rir + ' RIR'}</p>
+            {immediate && <p className="swap-notice">This changes your routine and clears this slot’s ticks. Both lifts keep their history.</p>}
             <FormDemoSlot key={detail.key} exKey={detail.key} />
             <p>Open a demo online once to view it offline.</p>
             <div className="body-grid">{detail.blocks.map((block, i) => <DetailBlockView key={i} block={block} />)}</div>

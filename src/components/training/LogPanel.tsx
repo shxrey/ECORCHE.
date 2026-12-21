@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import type { Exercise } from '@/content/types';
 import type { SlotKey } from '@/lib/routine/routine';
 import { warmupSteps } from '@/lib/training/prescription';
@@ -198,6 +198,7 @@ export function AppLogPanel({
   armed,
   onTick,
   onScience,
+  swap,
 }: {
   /** The card's slot: the panel's ids are its. */
   slot: SlotKey;
@@ -210,6 +211,7 @@ export function AppLogPanel({
   armed: string | null;
   onTick: (idx: string) => void;
   onScience: () => void;
+  swap: ReactNode;
 }) {
   const { unit } = log;
   const unitWord = unit === 'lb' ? 'pounds' : 'kilograms';
@@ -256,6 +258,7 @@ export function AppLogPanel({
           </svg>
           Form &amp; science
         </button>
+        {swap}
         <button type="button" className="warmup-toggle-btn" onClick={log.toggleWarmup}>
           Warmup %
         </button>
