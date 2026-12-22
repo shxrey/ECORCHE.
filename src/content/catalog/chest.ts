@@ -53,7 +53,7 @@ export const CHEST: readonly CatalogEntry[] = [
     tags: [['chest', 'Chest'], ['delt', 'Front Delt'], ['tri', 'Triceps']],
     pattern: 'horizontal-press',
     equipment: 'smith',
-    cues: 'Set the bench so the bar touches your mid-chest with your forearms vertical, and the safety stops just above chest height. The rails balance the bar for you, so put everything into a slow, deep lowering and a hard press.',
+    cues: 'Set the bench so the bar touches your mid-chest with your forearms vertical, and the safety stops just below that point. The rails balance the bar for you, so put everything into a slow, deep lowering and a hard press.',
     act: [['Mid/Lower Chest', 'chest', 82], ['Front Delt', 'delt', 50], ['Triceps', 'tri', 48]],
     science: 'A fixed bar path takes balancing out of the press, so a set can go close to failure safely without a spotter; the small stabilisers around the shoulder do less.',
   },
