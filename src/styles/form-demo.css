@@ -27,6 +27,54 @@
   --fd-cable: #6E7468;
 }
 
+/* The Lab finish (draw.ts): the colours its gradients run through. The light's
+   own colours are set apart from the body's, so one light falls on everything. */
+.fd {
+  --fd-body: #5F6656; --fd-body-hi: #8C927F; --fd-body-lo: #30362B; --fd-body-rim: #454C3F;
+  --fd-far-hi: #4C5346; --fd-body-far: #394035; --fd-far-lo: #242920;
+  --fd-steel-hi: #F1F3EC; --fd-metal: #A9B1A1; --fd-steel-lo: #565D52;
+  --fd-iron: #4A5147; --fd-eq: #434A3E; --fd-eq2: #2C3128; --fd-pad: #383E35;
+  --fd-hi: #FFF7E6; --fd-hi-a: 0.22; --fd-lo: #060804;
+  --fd-gear-hi: 15%; --fd-gear-lo: 46%; --fd-lit: 26%; --fd-shade: 42%;
+  --fd-shadow: #000; --fd-shadow-a: 0.75;
+}
+:root[data-theme='light'] .fd {
+  --fd-body: #B3AD9D; --fd-body-hi: #E6E1D3; --fd-body-lo: #827C6C; --fd-body-rim: #9A9484;
+  --fd-far-hi: #D6D2C6; --fd-body-far: #C2BDB0; --fd-far-lo: #A6A193;
+  --fd-steel-hi: #C9CEC4; --fd-metal: #6F756A; --fd-steel-lo: #3F443B;
+  --fd-iron: #7F857A; --fd-eq: #C2C0B5; --fd-eq2: #D3D1C7; --fd-pad: #BDBAAE;
+  --fd-hi: #FFFFFF; --fd-hi-a: 0.34; --fd-lo: #2A2518;
+  --fd-gear-hi: 42%; --fd-gear-lo: 30%; --fd-lit: 30%; --fd-shade: 26%;
+  --fd-shadow: #2A2518; --fd-shadow-a: 0.34;
+}
+.fd-s-b0 { stop-color: var(--fd-body-hi); }
+.fd-s-b1 { stop-color: var(--fd-body); }
+.fd-s-b2 { stop-color: var(--fd-body-lo); }
+.fd-s-b3 { stop-color: var(--fd-body-rim); }
+.fd-s-f0 { stop-color: var(--fd-far-hi); }
+.fd-s-f1 { stop-color: var(--fd-body-far); }
+.fd-s-f2 { stop-color: var(--fd-far-lo); }
+.fd-s-m0 { stop-color: var(--fd-steel-hi); }
+.fd-s-m1 { stop-color: var(--fd-metal); }
+.fd-s-m2 { stop-color: var(--fd-steel-lo); }
+.fd-s-hi { stop-color: var(--fd-hi); stop-opacity: var(--fd-hi-a); }
+.fd-s-ho { stop-color: var(--fd-hi); stop-opacity: 0; }
+.fd-s-no { stop-color: var(--fd-lo); stop-opacity: 0; }
+/* one colour lit and shaded (c: equipment, u: a muscle); flat where a browser can't mix colours */
+.fd-s-c0, .fd-s-c1, .fd-s-c2, .fd-s-u0, .fd-s-u2 { stop-color: var(--fd-tone); }
+@supports (color: color-mix(in srgb, red, blue)) {
+  .fd-s-c0 { stop-color: color-mix(in srgb, var(--fd-hi) var(--fd-gear-hi), var(--fd-tone)); }
+  .fd-s-c2 { stop-color: color-mix(in srgb, var(--fd-lo) var(--fd-gear-lo), var(--fd-tone)); }
+  .fd-s-u0 { stop-color: color-mix(in srgb, var(--fd-hi) var(--fd-lit), var(--fd-tone)); }
+  .fd-s-u2 { stop-color: color-mix(in srgb, var(--fd-lo) var(--fd-shade), var(--fd-tone)); }
+}
+.fd-s-g0 { stop-color: var(--fd-shadow); stop-opacity: var(--fd-shadow-a); }
+.fd-s-g1 { stop-color: var(--fd-shadow); stop-opacity: calc(var(--fd-shadow-a) * 0.45); }
+.fd-s-t0 { stop-color: var(--fd-tone); stop-opacity: 0.55; }
+.fd-s-t2 { stop-color: var(--fd-tone); stop-opacity: 0; }
+.fd-s-l0 { stop-color: var(--ink-dim); stop-opacity: 0; }
+.fd-s-l1 { stop-color: var(--ink-dim); stop-opacity: 1; }
+
 /* ---------- the muscle map (MuscleMap.tsx, WeekFigure.tsx): front and back side by side ----------
    The figure (src/content/muscleMap.ts, react-native-body-highlighter's):
    its outline filled darker, so the gaps between its parts read as the
@@ -47,38 +95,54 @@
 .fd-b.fd-far { fill: var(--fd-body-far); }
 .fd-nose { stroke: none; }
 .fd-m { stroke: var(--fd-line); stroke-width: 0.5; stroke-linejoin: round; }
-.fd-t-chest { fill: var(--flame-bright); }
-.fd-t-delt, .fd-t-trap, .fd-t-midback { fill: var(--gold); }
-.fd-t-reardelt, .fd-t-tri { fill: var(--violet-bright); }
-.fd-t-bicep { fill: var(--steel-bright); }
-.fd-t-forearm { fill: var(--ember-bright); }
-.fd-t-lat { fill: var(--moss-bright); }
-.fd-t-core { fill: var(--teal); }
-.fd-t-quad { fill: var(--frost-bright); }
-.fd-t-ham { fill: var(--ham-bright); }
-.fd-t-glute { fill: var(--glute-bright); }
-.fd-t-calf { fill: var(--calf-bright); }
-:root[data-theme='light'] .fd-t-chest { fill: var(--flame); }
-:root[data-theme='light'] :is(.fd-t-delt, .fd-t-trap, .fd-t-midback) { fill: #C8901C; }
-:root[data-theme='light'] :is(.fd-t-reardelt, .fd-t-tri, .fd-t-ham) { fill: var(--violet); }
-:root[data-theme='light'] .fd-t-bicep { fill: var(--steel); }
-:root[data-theme='light'] .fd-t-forearm { fill: var(--ember); }
-:root[data-theme='light'] .fd-t-lat { fill: var(--moss); }
-:root[data-theme='light'] .fd-t-quad { fill: var(--frost); }
-:root[data-theme='light'] .fd-t-glute { fill: var(--glute); }
-:root[data-theme='light'] .fd-t-calf { fill: var(--calf); }
+/* a lit muscle's fibres; the grooves between muscles */
+.fd-fibre { fill: none; stroke: var(--fd-hi); stroke-width: 0.45; stroke-linecap: round; opacity: 0.28; }
+.fd-groove { fill: none; stroke: var(--fd-lo); stroke-width: 0.7; stroke-linecap: round; opacity: 0.36; }
+:root[data-theme='light'] .fd-groove { opacity: 0.26; }
+.fd-t-chest { --fd-tone: var(--flame-bright); fill: var(--fd-tone); }
+.fd-t-delt, .fd-t-trap, .fd-t-midback { --fd-tone: var(--gold); fill: var(--fd-tone); }
+.fd-t-reardelt, .fd-t-tri { --fd-tone: var(--violet-bright); fill: var(--fd-tone); }
+.fd-t-bicep { --fd-tone: var(--steel-bright); fill: var(--fd-tone); }
+.fd-t-forearm { --fd-tone: var(--ember-bright); fill: var(--fd-tone); }
+.fd-t-lat { --fd-tone: var(--moss-bright); fill: var(--fd-tone); }
+.fd-t-core { --fd-tone: var(--teal); fill: var(--fd-tone); }
+.fd-t-quad { --fd-tone: var(--frost-bright); fill: var(--fd-tone); }
+.fd-t-ham { --fd-tone: var(--ham-bright); fill: var(--fd-tone); }
+.fd-t-glute { --fd-tone: var(--glute-bright); fill: var(--fd-tone); }
+.fd-t-calf { --fd-tone: var(--calf-bright); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-chest { --fd-tone: var(--flame); fill: var(--fd-tone); }
+:root[data-theme='light'] :is(.fd-t-delt, .fd-t-trap, .fd-t-midback) { --fd-tone: #C8901C; fill: var(--fd-tone); }
+:root[data-theme='light'] :is(.fd-t-reardelt, .fd-t-tri, .fd-t-ham) { --fd-tone: var(--violet); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-bicep { --fd-tone: var(--steel); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-forearm { --fd-tone: var(--ember); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-lat { --fd-tone: var(--moss); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-quad { --fd-tone: var(--frost); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-glute { --fd-tone: var(--glute); fill: var(--fd-tone); }
+:root[data-theme='light'] .fd-t-calf { --fd-tone: var(--calf); fill: var(--fd-tone); }
 
-.fd-eq { fill: var(--fd-eq); stroke: var(--fd-line); stroke-width: 0.8; }
-.fd-eq2 { fill: var(--fd-eq2); stroke: var(--fd-line); stroke-width: 0.8; }
-.fd-pad { fill: var(--fd-pad); stroke: var(--fd-line); stroke-width: 0.8; }
-.fd-metal { fill: var(--fd-metal); stroke: var(--fd-line); stroke-width: 0.6; }
-/* weight plates: see-through, so the hand and arm behind them still show */
+.fd-eq { --fd-tone: var(--fd-eq); fill: var(--fd-eq); stroke: var(--fd-line); stroke-width: 0.8; }
+.fd-eq2 { --fd-tone: var(--fd-eq2); fill: var(--fd-eq2); stroke: var(--fd-line); stroke-width: 0.8; }
+.fd-pad { --fd-tone: var(--fd-pad); fill: var(--fd-pad); stroke: var(--fd-line); stroke-width: 0.8; stroke-linejoin: round; }
+.fd-iron { --fd-tone: var(--fd-iron); }
+.fd-metal { --fd-tone: var(--fd-metal); fill: var(--fd-metal); stroke: var(--fd-line); stroke-width: 0.6; }
+.fd-knurl { fill: none; stroke: var(--fd-lo); stroke-opacity: 0.4; stroke-dasharray: 0.45 0.75; }
+.fd-axle { fill: var(--fd-metal); stroke: var(--fd-line); stroke-width: 0.4; }
+/* the lit edge of a pad or post, and a pad's seam */
+.fd-glint { fill: none; stroke: var(--fd-hi); stroke-width: 0.5; stroke-opacity: 0.38; stroke-linecap: round; }
+.fd-stitch { fill: none; stroke: var(--fd-lo); stroke-opacity: 0.5; stroke-width: 0.5; stroke-dasharray: 1.5 1.1; }
+/* weight plates: see-through, so the hand and arm behind them still show; an iron rim and lip round them */
 .fd-plate { fill: var(--fd-plate); fill-opacity: 0.22; stroke: var(--fd-metal); stroke-width: 0.9; stroke-opacity: 0.85; }
-.fd-plate.fd-db { fill-opacity: 0.9; }
+.fd-plate.fd-db { fill: var(--fd-iron); fill-opacity: 0.95; stroke-width: 0.6; }
+.fd-plate.fd-edge { fill: var(--fd-iron); fill-opacity: 1; stroke: var(--fd-line); stroke-width: 0.6; stroke-opacity: 1; }
+.fd-plate.fd-behind { fill: none; stroke-opacity: 0.3; }
+.fd-rim { fill: none; stroke: var(--fd-iron); stroke-opacity: 0.7; }
+.fd-lip { fill: none; stroke: var(--fd-metal); stroke-width: 0.5; stroke-opacity: 0.7; }
 .fd-cable { fill: none; stroke: var(--fd-cable); stroke-width: 0.8; }
-.fd-rope { fill: #8A7B5E; stroke: var(--fd-line); stroke-width: 0.5; }
-:root[data-theme='light'] .fd-rope { fill: #A8936A; }
-.fd-floor { stroke: var(--border-strong); stroke-width: 1; }
+.fd-cable-edge { fill: none; stroke: var(--fd-line); stroke-width: 2; stroke-opacity: 0.6; }
+.fd-rope { --fd-tone: #8A7B5E; fill: var(--fd-tone); stroke: var(--fd-line); stroke-width: 0.5; }
+:root[data-theme='light'] .fd-rope { --fd-tone: #A8936A; }
+.fd-floor { fill: none; stroke: var(--border-strong); stroke-width: 0.9; }
+.fd-grid { fill: none; stroke: var(--border-strong); stroke-width: 0.4; opacity: 0.35; }
 .fd-see { opacity: 0.3; }
 
 .fd-track { fill: none; stroke: var(--ink-dim); stroke-width: 1.1; stroke-dasharray: 0.1 2.6; stroke-linecap: round; }
@@ -91,7 +155,8 @@
   paint-order: stroke; stroke: var(--bg-card); stroke-width: 2.4px; stroke-linejoin: round;
 }
 .fd-lbl.bad { fill: var(--danger-bright); }
-.fd-ghost { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-dasharray: 2.4 1.9; opacity: 0.7; }
+.fd-ghost { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-dasharray: 2.4 1.9; opacity: 0.85; }
+.fd-ghost-edge { fill: none; stroke: var(--fd-line); stroke-width: 2.1; opacity: 0.45; }
 .fd-warn { fill: none; stroke: var(--danger); stroke-width: 1.6; }
 .fd-mk circle { fill: var(--ink); stroke: var(--bg-card); stroke-width: 1; }
 .fd-mk { font-size: 7px; }
@@ -123,6 +188,8 @@
 .fd svg.crop :is(.fd-b, .fd-eq, .fd-eq2, .fd-pad) { stroke-width: 0.45; }
 .fd svg.crop :is(.fd-m, .fd-metal) { stroke-width: 0.25; }
 .fd svg.crop .fd-ghost { stroke-width: 0.45; stroke-dasharray: 1.2 1; }
+.fd svg.crop .fd-ghost-edge { stroke-width: 1; }
+.fd svg.crop :is(.fd-groove, .fd-fibre, .fd-glint, .fd-stitch) { stroke-width: 0.3; }
 .fd-view figcaption {
   margin-top: 4px; text-align: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim);

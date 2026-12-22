@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { BOXES } from '@/content/formDemos/boxes';
+import { Palette } from '@/lib/formDemo/draw';
 import { measure, phaseAt, renderView, repLength, startOf, stepDuring, tempoOf, type Demo, type PhaseAt, type Tempo } from '@/lib/formDemo/demo';
 
 /**
@@ -36,6 +37,8 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
   const time = useRef(startOf(tempoOf(demo, 'right'), 'pause') + 0.01);
   const still = useRef(false);
   const views = useRef<(SVGGElement | null)[]>([]);
+  /** each view's gradients, which stay on the page while its frames come and go */
+  const palettes = useRef<Palette[]>([]);
   const phaseName = useRef<HTMLSpanElement>(null);
   const phaseCount = useRef<HTMLSpanElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -65,9 +68,13 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     const lit = playing || step < 0 ? stepDuring(demo, ph.k) : step;
     let pose = null;
     for (let vi = 0; vi < demo.views.length; vi++) {
-      const f = renderView(demo, vi, t, mode, { step: lit, allMarkers: !playing, still: still.current });
+      const palette = (palettes.current[vi] ??= new Palette());
+      const f = palette.draw(() => renderView(demo, vi, t, mode, { step: lit, allMarkers: !playing, still: still.current }));
       const g = views.current[vi];
-      if (g) g.innerHTML = f.svg;
+      if (g) {
+        palette.fill(g.ownerSVGElement?.querySelector('defs'));
+        g.innerHTML = f.svg;
+      }
       if (vi === 0) pose = f.pose;
     }
     // the phase and its count
@@ -176,6 +183,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
         {demo.views.map((v, vi) => (
           <figure className="fd-view" key={v.id}>
             <svg viewBox={boxes[vi].join(' ')} className={v.crop ? 'crop' : undefined} role="img" aria-label={`${v.label} view of the lifter`}>
+              <defs />
               <g
                 ref={(el) => {
                   views.current[vi] = el;
