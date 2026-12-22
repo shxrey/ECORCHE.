@@ -129,9 +129,7 @@ describe('the lifter’s own exercises', () => {
 
   test('as a card: the lifter’s words are text, never markup, and Week counts it toward exactly the muscles picked', () => {
     const ex = customExercise(OWN, { ...press, name: 'Press <b>', cues: '<img src=x onerror=alert(1)>\nSeat "4" & go' });
-    const html = JSON.stringify(ex.blocks);
-    assert.doesNotMatch(html, /<img|<b>/);
-    assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;<br>Seat &quot;4&quot; &amp; go/);
+    assert.deepEqual(ex.blocks[0].items, [{ kind: 'plain', text: '<img src=x onerror=alert(1)>\nSeat "4" & go' }]);
     assert.equal(ex.name, 'Press <b>', 'the name is drawn as text by React, so it stays as typed');
     assert.deepEqual(weekMusclesOf(ex), ['chest', 'triceps']);
     assert.deepEqual([ex.sets, ex.reps, ex.rir, ex.setDots.length], ['3', '8-12', '1-2', 3]);

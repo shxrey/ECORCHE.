@@ -34,6 +34,12 @@ describe('which errors are sent', () => {
     assert.equal(isWorthReporting(failed, where), true);
     assert.equal(isWorthReporting(failed, { ...where, online: false }), false);
   });
+
+  test('a routine fragment in exception details never goes into a report', () => {
+    for (const key of ['message', 'source', 'stack']) {
+      assert.equal(isWorthReporting({ ...ours, [key]: 'https://ecorche.app/program#routine=abc' }, where), false);
+    }
+  });
 });
 
 describe('what a report holds', () => {

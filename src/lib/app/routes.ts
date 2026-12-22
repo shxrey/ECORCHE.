@@ -44,7 +44,12 @@ export function safeNext(next: string | null | undefined, fallback: string = HOM
 
 /** The sign-in page, coming back to `next` afterwards: "/login?next=%2Fweek". */
 export function loginUrl(next: string): string {
-  return `/login?next=${encodeURIComponent(safeNext(next))}`;
+  // Routine links must stay in the fragment, even through sign-in.
+  // LoginForm carries it back to the destination after the code is entered.
+  const path = safeNext(next);
+  const split = path.indexOf('#routine=');
+  if (split >= 0) return `/login?next=${encodeURIComponent(path.slice(0, split))}${path.slice(split)}`;
+  return `/login?next=${encodeURIComponent(path)}`;
 }
 
 /**
