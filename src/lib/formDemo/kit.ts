@@ -1,11 +1,18 @@
-import { ball, box, capsule, disc, line, path, type Canvas } from './draw';
-import { cross, madd, norm, sub, type V3 } from './math';
+import { ball, box, cable, capsule, disc, line, path, type Canvas } from './draw';
+import { cross, dot, madd, norm, sub, type V3 } from './math';
 
 /**
  * Gym equipment the demos share: bars, dumbbells, benches, cable columns.
  * Each piece goes into the canvas with its own depth, so the lifter's near
- * hand can sit in front of a bar and the far one behind it.
+ * hand can sit in front of a bar and the far one behind it. The canvas gives
+ * each piece its finish (steel, iron, padding: draw.ts).
  */
+
+/** The knurling: a crosshatched grip on a bar, from a to b (nothing to see end-on). */
+function knurl(cv: Canvas, a: V3, b: V3, r: number, z: number) {
+  if (Math.abs(dot(norm(sub(b, a)), cv.cam.D)) > 0.8) return;
+  cv.push(z, `<path class="fd-knurl" style="stroke-width:${(2 * r - 0.5).toFixed(1)}" d="${line(cv, a, b)}"/>`);
+}
 
 /** A barbell centred at c along axis: the bar, the sleeves and the plates (offset from the middle, radius, thickness). */
 export function barbell(cv: Canvas, c: V3, axis: V3 = [0, 0, 1], opts: { half?: number; sleeve?: number; plates?: [number, number, number][]; z?: number } = {}) {
@@ -18,13 +25,17 @@ export function barbell(cv: Canvas, c: V3, axis: V3 = [0, 0, 1], opts: { half?: 
   ];
   const z = opts.z ?? cv.depth(c);
   cv.push(z - 0.4, path('fd-metal', capsule(cv, madd(c, a, -sleeve), 1.3, madd(c, a, sleeve), 1.3)));
+  // looking along the bar its plates hide one another: only the nearest shows its rim
+  const along = dot(a, cv.cam.D);
+  const nearest = Math.abs(along) > 0.8 ? Math.sign(along) * Math.max(...plates.map(([off]) => off)) : null;
   for (const k of [-1, 1]) {
     const end = madd(c, a, k * half);
     const start = madd(c, a, k * (sleeve - 2));
+    knurl(cv, madd(c, a, k * 16), madd(c, a, k * Math.min(62, sleeve - 8)), 1.3, z - 0.39);
     cv.push(cv.depth(madd(c, a, k * (sleeve + half) / 2)), path('fd-metal', capsule(cv, start, 2.2, end, 2.2)));
     for (const [off, r, th] of plates) {
       const pc = madd(c, a, k * off);
-      cv.push(cv.depth(pc) + 0.1, path('fd-plate', disc(cv, pc, a, r, th)));
+      cv.push(cv.depth(pc) + 0.1, path(nearest === null || nearest === k * off ? 'fd-plate' : 'fd-plate fd-behind', disc(cv, pc, a, r, th)));
     }
   }
 }
@@ -36,6 +47,7 @@ export function dumbbell(cv: Canvas, c: V3, axis: V3, opts: { half?: number; r?:
   const r = opts.r ?? 8.5;
   const z = opts.z ?? cv.depth(c);
   cv.push(z - 0.3, path('fd-metal', capsule(cv, madd(c, a, -half + 3), 1.6, madd(c, a, half - 3), 1.6)));
+  knurl(cv, madd(c, a, -half + 6), madd(c, a, half - 6), 1.6, z - 0.29);
   for (const k of [-1, 1]) {
     const hc = madd(c, a, k * (half - 1.5));
     cv.push(z - 0.2 + k * 0.01, path('fd-plate fd-db', disc(cv, hc, a, r, 6.5)));
@@ -63,7 +75,7 @@ export function column(cv: Canvas, x: number, z: number, y: number, toward: V3 =
 
 /** A cable between two points (drawn behind the hands, in front of the column). */
 export function cableLine(cv: Canvas, a: V3, b: V3, z?: number) {
-  cv.push(z ?? (cv.depth(a) + cv.depth(b)) / 2 - 1, `<path class="fd-cable" d="${line(cv, a, b)}"/>`);
+  cv.push(z ?? (cv.depth(a) + cv.depth(b)) / 2 - 1, cable(cv, a, b));
 }
 
 /** A D-handle (or any short grip) through the hand along axis. */
