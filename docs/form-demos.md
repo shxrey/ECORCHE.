@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-The bigger library's own 50 (Phase 2, batches 1 to 3) were published on 22 Dec 2026, after you reviewed and approved them all (the tables at the end).
+The bigger library's own 68 (Phase 2, batches 1 to 4) were published on 22 Dec 2026, after you reviewed and approved them all (the tables at the end). That makes 105 demos in all; 91 of the library's 162 lifts don't have one yet.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,9 +74,9 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17), keyed by the library exercise's ID. **Batches 1 to 3 are published (22 Dec 2026)**: you reviewed and approved all 50 (`phase2-demos-review.html` for batches 1 and 2, `phase2-batch3-review.html` for batch 3), and their ids are in `CHECKED`.
+The library beyond the protocol (`src/content/catalog/`) brings 68 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17, batch 4: 18), keyed by the library exercise's ID. **Batches 1 to 4 are published (22 Dec 2026)**: you reviewed and approved all 68 (`phase2-demos-review.html` for batches 1 and 2, `phase2-batch3-review.html` for batch 3, `phase2-batch4-review.html` for batch 4), and their ids are in `CHECKED`.
 
-**Later batches start as drafts**, outside `CHECKED`, until you've reviewed them (batch 4: `phase2-batch4-review.html`). While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-batch4-review.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
+**Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
 ### Batch 1 (published)
 
@@ -142,5 +142,30 @@ The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its 
 | Concentration Curl | `concentration-curl` (libraryArms3.ts) |
 | Dumbbell Kickback | `dumbbell-kickback` (libraryArms3.ts) |
 | Ab Wheel Rollout | `ab-wheel-rollout` (libraryArms3.ts) |
+
+### Batch 4 (published)
+
+18 of the most used chest, back, shoulder and trap lifts that still had no demo, picked by how often lifters log them (strengthlevel.com's counts, 22 Dec 2026); four gym staples without a count there were added by judgement (`smith-incline-press`, `smith-shoulder-press`, `assisted-pull-up`, `high-to-low-cable-fly`).
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Smith Machine Bench Press | `smith-machine-bench-press` (libraryBatch4Presses.ts) |
+| Smith Machine Incline Press | `smith-incline-press` (libraryBatch4Presses.ts) |
+| Decline Barbell Bench Press | `decline-barbell-press` (libraryBatch4Presses.ts) |
+| Incline Dumbbell Fly | `incline-dumbbell-fly` (libraryBatch4Flyes.ts) |
+| High-to-Low Cable Fly | `high-to-low-cable-fly` (libraryBatch4Flyes.ts) |
+| Dumbbell Pullover | `dumbbell-pullover` (libraryBatch4Flyes.ts) |
+| Seated Barbell Shoulder Press | `seated-barbell-press` (libraryBatch4Presses.ts) |
+| Smith Machine Shoulder Press | `smith-shoulder-press` (libraryBatch4Presses.ts) |
+| Dumbbell Front Raise | `dumbbell-front-raise` (libraryBatch4Flyes.ts) |
+| Bent-Over Dumbbell Reverse Fly | `bent-over-reverse-fly` (libraryBatch4Flyes.ts) |
+| Landmine T-Bar Row | `landmine-t-bar-row` (libraryBatch4Rows.ts) |
+| Seated Machine Row | `machine-row` (libraryBatch4Rows.ts) |
+| Barbell Seal Row | `seal-row` (libraryBatch4Rows.ts) |
+| Inverted Row | `inverted-row` (libraryBatch4Rows.ts) |
+| Assisted Pull-Up Machine | `assisted-pull-up` (libraryBatch4Rows.ts) |
+| Trap Bar Shrug | `trap-bar-shrug` (libraryBatch4Traps.ts) |
+| Smith Machine Shrug | `smith-shrug` (libraryBatch4Traps.ts) |
+| Rack Pull | `rack-pull` (libraryBatch4Traps.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
