@@ -6,7 +6,7 @@ import { protocolPlan } from '../src/lib/routine/overrides';
 const own = 'u-7k2m9x4q';
 const name = '<img src=x onerror=alert(1)> Press';
 const cues = '<svg onload=alert(1)> Pause & press';
-const custom = { v: 1, items: { [own]: { v: 1, name, cues, muscles: ['chest'], equipment: 'machine' } } };
+const custom = { v: 1, items: { [own]: { v: 1, name, cues, muscles: ['chest', 'triceps'], equipment: 'machine' } } };
 const pushA = protocolPlan('pushA');
 pushA.slots.unshift({ slot: 'push-a9', exercise: own, sets: 4, reps: '8-10', rir: '1-2' });
 pushA.slots[1].sets = 2;
@@ -93,6 +93,10 @@ for (const colorScheme of ['dark', 'light'] as const) {
           await recipient.locator('.program-day-tabs button').nth(1).click();
           const card = recipient.locator('[data-exercise="' + own + '"]');
           await expect(card.locator('h3')).toHaveText(name);
+          // Custom lifts have tags but no activation rows. Both muscles must light on the card.
+          const map = card.locator('.card-map');
+          await expect(map.locator('.fd-t-chest').first()).toBeVisible();
+          await expect(map.locator('.fd-t-tri').first()).toBeVisible();
           await card.locator('.exercise-header').click();
           await expect(card.getByText(cues, { exact: true })).toBeVisible();
           await expect(card.locator('img[src=x], [onload], [onerror]')).toHaveCount(0);
