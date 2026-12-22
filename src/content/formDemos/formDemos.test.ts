@@ -54,13 +54,15 @@ describe('every demo', () => {
     for (const entries of Object.values(DEMO_TABLE)) for (const e of entries) assert.equal((await e.load()).id, e.id);
   });
 
-  test('the library’s own demos are drafts until checked, and a library exercise shows only its own draft or a published demo', () => {
+  test('the library’s batches 1 to 3 are published, its other demos are hidden drafts, and a library exercise shows only its own draft or a published demo', () => {
     for (const key of Object.keys(CATALOG_LIBRARY)) {
       for (const e of DEMO_TABLE[key] ?? []) assert.ok(e.id === key || e.checked, `${key} borrows the draft ${e.id}`);
     }
-    const drafts = Object.keys(CATALOG_LIBRARY).filter((key) => DEMO_TABLE[key]?.some((e) => e.id === key && !e.checked));
-    assert.ok(drafts.length >= 47, `${drafts.length} library drafts`);
-    for (const key of drafts) assert.deepEqual(demosFor(key, false), [], `${key} is hidden on the live site`);
+    const own = Object.keys(CATALOG_LIBRARY).filter((key) => DEMO_TABLE[key]?.some((e) => e.id === key));
+    const drafts = own.filter((key) => !demosFor(key, false).length);
+    // the 50 of batches 1 to 3, and the 3 the library shares with the program
+    assert.ok(own.length - drafts.length >= 53, `${own.length - drafts.length} published library demos`);
+    for (const key of drafts) assert.ok(DEMO_TABLE[key].every((e) => !e.checked), `${key} is checked but hidden on the live site`);
   });
 
   test('every exercise in the program has one', () => {

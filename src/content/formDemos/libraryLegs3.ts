@@ -6,7 +6,7 @@ import { angleAt, DEG, madd, mix, mix3, smooth, solve, sstep, sub, type V3 } fro
 import { legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 3, drafts until checked): the Goblet Squat,
+ * Library demos (Phase 2, batch 3): the Goblet Squat,
  * Stiff-Leg Deadlift, Barbell Glute Bridge and the Cable Glute Kickback.
  */
 

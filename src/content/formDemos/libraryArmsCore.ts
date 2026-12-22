@@ -6,7 +6,7 @@ import { angleAt, DEG, madd, mix, mix3, norm, rot, smooth, sstep, sub, type V3 }
 import { armDirs, legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 2, drafts until checked): the EZ-Bar Curl,
+ * Library demos (Phase 2, batch 2): the EZ-Bar Curl,
  * Reverse-Grip EZ-Bar Curl, Seated Dumbbell Overhead Extension and the
  * Hanging Knee Raise.
  */

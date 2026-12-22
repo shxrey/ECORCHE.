@@ -6,7 +6,7 @@ import { add, angleAt, DEG, madd, mix, mix3, mul, norm, rot, smooth, sub, type V
 import { armDirs, legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 3, drafts until checked): the Pendlay Row,
+ * Library demos (Phase 2, batch 3): the Pendlay Row,
  * Chest-Supported Dumbbell Row, Reverse Pec Deck and Machine Lateral Raise.
  */
 

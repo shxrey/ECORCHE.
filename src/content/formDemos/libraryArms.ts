@@ -6,7 +6,7 @@ import { add, angleAt, madd, mix, mix3, mul, norm, rot, smooth, sub, type V3 } f
 import { armDirs, legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, drafts until checked): Hammer Curls, Incline
+ * Library demos (Phase 2, batch 1): Hammer Curls, Incline
  * Dumbbell Curls, Skull Crushers, Dumbbell Lateral Raises and the Standing
  * Cable Crunch.
  */
