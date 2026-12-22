@@ -62,6 +62,7 @@ function demoHtml(d: Demo): string {
 
 const demos = only.length ? ALL_DEMOS.filter((d) => only.includes(d.id)) : ALL_DEMOS;
 const html = `<!doctype html><meta charset="utf-8"><title>Form demos</title><style>${css}
+:root { --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace; --font-body: system-ui, sans-serif; }
 body { margin: 0; padding: 20px; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; --accent: var(--frost); --accent-bright: var(--frost-bright); --accent-glow: var(--frost-glow); --bg-card: var(--bg); }
 .sheet-demo { margin-bottom: 40px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }

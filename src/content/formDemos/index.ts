@@ -11,7 +11,7 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 50 (Phase 2, batches 1 to 3) were reviewed and approved by the
+ * library's own 68 (Phase 2, batches 1 to 4) were reviewed and approved by the
  * author on 22 Dec 2026. Later batches stay out of this list until they are too.
  */
 const CHECKED = new Set<string>([
@@ -105,6 +105,25 @@ const CHECKED = new Set<string>([
   'concentration-curl',
   'dumbbell-kickback',
   'ab-wheel-rollout',
+  // batch 4
+  'smith-machine-bench-press',
+  'smith-incline-press',
+  'decline-barbell-press',
+  'incline-dumbbell-fly',
+  'high-to-low-cable-fly',
+  'dumbbell-pullover',
+  'seated-barbell-press',
+  'smith-shoulder-press',
+  'dumbbell-front-raise',
+  'bent-over-reverse-fly',
+  'landmine-t-bar-row',
+  'machine-row',
+  'seal-row',
+  'inverted-row',
+  'assisted-pull-up',
+  'trap-bar-shrug',
+  'smith-shrug',
+  'rack-pull',
 ]);
 
 export interface DemoEntry {
@@ -208,6 +227,25 @@ const spiderCurl = entry('spider-curl', () => import('./libraryArms3').then((m) 
 const concentrationCurl = entry('concentration-curl', () => import('./libraryArms3').then((m) => m.concentrationCurl));
 const dumbbellKickback = entry('dumbbell-kickback', () => import('./libraryArms3').then((m) => m.dumbbellKickback));
 const abWheelRollout = entry('ab-wheel-rollout', () => import('./libraryArms3').then((m) => m.abWheelRollout));
+// batch 4 (chest, back, shoulders, traps)
+const smithMachineBenchPress = entry('smith-machine-bench-press', () => import('./libraryBatch4Presses').then((m) => m.smithMachineBenchPress));
+const smithInclinePress = entry('smith-incline-press', () => import('./libraryBatch4Presses').then((m) => m.smithInclinePress));
+const declineBarbellPress = entry('decline-barbell-press', () => import('./libraryBatch4Presses').then((m) => m.declineBarbellPress));
+const inclineDumbbellFly = entry('incline-dumbbell-fly', () => import('./libraryBatch4Flyes').then((m) => m.inclineDumbbellFly));
+const highToLowCableFly = entry('high-to-low-cable-fly', () => import('./libraryBatch4Flyes').then((m) => m.highToLowCableFly));
+const dumbbellPullover = entry('dumbbell-pullover', () => import('./libraryBatch4Flyes').then((m) => m.dumbbellPullover));
+const seatedBarbellPress = entry('seated-barbell-press', () => import('./libraryBatch4Presses').then((m) => m.seatedBarbellPress));
+const smithShoulderPress = entry('smith-shoulder-press', () => import('./libraryBatch4Presses').then((m) => m.smithShoulderPress));
+const dumbbellFrontRaise = entry('dumbbell-front-raise', () => import('./libraryBatch4Flyes').then((m) => m.dumbbellFrontRaise));
+const bentOverReverseFly = entry('bent-over-reverse-fly', () => import('./libraryBatch4Flyes').then((m) => m.bentOverReverseFly));
+const landmineTBarRow = entry('landmine-t-bar-row', () => import('./libraryBatch4Rows').then((m) => m.landmineTBarRow));
+const machineRow = entry('machine-row', () => import('./libraryBatch4Rows').then((m) => m.machineRow));
+const sealRow = entry('seal-row', () => import('./libraryBatch4Rows').then((m) => m.sealRow));
+const invertedRow = entry('inverted-row', () => import('./libraryBatch4Rows').then((m) => m.invertedRow));
+const assistedPullUp = entry('assisted-pull-up', () => import('./libraryBatch4Rows').then((m) => m.assistedPullUp));
+const trapBarShrug = entry('trap-bar-shrug', () => import('./libraryBatch4Traps').then((m) => m.trapBarShrug));
+const smithShrug = entry('smith-shrug', () => import('./libraryBatch4Traps').then((m) => m.smithShrug));
+const rackPull = entry('rack-pull', () => import('./libraryBatch4Traps').then((m) => m.rackPull));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -313,6 +351,25 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'concentration-curl': [concentrationCurl],
   'dumbbell-kickback': [dumbbellKickback],
   'ab-wheel-rollout': [abWheelRollout],
+  // batch 4
+  'smith-machine-bench-press': [smithMachineBenchPress],
+  'smith-incline-press': [smithInclinePress],
+  'decline-barbell-press': [declineBarbellPress],
+  'incline-dumbbell-fly': [inclineDumbbellFly],
+  'high-to-low-cable-fly': [highToLowCableFly],
+  'dumbbell-pullover': [dumbbellPullover],
+  'seated-barbell-press': [seatedBarbellPress],
+  'smith-shoulder-press': [smithShoulderPress],
+  'dumbbell-front-raise': [dumbbellFrontRaise],
+  'bent-over-reverse-fly': [bentOverReverseFly],
+  'landmine-t-bar-row': [landmineTBarRow],
+  'machine-row': [machineRow],
+  'seal-row': [sealRow],
+  'inverted-row': [invertedRow],
+  'assisted-pull-up': [assistedPullUp],
+  'trap-bar-shrug': [trapBarShrug],
+  'smith-shrug': [smithShrug],
+  'rack-pull': [rackPull],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';

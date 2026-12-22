@@ -18,6 +18,10 @@ import { diamondPushUp, dumbbellFly, inclineMachinePress, lowToHighCableFly, pus
 import { chestSupportedDumbbellRow, machineLateralRaise, pendlayRow, reversePecDeck } from './libraryBack3';
 import { barbellGluteBridge, cableGluteKickback, gobletSquat, stiffLegDeadlift } from './libraryLegs3';
 import { abWheelRollout, concentrationCurl, dumbbellKickback, spiderCurl } from './libraryArms3';
+import { bentOverReverseFly, dumbbellFrontRaise, dumbbellPullover, highToLowCableFly, inclineDumbbellFly } from './libraryBatch4Flyes';
+import { declineBarbellPress, seatedBarbellPress, smithInclinePress, smithMachineBenchPress, smithShoulderPress } from './libraryBatch4Presses';
+import { assistedPullUp, invertedRow, landmineTBarRow, machineRow, sealRow } from './libraryBatch4Rows';
+import { rackPull, smithShrug, trapBarShrug } from './libraryBatch4Traps';
 import { barbellRow, dumbbellRow } from './libraryPulls';
 import { legPress } from './legPress';
 import { machineShoulderPress } from './machineShoulderPress';
@@ -128,4 +132,23 @@ export const ALL_DEMOS: Demo[] = [
   concentrationCurl,
   dumbbellKickback,
   abWheelRollout,
+  // batch 4
+  smithMachineBenchPress,
+  smithInclinePress,
+  declineBarbellPress,
+  inclineDumbbellFly,
+  highToLowCableFly,
+  dumbbellPullover,
+  seatedBarbellPress,
+  smithShoulderPress,
+  dumbbellFrontRaise,
+  bentOverReverseFly,
+  landmineTBarRow,
+  machineRow,
+  sealRow,
+  invertedRow,
+  assistedPullUp,
+  trapBarShrug,
+  smithShrug,
+  rackPull,
 ];
