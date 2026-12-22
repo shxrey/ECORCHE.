@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { MuscleMap } from '@/components/app/MuscleMap';
 import { animateBody } from '@/components/training/cardBody';
 import { FormDemoSlot } from '@/components/training/FormDemoSlot';
-import { musclesOf } from '@/content/muscleUse';
+import { mapUsesOf } from '@/lib/training/mapUses';
 import { DetailBlockView, MetaPill } from '@/components/training/ExerciseDetails';
 import type { Exercise } from '@/content/types';
 
@@ -52,7 +52,7 @@ export function ExerciseInfoCard({ exercise: ex, expanded, onToggle }: { exercis
   };
 
   const pillClass = ex.pillVariant ? `meta-pill ${ex.pillVariant}` : 'meta-pill';
-  const muscles = useMemo(() => musclesOf(ex), [ex]);
+  const muscles = useMemo(() => mapUsesOf(ex), [ex]);
   return (
     <div ref={card} className={expanded ? 'exercise-card reveal expanded' : 'exercise-card reveal'} data-exercise={ex.key} data-readonly="">
       <div className="exercise-header" onClick={toggle} role="button" tabIndex={0} aria-expanded={expanded} onKeyDown={onKey}>
