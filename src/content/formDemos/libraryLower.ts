@@ -6,7 +6,7 @@ import { angleAt, DEG, madd, mix, rot, smooth, solve, sstep, type V3 } from '@/l
 import { legDirs } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 2, drafts until checked): the Barbell Front
+ * Library demos (Phase 2, batch 2): the Barbell Front
  * Squat, Dumbbell Split Squat, Barbell Good Morning and the Single-Leg
  * Dumbbell Calf Raise.
  */

@@ -6,6 +6,8 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
+The bigger library's own 50 (Phase 2, batches 1 to 3) were published on 22 Dec 2026, after you reviewed and approved them all (the tables at the end).
+
 ## How to check one (a new demo, or one you want to look at again)
 
 1. Run `npm run dev` and open Train. For each exercise, open its card, tap **Form & science** and:
@@ -70,11 +72,13 @@ These are how the demos read the program. Say if any should change.
 - **Seated Cable Incline Press (push-a1, push-b3)**: drawn on a ~35° incline bench between two low pulleys.
 - **Flat Barbell Bench Press**: "brief chest touch", so the demo touches for 0.4 s instead of the usual 1-second pause.
 
-## The bigger library (Phase 2): drafts
+## The bigger library (Phase 2)
 
-The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17), keyed by the library exercise's ID. **All 50 are drafts**: none is in `CHECKED`, so the live site shows their exercises' muscles on the figure instead (`FormDemoOrMap`). Review them on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-demos-review.html <ids>`, giving the ids from the tables below (the file is gitignored; with all 50 it is about 12 MB, so review a batch at a time: batch 3 alone, `phase2-batch3-review.html`, is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
+The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17), keyed by the library exercise's ID. **Batches 1 to 3 are published (22 Dec 2026)**: you reviewed and approved all 50 (`phase2-demos-review.html` for batches 1 and 2, `phase2-batch3-review.html` for batch 3), and their ids are in `CHECKED`.
 
-### Batch 1
+**Later batches start as drafts**, outside `CHECKED`, until you've reviewed them (batch 4: `phase2-batch4-review.html`). While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx phase2-batch4-review.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
+
+### Batch 1 (published)
 
 | Library exercise | Demo id (file) |
 |---|---|
@@ -96,7 +100,7 @@ The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its 
 | Dumbbell Lateral Raises | `dumbbell-lateral-raise` (libraryArms.ts) |
 | Standing Cable Crunch | `standing-cable-crunch` (libraryArms.ts) |
 
-### Batch 2
+### Batch 2 (published)
 
 | Library exercise | Demo id (file) |
 |---|---|
@@ -117,7 +121,7 @@ The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its 
 | Seated Dumbbell Overhead Extension | `dumbbell-overhead-extension` (libraryArmsCore.ts) |
 | Hanging Knee Raise | `hanging-knee-raise` (libraryArmsCore.ts) |
 
-### Batch 3
+### Batch 3 (published)
 
 | Library exercise | Demo id (file) |
 |---|---|

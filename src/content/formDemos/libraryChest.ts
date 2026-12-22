@@ -6,7 +6,7 @@ import { add, angleAt, madd, mix, mix3, mul, smooth, type V3 } from '@/lib/formD
 import { armDirs, handOf, legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, drafts until checked): Incline Barbell Bench Press,
+ * Library demos (Phase 2, batch 1): Incline Barbell Bench Press,
  * Weighted Chest Dips and the Pec Deck Fly.
  */
 

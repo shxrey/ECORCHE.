@@ -5,7 +5,7 @@ import { barbell, dumbbell } from '@/lib/formDemo/kit';
 import { angleAt, DEG, madd, mix, mix3, norm, rot, smooth, sub, type V3 } from '@/lib/formDemo/math';
 
 /**
- * Library demos (Phase 2, batch 2, drafts until checked): the Barbell
+ * Library demos (Phase 2, batch 2): the Barbell
  * Bent-Over Row and the One-Arm Dumbbell Row.
  */
 

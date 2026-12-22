@@ -26,7 +26,7 @@ for (const width of [390, 1280]) {
     test.describe('Library ' + width + ' ' + colorScheme, () => {
       test.use({ viewport: { width, height: 844 }, colorScheme });
 
-      test('the picker searches the library; a draft demo plays, an exercise without one shows its muscles', async ({ page }) => {
+      test('the picker searches the library; a published demo plays, an exercise without one shows its muscles', async ({ page }) => {
         const picker = await swapOnPushA(page, 0);
         // the library's incline presses are among the best matches for Push A's first press
         await expect(picker.locator('section').first().getByText('Incline Barbell Bench Press')).toBeVisible();
@@ -39,6 +39,8 @@ for (const width of [390, 1280]) {
         await expect(hack.locator('.demo-label')).toHaveText('Demo');
         await hack.click();
         await expect(picker.locator('.fd').first()).toBeVisible();
+        await expect(picker.locator('.fd-player')).toBeVisible();
+        await expect(picker.locator('.fd-draft')).toHaveCount(0);
         await expect(picker.locator('.fd-map')).toHaveCount(0);
         await picker.getByText('← Back').click();
 

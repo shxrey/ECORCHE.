@@ -6,7 +6,7 @@ import { add, angleAt, madd, mix, mix3, mul, norm, smooth, type V3 } from '@/lib
 import { armDirs, legDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, drafts until checked): Weighted Pull-Ups, Chin-Ups,
+ * Library demos (Phase 2, batch 1): Weighted Pull-Ups, Chin-Ups,
  * the Chest-Supported T-Bar Row and Face Pulls.
  */
 
