@@ -132,7 +132,7 @@ export const ALL_DEMOS: Demo[] = [
   concentrationCurl,
   dumbbellKickback,
   abWheelRollout,
-  // batch 4 (drafts)
+  // batch 4
   smithMachineBenchPress,
   smithInclinePress,
   declineBarbellPress,

@@ -6,7 +6,7 @@ import { madd, mix, smooth, sstep, type V3 } from '@/lib/formDemo/math';
 import { barOf, drop, midShoulders, smith, SQUEEZE, torsoAngle, UP, Z } from './libraryBatch4Kit';
 
 /**
- * Library demos (Phase 2, batch 4, drafts until checked): the Trap Bar Shrug,
+ * Library demos (Phase 2, batch 4): the Trap Bar Shrug,
  * Smith Machine Shrug and Rack Pull.
  */
 

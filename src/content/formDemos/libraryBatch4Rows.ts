@@ -7,7 +7,7 @@ import { barOf, drop, elbowBend, midShoulders, onChest, SQUEEZE, torsoAngle, UP,
 import { dirAt, footFrom, legDirs } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 4, drafts until checked): the Landmine T-Bar
+ * Library demos (Phase 2, batch 4): the Landmine T-Bar
  * Row, Seated Machine Row, Barbell Seal Row, Inverted Row and the Assisted
  * Pull-Up Machine.
  */
