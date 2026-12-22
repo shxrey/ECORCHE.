@@ -7,7 +7,7 @@ import { barOf, benchLegs, drop, elbowBend, flatBench, inclineBench, lying, midS
 import { dirAt, legDirs } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 4, drafts until checked): the Smith Machine
+ * Library demos (Phase 2, batch 4): the Smith Machine
  * Bench Press, Smith Machine Incline Press, Decline Barbell Bench Press,
  * Seated Barbell Shoulder Press and Smith Machine Shoulder Press.
  */

@@ -429,7 +429,7 @@ rough.
   picker ("+ Create your own exercise") or on You. They sync as their own records in the new
   `custom_exercises` table and are archived, not deleted, while they have logs. Their Form &
   science shows their muscles on the figure, without a demo. The privacy page mentions them.
-- **Form demos**: 50 for library lifts (three batches, `docs/form-demos.md`). All were
+- **Form demos**: 68 for library lifts (four batches, `docs/form-demos.md`). All were
   reviewed and published on 22 Dec 2026. Later batches stay drafts, outside `CHECKED`, and the
   live site shows those lifts' muscles on the figure until each is checked and published.
 

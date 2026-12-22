@@ -7,7 +7,7 @@ import { barOf, benchLegs, elbowBend, flatBench, inclineBench, lying, midShoulde
 import { dirAt, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 4, drafts until checked): the Incline
+ * Library demos (Phase 2, batch 4): the Incline
  * Dumbbell Fly, High-to-Low Cable Fly, Dumbbell Pullover, Dumbbell Front
  * Raise and Bent-Over Dumbbell Reverse Fly.
  */
