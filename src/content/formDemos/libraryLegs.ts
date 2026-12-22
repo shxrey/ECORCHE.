@@ -6,7 +6,7 @@ import { add, angleAt, dist, madd, mix, mix3, mul, norm, rot, smooth, solve, sub
 import { armDirs, legDirs } from './limbs';
 
 /**
- * Library demos (Phase 2, drafts until checked): the Hack Squat, Bulgarian
+ * Library demos (Phase 2, batch 1): the Hack Squat, Bulgarian
  * Split Squat, Seated and Lying Leg Curls, and the Barbell Hip Thrust.
  */
 

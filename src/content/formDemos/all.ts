@@ -75,7 +75,7 @@ export const ALL_DEMOS: Demo[] = [
   closeGripRow,
   barbellShrug,
   hammerPreacherCurl,
-  // the bigger library (Phase 2, batch 1: drafts)
+  // the bigger library (Phase 2, batch 1)
   inclineBarbellPress,
   weightedChestDip,
   pecDeckFly,
@@ -93,7 +93,7 @@ export const ALL_DEMOS: Demo[] = [
   skullCrusher,
   dumbbellLateralRaise,
   standingCableCrunch,
-  // batch 2 (drafts)
+  // batch 2
   dumbbellBenchPress,
   closeGripBenchPress,
   machineChestPress,
@@ -110,7 +110,7 @@ export const ALL_DEMOS: Demo[] = [
   reverseEzBarCurl,
   dumbbellOverheadExtension,
   hangingKneeRaise,
-  // batch 3 (drafts)
+  // batch 3
   lowToHighCableFly,
   inclineMachinePress,
   pushUp,
