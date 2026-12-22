@@ -54,14 +54,14 @@ describe('every demo', () => {
     for (const entries of Object.values(DEMO_TABLE)) for (const e of entries) assert.equal((await e.load()).id, e.id);
   });
 
-  test('the library’s batches 1 to 4 are published, its other demos are hidden drafts, and a library exercise shows only its own draft or a published demo', () => {
+  test('the library’s batches 1 to 5 are published, its other demos are hidden drafts, and a library exercise shows only its own draft or a published demo', () => {
     for (const key of Object.keys(CATALOG_LIBRARY)) {
       for (const e of DEMO_TABLE[key] ?? []) assert.ok(e.id === key || e.checked, `${key} borrows the draft ${e.id}`);
     }
     const own = Object.keys(CATALOG_LIBRARY).filter((key) => DEMO_TABLE[key]?.some((e) => e.id === key));
     const drafts = own.filter((key) => !demosFor(key, false).length);
-    // the 50 of batches 1 to 3, the 18 of batch 4, and the 3 the library shares with the program
-    assert.ok(own.length - drafts.length >= 71, `${own.length - drafts.length} published library demos`);
+    // 86 original demos in batches 1 to 5 and 3 shared with the program
+    assert.ok(own.length - drafts.length >= 89, `${own.length - drafts.length} published library demos`);
     for (const key of drafts) assert.ok(DEMO_TABLE[key].every((e) => !e.checked), `${key} is checked but hidden on the live site`);
   });
 

@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-The bigger library's own 68 (Phase 2, batches 1 to 4) were published on 22 Dec 2026, after you reviewed and approved them all (the tables at the end). That makes 105 demos in all; 91 of the library's 162 lifts don't have one yet.
+Batches 1 to 5 add 86 approved library demos to the 37 protocol demos. That makes 123 unique published demos. Three library lifts share protocol demos, so 89 of 162 catalog lifts have a published demo and 73 still need one.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,7 +74,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-The library beyond the protocol (`src/content/catalog/`) brings 68 demos of its own (batch 1: 17, batch 2: 16, batch 3: 17, batch 4: 18), keyed by the library exercise's ID. **Batches 1 to 4 are published (22 Dec 2026)**: you reviewed and approved all 68 (`phase2-demos-review.html` for batches 1 and 2, `phase2-batch3-review.html` for batch 3, `phase2-batch4-review.html` for batch 4), and their ids are in `CHECKED`.
+**Batches 1 to 5 are published.** The author reviewed and approved all 86 on 22 Dec 2026. The five batches contain 17, 16, 17, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html` and `phase2-batch5-review.html`.
 
 **Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
@@ -167,5 +167,30 @@ The library beyond the protocol (`src/content/catalog/`) brings 68 demos of its 
 | Trap Bar Shrug | `trap-bar-shrug` (libraryBatch4Traps.ts) |
 | Smith Machine Shrug | `smith-shrug` (libraryBatch4Traps.ts) |
 | Rack Pull | `rack-pull` (libraryBatch4Traps.ts) |
+
+### Batch 5 (published)
+
+The selection uses [Strength Level community lift counts](https://strengthlevel.com/strength-standards) as a demand proxy, grouped by movement where equipment varies. It excludes entries with chest, back, shoulder or trap tags. The local sheet is `phase2-batch5-review.html`. The alternating curl runs a full 3-1-X cycle per arm.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Trap Bar Deadlift | `trap-bar-deadlift` (libraryBatch5Lower.ts) |
+| Sumo Deadlift | `sumo-deadlift` (libraryBatch5Lower.ts) |
+| Smith Machine Squat | `smith-machine-squat` (libraryBatch5Lower.ts) |
+| Zercher Squat | `zercher-squat` (libraryBatch5Lower.ts) |
+| Walking Lunge | `walking-lunge` (libraryBatch5Lower.ts) |
+| Seated Hip Abduction | `hip-abduction-machine` (libraryBatch5Machines.ts) |
+| Standing Single-Leg Curl | `standing-leg-curl` (libraryBatch5Machines.ts) |
+| Single-Leg Leg Press | `single-leg-press` (libraryBatch5Machines.ts) |
+| Leg Press Calf Raise | `leg-press-calf-raise` (libraryBatch5Machines.ts) |
+| Barbell Curl | `barbell-curl` (libraryBatch5Arms.ts) |
+| Alternating Dumbbell Curl | `dumbbell-curl` (libraryBatch5Arms.ts) |
+| Straight-Bar Cable Curl | `cable-curl` (libraryBatch5Arms.ts) |
+| Rope Pushdown | `rope-pushdown` (libraryBatch5Arms.ts) |
+| Lying Dumbbell Triceps Extension | `lying-dumbbell-extension` (libraryBatch5Arms.ts) |
+| Bench Dips | `bench-dip` (libraryBatch5Arms.ts) |
+| Seated Dumbbell Wrist Curl | `dumbbell-wrist-curl` (libraryBatch5Arms.ts) |
+| Machine Crunch | `machine-crunch` (libraryBatch5Core.ts) |
+| Lying Leg Raise | `lying-leg-raise` (libraryBatch5Core.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
