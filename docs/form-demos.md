@@ -143,4 +143,29 @@ The library beyond the protocol (`src/content/catalog/`) brings 50 demos of its 
 | Dumbbell Kickback | `dumbbell-kickback` (libraryArms3.ts) |
 | Ab Wheel Rollout | `ab-wheel-rollout` (libraryArms3.ts) |
 
+### Batch 4 (drafts)
+
+18 of the most used chest, back, shoulder and trap lifts that still had no demo, picked by how often lifters log them (strengthlevel.com's counts, 22 Dec 2026); four gym staples without a count there were added by judgement (`smith-incline-press`, `smith-shoulder-press`, `assisted-pull-up`, `high-to-low-cable-fly`). None is in `CHECKED`: review them in `phase2-batch4-review.html` (gitignored; `npx tsx scripts/form-demo-sheet.tsx phase2-batch4-review.html <ids>`).
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Smith Machine Bench Press | `smith-machine-bench-press` (libraryBatch4Presses.ts) |
+| Smith Machine Incline Press | `smith-incline-press` (libraryBatch4Presses.ts) |
+| Decline Barbell Bench Press | `decline-barbell-press` (libraryBatch4Presses.ts) |
+| Incline Dumbbell Fly | `incline-dumbbell-fly` (libraryBatch4Flyes.ts) |
+| High-to-Low Cable Fly | `high-to-low-cable-fly` (libraryBatch4Flyes.ts) |
+| Dumbbell Pullover | `dumbbell-pullover` (libraryBatch4Flyes.ts) |
+| Seated Barbell Shoulder Press | `seated-barbell-press` (libraryBatch4Presses.ts) |
+| Smith Machine Shoulder Press | `smith-shoulder-press` (libraryBatch4Presses.ts) |
+| Dumbbell Front Raise | `dumbbell-front-raise` (libraryBatch4Flyes.ts) |
+| Bent-Over Dumbbell Reverse Fly | `bent-over-reverse-fly` (libraryBatch4Flyes.ts) |
+| Landmine T-Bar Row | `landmine-t-bar-row` (libraryBatch4Rows.ts) |
+| Seated Machine Row | `machine-row` (libraryBatch4Rows.ts) |
+| Barbell Seal Row | `seal-row` (libraryBatch4Rows.ts) |
+| Inverted Row | `inverted-row` (libraryBatch4Rows.ts) |
+| Assisted Pull-Up Machine | `assisted-pull-up` (libraryBatch4Rows.ts) |
+| Trap Bar Shrug | `trap-bar-shrug` (libraryBatch4Traps.ts) |
+| Smith Machine Shrug | `smith-shrug` (libraryBatch4Traps.ts) |
+| Rack Pull | `rack-pull` (libraryBatch4Traps.ts) |
+
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
