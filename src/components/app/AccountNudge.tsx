@@ -45,7 +45,7 @@ const setsThisWeek = (routine: Routine) => weekProgress(trainingStore().getState
 
 /** Something else has the visitor's attention: another dialog, the phone menu, or a box they're typing in. */
 function busy(): boolean {
-  if (document.querySelector('.app-modal-overlay.open, .mobile-drawer.open')) return true;
+  if (document.querySelector('dialog[open], .app-modal-overlay.open, .mobile-drawer.open')) return true;
   const el = document.activeElement;
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
 }

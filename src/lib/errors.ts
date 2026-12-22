@@ -52,6 +52,8 @@ const NETWORK = /Failed to fetch|Load failed|NetworkError|network error|ChunkLoa
  */
 export function isWorthReporting(error: CaughtError, where: Where): boolean {
   const message = error.message.trim();
+  // An exception can quote the document URL in its message, source or stack.
+  if ([message, error.source, error.stack].some(text => text?.includes('#routine='))) return false;
   if (!message || NOISE.some((pattern) => pattern.test(message))) return false;
   if (EXTENSION.test(error.source ?? '') || EXTENSION.test(error.stack ?? '')) return false;
   const origin = new URL(where.href).origin;
