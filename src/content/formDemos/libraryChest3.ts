@@ -6,7 +6,7 @@ import { add, angleAt, madd, mix, mix3, mul, norm, smooth, solve, type V3 } from
 import { dirAt, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 3, drafts until checked): the Low-to-High
+ * Library demos (Phase 2, batch 3): the Low-to-High
  * Cable Fly, Incline Machine Press, Push-Ups, Diamond Push-Ups and the Flat
  * Dumbbell Fly.
  */

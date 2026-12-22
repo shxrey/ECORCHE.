@@ -420,9 +420,8 @@ rough.
   database and in `model.ts`, also accepts library slugs (`incline-barbell-press`) and your own
   exercises (`u-` plus 8 letters or digits). The 46 protocol keys are unchanged, and older
   versions keep skipping records they can't hold. `sync_push` refuses a non-list routine or
-  own-exercise payload (a JSON `null` counts as left out). It is **not yet run in production**:
-  run it in the SQL Editor (preflight, transaction, verification) before the release that writes
-  such IDs.
+  own-exercise payload (a JSON `null` counts as left out). It was run and verified in
+  production in December 2026, before the release that writes such IDs.
 - **A bigger library**: 162 lifts in `src/content/catalog/`, each with its cues, muscles, MVIC
   rows and citations from the repo's own sources. The picker, the Doctor and Week take them with
   no other change.
@@ -430,9 +429,9 @@ rough.
   picker ("+ Create your own exercise") or on You. They sync as their own records in the new
   `custom_exercises` table and are archived, not deleted, while they have logs. Their Form &
   science shows their muscles on the figure, without a demo. The privacy page mentions them.
-- **Form demos**: 50 for library lifts (three batches, `docs/form-demos.md`). All are drafts,
-  outside `CHECKED`, so the live site shows those lifts' muscles on the figure until each is
-  checked and published.
+- **Form demos**: 50 for library lifts (three batches, `docs/form-demos.md`). All were
+  reviewed and published on 22 Dec 2026. Later batches stay drafts, outside `CHECKED`, and the
+  live site shows those lifts' muscles on the figure until each is checked and published.
 
 ### Share links
 

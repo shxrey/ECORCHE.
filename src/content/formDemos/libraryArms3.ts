@@ -6,7 +6,7 @@ import { angleAt, DEG, madd, mix, neg, norm, rot, smooth, sub, type V3 } from '@
 import { armDirs, toward } from './limbs';
 
 /**
- * Library demos (Phase 2, batch 3, drafts until checked): the Spider Curl,
+ * Library demos (Phase 2, batch 3): the Spider Curl,
  * Concentration Curl, Dumbbell Kickback and the Ab Wheel Rollout.
  */
 

@@ -5,7 +5,7 @@ import { barbell, dumbbell, handle, post } from '@/lib/formDemo/kit';
 import { add, angleAt, cross, madd, mix, mix3, mul, smooth, sub, type V3 } from '@/lib/formDemo/math';
 
 /**
- * Library demos (Phase 2, batch 2, drafts until checked): the Flat Dumbbell
+ * Library demos (Phase 2, batch 2): the Flat Dumbbell
  * Bench Press, Close-Grip Bench Press, Seated Machine Chest Press, Standing
  * Barbell Overhead Press and the Arnold Press.
  */
