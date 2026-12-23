@@ -11,7 +11,7 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 68 (Phase 2, batches 1 to 4) were reviewed and approved by the
+ * library's own 86 (Phase 2, batches 1 to 5) were reviewed and approved by the
  * author on 22 Dec 2026. Later batches stay out of this list until they are too.
  */
 const CHECKED = new Set<string>([
@@ -124,6 +124,25 @@ const CHECKED = new Set<string>([
   'trap-bar-shrug',
   'smith-shrug',
   'rack-pull',
+  // batch 5
+  'trap-bar-deadlift',
+  'sumo-deadlift',
+  'smith-machine-squat',
+  'zercher-squat',
+  'walking-lunge',
+  'hip-abduction-machine',
+  'standing-leg-curl',
+  'single-leg-press',
+  'leg-press-calf-raise',
+  'barbell-curl',
+  'dumbbell-curl',
+  'cable-curl',
+  'rope-pushdown',
+  'lying-dumbbell-extension',
+  'bench-dip',
+  'dumbbell-wrist-curl',
+  'machine-crunch',
+  'lying-leg-raise',
 ]);
 
 export interface DemoEntry {
@@ -246,6 +265,26 @@ const assistedPullUp = entry('assisted-pull-up', () => import('./libraryBatch4Ro
 const trapBarShrug = entry('trap-bar-shrug', () => import('./libraryBatch4Traps').then((m) => m.trapBarShrug));
 const smithShrug = entry('smith-shrug', () => import('./libraryBatch4Traps').then((m) => m.smithShrug));
 const rackPull = entry('rack-pull', () => import('./libraryBatch4Traps').then((m) => m.rackPull));
+
+// batch 5 (lower body, arms and core)
+const trapBarDeadlift = entry('trap-bar-deadlift', () => import('./libraryBatch5Lower').then((m) => m.trapBarDeadlift));
+const sumoDeadlift = entry('sumo-deadlift', () => import('./libraryBatch5Lower').then((m) => m.sumoDeadlift));
+const smithMachineSquat = entry('smith-machine-squat', () => import('./libraryBatch5Lower').then((m) => m.smithMachineSquat));
+const zercherSquat = entry('zercher-squat', () => import('./libraryBatch5Lower').then((m) => m.zercherSquat));
+const walkingLunge = entry('walking-lunge', () => import('./libraryBatch5Lower').then((m) => m.walkingLunge));
+const hipAbductionMachine = entry('hip-abduction-machine', () => import('./libraryBatch5Machines').then((m) => m.hipAbductionMachine));
+const standingLegCurl = entry('standing-leg-curl', () => import('./libraryBatch5Machines').then((m) => m.standingLegCurl));
+const singleLegPress = entry('single-leg-press', () => import('./libraryBatch5Machines').then((m) => m.singleLegPress));
+const legPressCalfRaise = entry('leg-press-calf-raise', () => import('./libraryBatch5Machines').then((m) => m.legPressCalfRaise));
+const barbellCurl = entry('barbell-curl', () => import('./libraryBatch5Arms').then((m) => m.barbellCurl));
+const dumbbellCurl = entry('dumbbell-curl', () => import('./libraryBatch5Arms').then((m) => m.dumbbellCurl));
+const cableCurl = entry('cable-curl', () => import('./libraryBatch5Arms').then((m) => m.cableCurl));
+const ropePushdown = entry('rope-pushdown', () => import('./libraryBatch5Arms').then((m) => m.ropePushdown));
+const lyingDumbbellExtension = entry('lying-dumbbell-extension', () => import('./libraryBatch5Arms').then((m) => m.lyingDumbbellExtension));
+const benchDip = entry('bench-dip', () => import('./libraryBatch5Arms').then((m) => m.benchDip));
+const dumbbellWristCurl = entry('dumbbell-wrist-curl', () => import('./libraryBatch5Arms').then((m) => m.dumbbellWristCurl));
+const machineCrunch = entry('machine-crunch', () => import('./libraryBatch5Core').then((m) => m.machineCrunch));
+const lyingLegRaise = entry('lying-leg-raise', () => import('./libraryBatch5Core').then((m) => m.lyingLegRaise));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -370,6 +409,25 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'trap-bar-shrug': [trapBarShrug],
   'smith-shrug': [smithShrug],
   'rack-pull': [rackPull],
+  // batch 5
+  'trap-bar-deadlift': [trapBarDeadlift],
+  'sumo-deadlift': [sumoDeadlift],
+  'smith-machine-squat': [smithMachineSquat],
+  'zercher-squat': [zercherSquat],
+  'walking-lunge': [walkingLunge],
+  'hip-abduction-machine': [hipAbductionMachine],
+  'standing-leg-curl': [standingLegCurl],
+  'single-leg-press': [singleLegPress],
+  'leg-press-calf-raise': [legPressCalfRaise],
+  'barbell-curl': [barbellCurl],
+  'dumbbell-curl': [dumbbellCurl],
+  'cable-curl': [cableCurl],
+  'rope-pushdown': [ropePushdown],
+  'lying-dumbbell-extension': [lyingDumbbellExtension],
+  'bench-dip': [benchDip],
+  'dumbbell-wrist-curl': [dumbbellWristCurl],
+  'machine-crunch': [machineCrunch],
+  'lying-leg-raise': [lyingLegRaise],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';

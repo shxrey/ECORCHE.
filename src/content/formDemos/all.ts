@@ -32,6 +32,10 @@ import { closeGripRow, flexionRow, sagittalRow, seatedCableRow } from './rows';
 import { barbellShrug, dumbbellShrug } from './shrugs';
 import { crossbodyExtension, overheadCableExtension, overheadRopeExtension, pushdown } from './triceps';
 import { reverseWristCurl, wristCurl } from './wristCurl';
+import { smithMachineSquat, sumoDeadlift, trapBarDeadlift, walkingLunge, zercherSquat } from './libraryBatch5Lower';
+import { hipAbductionMachine, legPressCalfRaise, singleLegPress, standingLegCurl } from './libraryBatch5Machines';
+import { barbellCurl, benchDip, cableCurl, dumbbellCurl, dumbbellWristCurl, lyingDumbbellExtension, ropePushdown } from './libraryBatch5Arms';
+import { lyingLegRaise, machineCrunch } from './libraryBatch5Core';
 
 /**
  * Every form demo, loaded at once: for the review sheet
@@ -151,4 +155,23 @@ export const ALL_DEMOS: Demo[] = [
   trapBarShrug,
   smithShrug,
   rackPull,
+  // batch 5
+  trapBarDeadlift,
+  sumoDeadlift,
+  smithMachineSquat,
+  zercherSquat,
+  walkingLunge,
+  hipAbductionMachine,
+  standingLegCurl,
+  singleLegPress,
+  legPressCalfRaise,
+  barbellCurl,
+  dumbbellCurl,
+  cableCurl,
+  ropePushdown,
+  lyingDumbbellExtension,
+  benchDip,
+  dumbbellWristCurl,
+  machineCrunch,
+  lyingLegRaise,
 ];
