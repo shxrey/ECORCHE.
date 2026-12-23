@@ -63,7 +63,7 @@ export const cableYRaise = movement({
     'Sweep up and out into a Y with thumbs up and elbows soft.',
     'Bring the hands back across each other under control.',
   ],
-  fault: [hand, 'Narrow finish', 'The hands stop below shoulder height.', 'The upward part of the Y disappears.', 'Use lighter resistance and finish just above shoulder level.'],
+  fault: [hand, 'Stopping low', 'The hands stop below shoulder height.', 'The upward part of the Y disappears.', 'Use lighter resistance and finish just above shoulder level.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 93, 0] });
     return both(t, s => {

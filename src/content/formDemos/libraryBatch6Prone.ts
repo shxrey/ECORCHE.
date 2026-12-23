@@ -4,7 +4,7 @@ import { benchPad, dumbbell, post } from '@/lib/formDemo/kit';
 import { add, angleBetween, mix, mul, neg, norm, sub } from '@/lib/formDemo/math';
 import { armDirs, dirAt, toward } from './limbs';
 import { ground, elbow, X, Y, Z } from './libraryBatch5Guide';
-import { movement, joint, both } from './libraryMotion';
+import { movement, hand, joint, both } from './libraryMotion';
 
 function prone(kind: 'row' | 'shrug' | 't' | 'y') {
   return (p: number, mode: string) => {
@@ -67,7 +67,7 @@ export const proneTRaise = movement({
     'Spread the arms into a T with thumbs up and elbows long.',
     'Control the arc back down to hanging arms.',
   ],
-  fault: [joint, 'Rowing the weights', 'The elbows bend sharply.', 'The hands stop reaching away from the body.', 'Use lighter bells and reach long.'],
+  fault: [hand, 'Rowing the weights', 'The elbows bend sharply.', 'The hands stop reaching away from the body.', 'Use lighter bells and reach long.'],
   pose: prone('t'),
   scene: support,
 });
@@ -81,7 +81,7 @@ export const proneYRaise = movement({
     'Reach diagonally overhead, thumbs up, making a Y in line with the torso.',
     'Control the arc back down to hanging arms.',
   ],
-  fault: [joint, 'Rowing the weights', 'The elbows bend sharply.', 'The hands stop reaching away from the body.', 'Use lighter bells and reach long.'],
+  fault: [hand, 'Rowing the weights', 'The elbows bend sharply.', 'The hands stop reaching away from the body.', 'Use lighter bells and reach long.'],
   pose: prone('y'),
   scene: support,
 });

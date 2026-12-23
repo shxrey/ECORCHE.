@@ -73,7 +73,7 @@ export const landminePress = movement({
   ],
   fault: [head, 'Leaning back', 'The head moves behind the hips.', 'The torso tips away from the bar.', 'Stay tall over the kneeling leg.'],
   pose(p, mode) {
-    const t = trunk({ hip: [0, 51, 0], lean: mode === 'fault' ? -13 * p : 3, protract: { R: 4 * p } });
+    const t = trunk({ hip: [0, 51, 0], lean: mode === 'fault' ? 3 - 16 * p : 3, protract: { R: 4 * p } });
     const arc = (a: number) => onCircle([182, 4, 19], neg(X), Y, 192, a);
     const end = solve(a => dist(t.shoulder.R, arc(a)) - 61.8, 30, 55);
     const grip = arc(mix(30, end, p));
