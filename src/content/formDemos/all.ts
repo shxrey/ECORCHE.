@@ -37,6 +37,11 @@ import { hipAbductionMachine, legPressCalfRaise, singleLegPress, standingLegCurl
 import { barbellCurl, benchDip, cableCurl, dumbbellCurl, dumbbellWristCurl, lyingDumbbellExtension, ropePushdown } from './libraryBatch5Arms';
 import { lyingLegRaise, machineCrunch } from './libraryBatch5Core';
 
+import { lowInclineDumbbellPress, cableChestPress, landminePress, pallofPress } from './libraryBatch6Presses';
+import { cableFrontRaise, leanAwayLateralRaise, cableYRaise, cableUprightRow, cableShrug } from './libraryBatch6Raises';
+import { rearDeltRow, kelsoShrug, proneTRaise, proneYRaise } from './libraryBatch6Prone';
+import { singleArmPulldown, meadowsRow, singleArmCableRow, wideGripCableRow, machinePullover } from './libraryBatch6Pulls';
+
 /**
  * Every form demo, loaded at once: for the review sheet
  * (scripts/form-demo-sheet.tsx) and the tests. The site itself loads one
@@ -174,4 +179,23 @@ export const ALL_DEMOS: Demo[] = [
   dumbbellWristCurl,
   machineCrunch,
   lyingLegRaise,
+  // batch 6
+  lowInclineDumbbellPress,
+  cableChestPress,
+  landminePress,
+  pallofPress,
+  cableFrontRaise,
+  leanAwayLateralRaise,
+  cableYRaise,
+  cableUprightRow,
+  cableShrug,
+  rearDeltRow,
+  kelsoShrug,
+  proneTRaise,
+  proneYRaise,
+  singleArmPulldown,
+  meadowsRow,
+  singleArmCableRow,
+  wideGripCableRow,
+  machinePullover,
 ];

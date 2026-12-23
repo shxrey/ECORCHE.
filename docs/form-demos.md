@@ -194,3 +194,28 @@ The selection uses [Strength Level community lift counts](https://strengthlevel.
 | Lying Leg Raise | `lying-leg-raise` (libraryBatch5Core.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
+
+### Batch 6 (Draft)
+
+Local sheet `build/review-sheets/batch6.html`. All 18 stay outside `CHECKED`. Angles run from the right side (0°) toward the front (90°). One-sided lifts show the right side unless specified.
+
+| Library exercise | Demo id (file) | Camera and setup |
+|---|---|---|
+| Low-Incline Dumbbell Press | `low-incline-dumbbell-press` (libraryBatch6Presses.ts) | 30° · 15° bench, paired dumbbells, palms forward |
+| Standing Cable Chest Press | `cable-chest-press` (libraryBatch6Presses.ts) | 26° · split stance, chest-high D-handles |
+| Half-Kneeling Landmine Press | `landmine-press` (libraryBatch6Presses.ts) | 19° · right knee down, neutral sleeve grip, fixed floor pivot |
+| Pallof Press | `pallof-press` (libraryBatch6Presses.ts) | 52° · two hands at sternum, lateral cable, two-second hold |
+| Cable Front Raise | `cable-front-raise` (libraryBatch6Raises.ts) | 25° · low rope from behind, neutral grip |
+| Lean-Away Dumbbell Lateral Raise | `lean-away-lateral-raise` (libraryBatch6Raises.ts) | 79° · left hand on post, right dumbbell, neutral grip |
+| Cable Y-Raise | `cable-y-raise` (libraryBatch6Raises.ts) | 78° · opposite low pulleys, thumbs up |
+| Cable Upright Row | `cable-upright-row` (libraryBatch6Raises.ts) | 61° · low straight bar, shoulder-width overhand |
+| Cable Shrug | `cable-shrug` (libraryBatch6Raises.ts) | 53° · two low pulleys, neutral handles |
+| Chest-Supported Rear-Delt Row | `rear-delt-row` (libraryBatch6Prone.ts) | -55° · 35° incline, flared neutral dumbbells |
+| Kelso Shrug | `kelso-shrug` (libraryBatch6Prone.ts) | -38° · incline support, hanging dumbbells |
+| Prone T-Raise | `prone-t-raise` (libraryBatch6Prone.ts) | -62° · incline pad, light bells, thumbs up |
+| Prone Y-Raise | `prone-y-raise` (libraryBatch6Prone.ts) | -62° · incline pad, light bells, thumbs up |
+| Single-Arm Cable Pulldown | `single-arm-pulldown` (libraryBatch6Pulls.ts) | 39° · seated, single neutral D-handle |
+| Meadows Row | `meadows-row` (libraryBatch6Pulls.ts) | 14° · overhand sleeve, staggered feet, left hand braced |
+| Standing Single-Arm Cable Row | `single-arm-cable-row` (libraryBatch6Pulls.ts) | 28° · split stance, chest-high neutral handle |
+| Wide-Grip Cable Row | `wide-grip-cable-row` (libraryBatch6Pulls.ts) | 47° · seated low cable, wide pronated bar |
+| Machine Pullover | `machine-pullover` (libraryBatch6Pulls.ts) | 18° · shoulder pivot, elbow pads, relaxed grip |
