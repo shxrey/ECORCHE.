@@ -11,8 +11,8 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 86 (Phase 2, batches 1 to 5) were reviewed and approved by the
- * author on 22 Dec 2026. Later batches stay out of this list until they are too.
+ * library's own 104 (Phase 2, batches 1 to 6) were reviewed and approved by the
+ * author on 22 and 26 Dec 2026. Later batches stay out of this list until they are too.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -143,6 +143,25 @@ const CHECKED = new Set<string>([
   'dumbbell-wrist-curl',
   'machine-crunch',
   'lying-leg-raise',
+  // batch 6
+  'low-incline-dumbbell-press',
+  'cable-chest-press',
+  'landmine-press',
+  'pallof-press',
+  'cable-front-raise',
+  'lean-away-lateral-raise',
+  'cable-y-raise',
+  'cable-upright-row',
+  'cable-shrug',
+  'rear-delt-row',
+  'kelso-shrug',
+  'prone-t-raise',
+  'prone-y-raise',
+  'single-arm-pulldown',
+  'meadows-row',
+  'single-arm-cable-row',
+  'wide-grip-cable-row',
+  'machine-pullover',
 ]);
 
 export interface DemoEntry {
