@@ -4,7 +4,7 @@ import { benchPad, cableLine, column, handle, post, rod } from '@/lib/formDemo/k
 import { angleBetween, madd, mix, neg, norm, sub, type V3 } from '@/lib/formDemo/math';
 import { armDirs, dirAt } from './limbs';
 import { ground, X, Y, Z } from './libraryBatch5Guide';
-import { movement, middle, hand, joint, head, hips, both } from './libraryMotion';
+import { movement, middle, hand, joint, head, shoulder, hips, both } from './libraryMotion';
 
 function seat(cv: Canvas, y = 44) {
   ground(cv, 30, 82);
@@ -21,10 +21,12 @@ export const singleArmPulldown = movement({
     'Draw your elbow down toward your hip just ahead of your ribs.',
     'Reach overhead slowly. Finish the set on each side.',
   ],
-  fault: [head, 'Rocking back', 'The shoulders swing behind the seat.', 'The pull becomes a row.', 'Keep the ribs over your hips.'],
+  fault: [shoulder, 'Rocking back', 'The shoulders swing behind the seat.', 'The pull becomes a row.', 'Keep the ribs over your hips.'],
+  second: ['short', hand, 'Cutting the reach', 'The arm stays bent overhead.', 'The lat misses its long position.', 'Let the elbow open and the shoulder rise on the return.'],
   pose(p, mode) {
-    const t = trunk({ hip: [0, 54, 0], lean: mode === 'fault' ? -32 * p : 0, elev: { R: 5 - 7 * p } });
-    return pose(t, arms(t, armDirs(t, 'R', dirAt(74 - 157 * p, 0.3), dirAt(68 - 16 * p)), handOnHip(t, 'L')), stance(t, 58, 18));
+    const q = mode === 'short' ? mix(0.38, 1, p) : p;
+    const t = trunk({ hip: [0, 54, 0], lean: mode === 'fault' ? -32 * p : 0, elev: { R: 5 - 7 * q } });
+    return pose(t, arms(t, armDirs(t, 'R', dirAt(74 - 157 * q, 0.3), dirAt(68 - 16 * q)), handOnHip(t, 'L')), stance(t, 58, 18));
   },
   scene({ cv, pose: P }) {
     seat(cv);
@@ -42,11 +44,13 @@ export const meadowsRow = movement({
     'Row up and back with the other hand braced on the front thigh.',
     'Let your shoulder reach down. Change sides after the set.',
   ],
-  fault: [head, 'Standing up', 'The head rises through the pull.', 'The hips lift the load.', 'Hold the hinge throughout the row.'],
+  fault: [shoulder, 'Standing up', 'The head rises through the pull.', 'The hips lift the load.', 'Hold the hinge throughout the row.'],
+  second: ['short', hand, 'Stopping high', 'The sleeve reverses before the arm hangs long.', 'The shoulder never reaches toward the floor.', 'Let the weight descend while holding the hinge.'],
   pose(p, mode) {
-    const t = trunk({ hip: [-17, 79, 0], lean: 73 - (mode === 'fault' ? 17 * p : 0), protract: { R: 5 - 8 * p } });
-    const y = 40 + 47 * p;
-    const x = 34 - 18 * p;
+    const q = mode === 'short' ? mix(0.4, 1, p) : p;
+    const t = trunk({ hip: [-17, 79, 0], lean: 73 - (mode === 'fault' ? 17 * p : 0), protract: { R: 5 - 8 * q } });
+    const y = 40 + 47 * q;
+    const x = 34 - 18 * q;
     const z = Math.sqrt(190 ** 2 - (y - 4) ** 2 - (x - 34) ** 2) - 150;
     return pose(t, arms(t, { hand: [x, y, z], elbow: [-1, 1, 0.45], palm: neg(Y) },
       { hand: [20, 53, -20], elbow: [-1, 0, -1] }), legs(t, { foot: [1, 0, 19] }, { foot: [34, 0, -20] }));
@@ -70,10 +74,11 @@ export const singleArmCableRow = movement({
     'Pull the elbow toward your hip while keeping the chest square.',
     'Let the shoulder reach without twisting. Repeat on the left.',
   ],
-  fault: [head, 'Rocking', 'The chest tilts back as the elbow comes in.', 'Momentum finishes the row.', 'Keep your weight centered between both feet.'],
+  fault: [shoulder, 'Rocking', 'The chest tilts back as the elbow comes in.', 'Momentum finishes the row.', 'Keep your weight centered between both feet.'],
+  second: ['flare', joint, 'Elbow flares out', 'The elbow sweeps away from the side.', 'The pull finishes wide of the hip.', 'Guide the elbow close to the ribs toward the back pocket.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 86, 0], lean: mode === 'fault' ? -24 * p : 2, protract: { R: 5 - 8 * p } });
-    return pose(t, arms(t, armDirs(t, 'R', dirAt(-8 - 113 * p, 0.16), dirAt(6 - 10 * p)), handOnHip(t, 'L')),
+    return pose(t, arms(t, armDirs(t, 'R', dirAt(-8 - 113 * p, mode === 'flare' ? 0.16 + 1.4 * p : 0.16), dirAt(6 - 10 * p)), handOnHip(t, 'L')),
       legs(t, { foot: [-9, 3, 15], ...footAngles('R', 26) }, { foot: [41, 0, -15] }));
   },
   scene({ cv, pose: P }) {
@@ -84,19 +89,20 @@ export const singleArmCableRow = movement({
 });
 
 export const wideGripCableRow = movement({
-  id: 'wide-grip-cable-row', camera: [47], work: ['midBack', 'rearDelt', 'lats'],
+  id: 'wide-grip-cable-row', camera: [-62, 13], work: ['midBack', 'rearDelt', 'lats'],
   action: 'Row', returnWord: 'Reach',
   steps: [
     'Take the long bar wider than your shoulders and reach forward.',
     'Pull to your upper abdomen with elbows wide and squeeze the shoulder blades.',
     'Let the arms lengthen while keeping the torso tall.',
   ],
-  fault: [head, 'Leaning back', 'The chest tips away from the pulley.', 'Torso swing shortens the row.', 'Stay over the seat as the bar approaches.'],
+  fault: [shoulder, 'Leaning back', 'The chest tips away from the pulley.', 'Torso swing shortens the row.', 'Stay over the seat as the bar approaches.'],
+  second: ['tuck', joint, 'Elbows tucked', 'The elbows fold down against the ribs.', 'The pull loses its wide upper-back emphasis.', 'Keep the elbows spread as you pull to the upper abdomen.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 31, 0], lean: mode === 'fault' ? -26 * p : 0, protract: 5 - 9 * p });
     return both(t, s => ({
       hand: inFrame(t.shoulder[s], t.thorax, 55 - 39 * p, -10 - 8 * p, 23 * sign(s)),
-      elbow: [-0.6, -0.36, sign(s)], palm: neg(Y),
+      elbow: mode === 'tuck' ? [-0.6 - 0.4 * p, -0.36 - 0.64 * p, (1 - 1.15 * p) * sign(s)] : [-0.6, -0.36, sign(s)], palm: neg(Y),
     }), stance(t, 92, 16));
   },
   scene({ cv, pose: P }) {
@@ -116,9 +122,10 @@ export const machinePullover = movement({
     'Follow the arc back overhead until your sides lengthen.',
   ],
   fault: [joint, 'Short return', 'The elbows stop in front of the face.', 'The lats miss the overhead stretch.', 'Let the pads travel back above the head.'],
+  second: ['short', joint, 'Stopping out front', 'The pads stop ahead of the ribs.', 'The elbows miss the bottom of the arc.', 'Drive both pads down until the elbows reach your sides.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 54, 0] });
-    const a = mix(mode === 'fault' ? 25 : 94, -79, p);
+    const a = mix(mode === 'fault' ? 25 : 94, mode === 'short' ? -26 : -79, p);
     return both(t, s => armDirs(t, s, dirAt(a, 0.28 * sign(s)), dirAt(a + 81, -0.15 * sign(s))), stance(t, 59, 17));
   },
   scene({ cv, pose: P }) {

@@ -8,6 +8,7 @@ import { cues, elbow, lesson, view } from './libraryBatch5Guide';
 export const middle = (p: Pose) => mix3(p.arms.R.h, p.arms.L.h, 0.5);
 export const hand = (p: Pose) => p.arms.R.h;
 export const joint = (p: Pose) => p.arms.R.e;
+export const shoulder = (p: Pose) => p.shoulder.R;
 export const head = (p: Pose) => p.head;
 export const hips = (p: Pose) => p.hip;
 export const foot = (p: Pose) => p.legs.R.ankle;
@@ -27,6 +28,7 @@ interface Movement {
   steps: [string, string, string];
   points?: [Point, Point, Point];
   fault: ErrorCue;
+  second: [id: string, ...ErrorCue];
   pose: Demo['pose'];
   scene: Demo['scene'];
   read?: [string, (p: Pose) => number, 'cm'?];
@@ -38,6 +40,7 @@ export function movement(m: Movement): Demo {
   const [az, el = 5] = m.camera;
   const [start, finish, lower] = m.points ?? [hand, head, joint];
   const [focus, label, looks, why, fix] = m.fault;
+  const [id, point, title, symptom, cost, correction] = m.second;
   const [metric, value, unit] = m.read ?? ['Elbow angle', elbow];
   const steps = cues(
     ['Set up', m.steps[0], start, 16, 10],
@@ -69,6 +72,9 @@ export function movement(m: Movement): Demo {
     muscles: m.work.map((muscle, i) => ({ m: muscle, side: m.side, act: [0.9, 0.7, 0.52][i] })),
     pose: m.pose, scene: m.scene,
     readouts: [{ label: metric, value, show: unit ? v => Math.round(v) + ' ' + unit : undefined }],
-    mistakes: [{ id: 'fault', focus, label, looks, why, fix }],
+    mistakes: [
+      { id: 'fault', focus, label, looks, why, fix },
+      { id, focus: point, label: title, looks: symptom, why: cost, fix: correction },
+    ],
   });
 }
