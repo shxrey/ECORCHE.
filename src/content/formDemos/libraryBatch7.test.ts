@@ -6,13 +6,13 @@ import { demosFor } from './index';
 import { BATCH7 } from './libraryBatch7';
 
 describe('Batch 7 arms and forearms', () => {
-  test('18 unique catalog lifts, each linked only as a draft', () => {
+  test('18 unique catalog lifts, each published on its own exercise', () => {
     assert.equal(BATCH7.length, 18);
     assert.equal(new Set(BATCH7.map(d => d.id)).size, 18);
     for (const { id } of BATCH7) {
       assert.ok(CATALOG_LIBRARY[id], id);
       assert.deepEqual(demosFor(id, true).map(d => d.id), [id], id);
-      assert.deepEqual(demosFor(id, false), [], id);
+      assert.deepEqual(demosFor(id, false).map(d => d.id), [id], id);
     }
   });
 
