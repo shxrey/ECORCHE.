@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-Batches 1 to 6 add 104 approved library demos to the 37 protocol demos. That makes 141 unique published demos. Three library lifts share protocol demos, so 107 of 162 catalog lifts have a published demo and 55 still need one.
+Batches 1 to 7 add 122 approved library demos to the 37 protocol demos. That makes 159 unique published demos. Three library lifts share protocol demos, so 125 of 162 catalog lifts have a published demo and 37 still need one.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,7 +74,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-**Batches 1 to 6 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 18 in Batch 6 on 26 Dec 2026. The six batches contain 17, 16, 17, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html` and `build/review-sheets/batch6.html`.
+**Batches 1 to 7 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 36 in Batches 6 and 7 on 26 Dec 2026. The seven batches contain 17, 16, 17, 18, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html`, `build/review-sheets/batch6.html` and `build/review-sheets/batch7.html`.
 
 **Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
@@ -217,5 +217,30 @@ Local sheet `build/review-sheets/batch6.html`. Angles run from the right side (0
 | Standing Single-Arm Cable Row | `single-arm-cable-row` (libraryBatch6Pulls.ts) | 28° · split stance, chest-high neutral handle |
 | Wide-Grip Cable Row | `wide-grip-cable-row` (libraryBatch6Pulls.ts) | −62° (13° above, rear view of mid back) · seated low cable, wide pronated bar |
 | Machine Pullover | `machine-pullover` (libraryBatch6Pulls.ts) | 18° · shoulder pivot, elbow pads, relaxed grip |
+
+### Batch 7 (published 26 Dec 2026)
+
+Eighteen arm and forearm lifts: nine curls, eight triceps lifts and a wrist extension. The local sheet is `build/review-sheets/batch7.html`. The cross-body hammer curl shows a full rep on each side.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Rope Hammer Curl | `rope-hammer-curl` (libraryBatch7Curls.ts) |
+| Overhead Cable Curl | `overhead-cable-curl` (libraryBatch7Curls.ts) |
+| Machine Preacher Curl | `machine-preacher-curl` (libraryBatch7Pads.ts) |
+| Single-Arm Dumbbell Preacher Curl | `dumbbell-preacher-curl` (libraryBatch7Pads.ts) |
+| Cable Preacher Curl | `cable-preacher-curl` (libraryBatch7Pads.ts) |
+| Barbell Drag Curl | `drag-curl` (libraryBatch7Curls.ts) |
+| Zottman Curl | `zottman-curl` (libraryBatch7Curls.ts) |
+| Single-Arm Cable Curl | `single-arm-cable-curl` (libraryBatch7Curls.ts) |
+| Cross-Body Hammer Curl | `cross-body-hammer-curl` (libraryBatch7Curls.ts) |
+| Parallel-Bar Triceps Dips | `triceps-dip` (libraryBatch7Triceps.ts) |
+| Seated Dip Machine | `machine-dip` (libraryBatch7Triceps.ts) |
+| Seated EZ-Bar French Press | `ez-bar-french-press` (libraryBatch7Triceps.ts) |
+| JM Press | `jm-press` (libraryBatch7Triceps.ts) |
+| Machine Triceps Extension | `machine-triceps-extension` (libraryBatch7Pads.ts) |
+| Cable Triceps Kickback | `cable-kickback` (libraryBatch7Triceps.ts) |
+| V-Bar Pushdown | `pushdown-v-bar` (libraryBatch7Triceps.ts) |
+| Reverse-Grip Pushdown | `reverse-grip-pushdown` (libraryBatch7Triceps.ts) |
+| Dumbbell Wrist Extension | `dumbbell-wrist-extension` (libraryBatch7Pads.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
