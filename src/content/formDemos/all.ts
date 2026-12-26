@@ -227,7 +227,7 @@ export const ALL_DEMOS: Demo[] = [
   smithCalfRaise,
   donkeyCalfRaise,
   backExtension,
-  // batch 9 (drafts)
+  // batch 9
   singleLegRdl,
   kickstandRdl,
   smithRdl,

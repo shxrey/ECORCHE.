@@ -11,8 +11,8 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 140 (Phase 2, batches 1 to 8) were reviewed and approved by the
- * author on 22 and 26 Dec 2026. Later batches stay out of this list until they are too.
+ * library's own 159 (Phase 2, batches 1 to 9) were reviewed and approved by the
+ * author on 22 and 26 Dec 2026. Any later demo stays out of this list until it is too.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -200,6 +200,26 @@ const CHECKED = new Set<string>([
   'smith-calf-raise',
   'donkey-calf-raise',
   'back-extension',
+  // batch 9
+  'single-leg-rdl',
+  'kickstand-rdl',
+  'smith-rdl',
+  'snatch-grip-rdl',
+  'conventional-deadlift',
+  'cable-pull-through',
+  'kettlebell-swing',
+  'nordic-curl',
+  'glute-ham-raise',
+  'stability-ball-leg-curl',
+  'cable-leg-curl',
+  'incline-reverse-crunch',
+  'toes-to-bar',
+  'weighted-decline-crunch',
+  'oblique-cable-crunch',
+  'cable-woodchop',
+  'dumbbell-side-bend',
+  'farmer-carry',
+  'suitcase-carry',
 ]);
 
 export interface DemoEntry {
@@ -400,7 +420,7 @@ const machineGluteKickback = entry('machine-glute-kickback', () => import('./lib
 const smithCalfRaise = entry('smith-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.smithCalfRaise));
 const donkeyCalfRaise = entry('donkey-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.donkeyCalfRaise));
 const backExtension = entry('back-extension', () => import('./libraryBatch8Extensions').then((m) => m.backExtension));
-// batch 9 (hamstrings, hinges, core and carries): drafts until they’re reviewed
+// batch 9 (hamstrings, hinges, core and carries)
 const singleLegRdl = entry('single-leg-rdl', () => import('./libraryBatch9Hinges').then((m) => m.singleLegRdl));
 const kickstandRdl = entry('kickstand-rdl', () => import('./libraryBatch9Hinges').then((m) => m.kickstandRdl));
 const smithRdl = entry('smith-rdl', () => import('./libraryBatch9Hinges').then((m) => m.smithRdl));
@@ -620,7 +640,7 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'smith-calf-raise': [smithCalfRaise],
   'donkey-calf-raise': [donkeyCalfRaise],
   'back-extension': [backExtension],
-  // batch 9 (drafts)
+  // batch 9
   'single-leg-rdl': [singleLegRdl],
   'kickstand-rdl': [kickstandRdl],
   'smith-rdl': [smithRdl],
