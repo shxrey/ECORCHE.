@@ -11,8 +11,8 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 86 (Phase 2, batches 1 to 5) were reviewed and approved by the
- * author on 22 Dec 2026. Later batches stay out of this list until they are too.
+ * library's own 104 (Phase 2, batches 1 to 6) were reviewed and approved by the
+ * author on 22 and 26 Dec 2026. Later batches stay out of this list until they are too.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -143,6 +143,25 @@ const CHECKED = new Set<string>([
   'dumbbell-wrist-curl',
   'machine-crunch',
   'lying-leg-raise',
+  // batch 6
+  'low-incline-dumbbell-press',
+  'cable-chest-press',
+  'landmine-press',
+  'pallof-press',
+  'cable-front-raise',
+  'lean-away-lateral-raise',
+  'cable-y-raise',
+  'cable-upright-row',
+  'cable-shrug',
+  'rear-delt-row',
+  'kelso-shrug',
+  'prone-t-raise',
+  'prone-y-raise',
+  'single-arm-pulldown',
+  'meadows-row',
+  'single-arm-cable-row',
+  'wide-grip-cable-row',
+  'machine-pullover',
 ]);
 
 export interface DemoEntry {
@@ -286,6 +305,26 @@ const dumbbellWristCurl = entry('dumbbell-wrist-curl', () => import('./libraryBa
 const machineCrunch = entry('machine-crunch', () => import('./libraryBatch5Core').then((m) => m.machineCrunch));
 const lyingLegRaise = entry('lying-leg-raise', () => import('./libraryBatch5Core').then((m) => m.lyingLegRaise));
 
+// batch 6
+const lowInclineDumbbellPress = entry('low-incline-dumbbell-press', () => import('./libraryBatch6Presses').then((m) => m.lowInclineDumbbellPress));
+const cableChestPress = entry('cable-chest-press', () => import('./libraryBatch6Presses').then((m) => m.cableChestPress));
+const landminePress = entry('landmine-press', () => import('./libraryBatch6Presses').then((m) => m.landminePress));
+const pallofPress = entry('pallof-press', () => import('./libraryBatch6Presses').then((m) => m.pallofPress));
+const cableFrontRaise = entry('cable-front-raise', () => import('./libraryBatch6Raises').then((m) => m.cableFrontRaise));
+const leanAwayLateralRaise = entry('lean-away-lateral-raise', () => import('./libraryBatch6Raises').then((m) => m.leanAwayLateralRaise));
+const cableYRaise = entry('cable-y-raise', () => import('./libraryBatch6Raises').then((m) => m.cableYRaise));
+const cableUprightRow = entry('cable-upright-row', () => import('./libraryBatch6Raises').then((m) => m.cableUprightRow));
+const cableShrug = entry('cable-shrug', () => import('./libraryBatch6Raises').then((m) => m.cableShrug));
+const rearDeltRow = entry('rear-delt-row', () => import('./libraryBatch6Prone').then((m) => m.rearDeltRow));
+const kelsoShrug = entry('kelso-shrug', () => import('./libraryBatch6Prone').then((m) => m.kelsoShrug));
+const proneTRaise = entry('prone-t-raise', () => import('./libraryBatch6Prone').then((m) => m.proneTRaise));
+const proneYRaise = entry('prone-y-raise', () => import('./libraryBatch6Prone').then((m) => m.proneYRaise));
+const singleArmPulldown = entry('single-arm-pulldown', () => import('./libraryBatch6Pulls').then((m) => m.singleArmPulldown));
+const meadowsRow = entry('meadows-row', () => import('./libraryBatch6Pulls').then((m) => m.meadowsRow));
+const singleArmCableRow = entry('single-arm-cable-row', () => import('./libraryBatch6Pulls').then((m) => m.singleArmCableRow));
+const wideGripCableRow = entry('wide-grip-cable-row', () => import('./libraryBatch6Pulls').then((m) => m.wideGripCableRow));
+const machinePullover = entry('machine-pullover', () => import('./libraryBatch6Pulls').then((m) => m.machinePullover));
+
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
   'push-a2': [benchPress],
@@ -428,6 +467,25 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'dumbbell-wrist-curl': [dumbbellWristCurl],
   'machine-crunch': [machineCrunch],
   'lying-leg-raise': [lyingLegRaise],
+  // batch 6
+  'low-incline-dumbbell-press': [lowInclineDumbbellPress],
+  'cable-chest-press': [cableChestPress],
+  'landmine-press': [landminePress],
+  'pallof-press': [pallofPress],
+  'cable-front-raise': [cableFrontRaise],
+  'lean-away-lateral-raise': [leanAwayLateralRaise],
+  'cable-y-raise': [cableYRaise],
+  'cable-upright-row': [cableUprightRow],
+  'cable-shrug': [cableShrug],
+  'rear-delt-row': [rearDeltRow],
+  'kelso-shrug': [kelsoShrug],
+  'prone-t-raise': [proneTRaise],
+  'prone-y-raise': [proneYRaise],
+  'single-arm-pulldown': [singleArmPulldown],
+  'meadows-row': [meadowsRow],
+  'single-arm-cable-row': [singleArmCableRow],
+  'wide-grip-cable-row': [wideGripCableRow],
+  'machine-pullover': [machinePullover],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
