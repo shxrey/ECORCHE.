@@ -36,6 +36,7 @@ import { smithMachineSquat, sumoDeadlift, trapBarDeadlift, walkingLunge, zercher
 import { hipAbductionMachine, legPressCalfRaise, singleLegPress, standingLegCurl } from './libraryBatch5Machines';
 import { barbellCurl, benchDip, cableCurl, dumbbellCurl, dumbbellWristCurl, lyingDumbbellExtension, ropePushdown } from './libraryBatch5Arms';
 import { lyingLegRaise, machineCrunch } from './libraryBatch5Core';
+import { BATCH7 } from './libraryBatch7';
 
 import { lowInclineDumbbellPress, cableChestPress, landminePress, pallofPress } from './libraryBatch6Presses';
 import { cableFrontRaise, leanAwayLateralRaise, cableYRaise, cableUprightRow, cableShrug } from './libraryBatch6Raises';
@@ -198,4 +199,5 @@ export const ALL_DEMOS: Demo[] = [
   singleArmCableRow,
   wideGripCableRow,
   machinePullover,
+  ...BATCH7,
 ];

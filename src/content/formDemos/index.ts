@@ -324,6 +324,25 @@ const meadowsRow = entry('meadows-row', () => import('./libraryBatch6Pulls').the
 const singleArmCableRow = entry('single-arm-cable-row', () => import('./libraryBatch6Pulls').then((m) => m.singleArmCableRow));
 const wideGripCableRow = entry('wide-grip-cable-row', () => import('./libraryBatch6Pulls').then((m) => m.wideGripCableRow));
 const machinePullover = entry('machine-pullover', () => import('./libraryBatch6Pulls').then((m) => m.machinePullover));
+// Batch 7 drafts
+const ropeHammerCurl = entry('rope-hammer-curl', () => import('./libraryBatch7Curls').then((m) => m.ropeHammerCurl));
+const overheadCableCurl = entry('overhead-cable-curl', () => import('./libraryBatch7Curls').then((m) => m.overheadCableCurl));
+const machinePreacherCurl = entry('machine-preacher-curl', () => import('./libraryBatch7Pads').then((m) => m.machinePreacherCurl));
+const dumbbellPreacherCurl = entry('dumbbell-preacher-curl', () => import('./libraryBatch7Pads').then((m) => m.dumbbellPreacherCurl));
+const cablePreacherCurl = entry('cable-preacher-curl', () => import('./libraryBatch7Pads').then((m) => m.cablePreacherCurl));
+const dragCurl = entry('drag-curl', () => import('./libraryBatch7Curls').then((m) => m.dragCurl));
+const zottmanCurl = entry('zottman-curl', () => import('./libraryBatch7Curls').then((m) => m.zottmanCurl));
+const singleArmCableCurl = entry('single-arm-cable-curl', () => import('./libraryBatch7Curls').then((m) => m.singleArmCableCurl));
+const crossBodyHammerCurl = entry('cross-body-hammer-curl', () => import('./libraryBatch7Curls').then((m) => m.crossBodyHammerCurl));
+const tricepsDip = entry('triceps-dip', () => import('./libraryBatch7Triceps').then((m) => m.tricepsDip));
+const machineDip = entry('machine-dip', () => import('./libraryBatch7Triceps').then((m) => m.machineDip));
+const frenchPress = entry('ez-bar-french-press', () => import('./libraryBatch7Triceps').then((m) => m.frenchPress));
+const jmPress = entry('jm-press', () => import('./libraryBatch7Triceps').then((m) => m.jmPress));
+const machineTricepsExtension = entry('machine-triceps-extension', () => import('./libraryBatch7Pads').then((m) => m.machineTricepsExtension));
+const cableKickback = entry('cable-kickback', () => import('./libraryBatch7Triceps').then((m) => m.cableKickback));
+const vBarPushdown = entry('pushdown-v-bar', () => import('./libraryBatch7Triceps').then((m) => m.vBarPushdown));
+const reverseGripPushdown = entry('reverse-grip-pushdown', () => import('./libraryBatch7Triceps').then((m) => m.reverseGripPushdown));
+const dumbbellWristExtension = entry('dumbbell-wrist-extension', () => import('./libraryBatch7Pads').then((m) => m.dumbbellWristExtension));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -486,6 +505,25 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'single-arm-cable-row': [singleArmCableRow],
   'wide-grip-cable-row': [wideGripCableRow],
   'machine-pullover': [machinePullover],
+  // batch 7
+  'rope-hammer-curl': [ropeHammerCurl],
+  'overhead-cable-curl': [overheadCableCurl],
+  'machine-preacher-curl': [machinePreacherCurl],
+  'dumbbell-preacher-curl': [dumbbellPreacherCurl],
+  'cable-preacher-curl': [cablePreacherCurl],
+  'drag-curl': [dragCurl],
+  'zottman-curl': [zottmanCurl],
+  'single-arm-cable-curl': [singleArmCableCurl],
+  'cross-body-hammer-curl': [crossBodyHammerCurl],
+  'triceps-dip': [tricepsDip],
+  'machine-dip': [machineDip],
+  'ez-bar-french-press': [frenchPress],
+  'jm-press': [jmPress],
+  'machine-triceps-extension': [machineTricepsExtension],
+  'cable-kickback': [cableKickback],
+  'pushdown-v-bar': [vBarPushdown],
+  'reverse-grip-pushdown': [reverseGripPushdown],
+  'dumbbell-wrist-extension': [dumbbellWristExtension],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
