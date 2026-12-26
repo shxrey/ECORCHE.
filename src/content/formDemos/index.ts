@@ -362,6 +362,25 @@ const cableKickback = entry('cable-kickback', () => import('./libraryBatch7Trice
 const vBarPushdown = entry('pushdown-v-bar', () => import('./libraryBatch7Triceps').then((m) => m.vBarPushdown));
 const reverseGripPushdown = entry('reverse-grip-pushdown', () => import('./libraryBatch7Triceps').then((m) => m.reverseGripPushdown));
 const dumbbellWristExtension = entry('dumbbell-wrist-extension', () => import('./libraryBatch7Pads').then((m) => m.dumbbellWristExtension));
+// batch 8 (quads, glutes, calves and back extensions): drafts until they’re reviewed
+const safetyBarSquat = entry('safety-bar-squat', () => import('./libraryBatch8Squats').then((m) => m.safetyBarSquat));
+const pendulumSquat = entry('pendulum-squat', () => import('./libraryBatch8Squats').then((m) => m.pendulumSquat));
+const machineVSquat = entry('machine-v-squat', () => import('./libraryBatch8Squats').then((m) => m.machineVSquat));
+const beltSquat = entry('belt-squat', () => import('./libraryBatch8Squats').then((m) => m.beltSquat));
+const sissySquat = entry('sissy-squat', () => import('./libraryBatch8Squats').then((m) => m.sissySquat));
+const reverseNordic = entry('reverse-nordic', () => import('./libraryBatch8Squats').then((m) => m.reverseNordic));
+const reverseLunge = entry('reverse-lunge', () => import('./libraryBatch8Lunges').then((m) => m.reverseLunge));
+const deficitReverseLunge = entry('deficit-reverse-lunge', () => import('./libraryBatch8Lunges').then((m) => m.deficitReverseLunge));
+const stepUp = entry('step-up', () => import('./libraryBatch8Lunges').then((m) => m.stepUp));
+const machineHipThrust = entry('machine-hip-thrust', () => import('./libraryBatch8Glutes').then((m) => m.machineHipThrust));
+const smithHipThrust = entry('smith-hip-thrust', () => import('./libraryBatch8Glutes').then((m) => m.smithHipThrust));
+const singleLegHipThrust = entry('single-leg-hip-thrust', () => import('./libraryBatch8Glutes').then((m) => m.singleLegHipThrust));
+const reverseHyperextension = entry('reverse-hyperextension', () => import('./libraryBatch8Glutes').then((m) => m.reverseHyperextension));
+const cableHipAbduction = entry('cable-hip-abduction', () => import('./libraryBatch8Glutes').then((m) => m.cableHipAbduction));
+const machineGluteKickback = entry('machine-glute-kickback', () => import('./libraryBatch8Glutes').then((m) => m.machineGluteKickback));
+const smithCalfRaise = entry('smith-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.smithCalfRaise));
+const donkeyCalfRaise = entry('donkey-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.donkeyCalfRaise));
+const backExtension = entry('back-extension', () => import('./libraryBatch8Extensions').then((m) => m.backExtension));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -543,6 +562,25 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'pushdown-v-bar': [vBarPushdown],
   'reverse-grip-pushdown': [reverseGripPushdown],
   'dumbbell-wrist-extension': [dumbbellWristExtension],
+  // batch 8 (drafts)
+  'safety-bar-squat': [safetyBarSquat],
+  'pendulum-squat': [pendulumSquat],
+  'machine-v-squat': [machineVSquat],
+  'belt-squat': [beltSquat],
+  'sissy-squat': [sissySquat],
+  'reverse-nordic': [reverseNordic],
+  'reverse-lunge': [reverseLunge],
+  'deficit-reverse-lunge': [deficitReverseLunge],
+  'step-up': [stepUp],
+  'machine-hip-thrust': [machineHipThrust],
+  'smith-hip-thrust': [smithHipThrust],
+  'single-leg-hip-thrust': [singleLegHipThrust],
+  'reverse-hyperextension': [reverseHyperextension],
+  'cable-hip-abduction': [cableHipAbduction],
+  'machine-glute-kickback': [machineGluteKickback],
+  'smith-calf-raise': [smithCalfRaise],
+  'donkey-calf-raise': [donkeyCalfRaise],
+  'back-extension': [backExtension],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
