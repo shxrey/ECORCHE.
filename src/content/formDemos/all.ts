@@ -42,6 +42,10 @@ import { lowInclineDumbbellPress, cableChestPress, landminePress, pallofPress } 
 import { cableFrontRaise, leanAwayLateralRaise, cableYRaise, cableUprightRow, cableShrug } from './libraryBatch6Raises';
 import { rearDeltRow, kelsoShrug, proneTRaise, proneYRaise } from './libraryBatch6Prone';
 import { singleArmPulldown, meadowsRow, singleArmCableRow, wideGripCableRow, machinePullover } from './libraryBatch6Pulls';
+import { beltSquat, machineVSquat, pendulumSquat, reverseNordic, safetyBarSquat, sissySquat } from './libraryBatch8Squats';
+import { deficitReverseLunge, reverseLunge, stepUp } from './libraryBatch8Lunges';
+import { cableHipAbduction, machineGluteKickback, machineHipThrust, reverseHyperextension, singleLegHipThrust, smithHipThrust } from './libraryBatch8Glutes';
+import { backExtension, donkeyCalfRaise, smithCalfRaise } from './libraryBatch8Extensions';
 
 /**
  * Every form demo, loaded at once: for the review sheet
@@ -200,4 +204,23 @@ export const ALL_DEMOS: Demo[] = [
   wideGripCableRow,
   machinePullover,
   ...BATCH7,
+  // batch 8
+  safetyBarSquat,
+  pendulumSquat,
+  machineVSquat,
+  beltSquat,
+  sissySquat,
+  reverseNordic,
+  reverseLunge,
+  deficitReverseLunge,
+  stepUp,
+  machineHipThrust,
+  smithHipThrust,
+  singleLegHipThrust,
+  reverseHyperextension,
+  cableHipAbduction,
+  machineGluteKickback,
+  smithCalfRaise,
+  donkeyCalfRaise,
+  backExtension,
 ];
