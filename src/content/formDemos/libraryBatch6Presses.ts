@@ -4,7 +4,7 @@ import { benchPad, cableLine, column, dumbbell, handle, post, rod } from '@/lib/
 import { add, dist, solve, madd, mix, neg, norm, sub, onCircle, type V3 } from '@/lib/formDemo/math';
 import { legDirs, dirAt } from './limbs';
 import { ground, X, Y, Z } from './libraryBatch5Guide';
-import { movement, middle, hand, head, both } from './libraryMotion';
+import { movement, middle, hand, shoulder, both } from './libraryMotion';
 
 function split(t: Trunk) {
   return legs(t, { foot: [40, 0, 15] }, { foot: [-10, 3, -15], ...footAngles('L', 27) });
@@ -19,11 +19,12 @@ export const lowInclineDumbbellPress = movement({
     'Follow the same path back to a comfortable stretch.',
   ],
   fault: [hand, 'Shallow return', 'The bells turn around high.', 'The chest misses the stretched position.', 'Bring the handles back beside the upper chest.'],
+  second: ['forward', hand, 'Drifting toward feet', 'The bells finish over the stomach.', 'The wrists finish ahead of the shoulders.', 'Press up and in over the upper chest.'],
   pose(p, mode) {
     const q = mode === 'fault' ? 0.45 + 0.55 * p : p;
     const t = trunk({ hip: [0, 54, 0], lean: -75 });
     return both(t, s => ({
-      hand: add(t.shoulder[s], [mix(12, 0, q), mix(17, 61, q), sign(s) * mix(26, -2, q)]),
+      hand: add(t.shoulder[s], [mix(12, mode === 'forward' ? 24 : 0, q), mix(17, mode === 'forward' ? 56 : 61, q), sign(s) * mix(26, -2, q)]),
       elbow: [0.45, -1, sign(s)], palm: X,
     }), stance(t, 65, 25));
   },
@@ -44,11 +45,12 @@ export const cableChestPress = movement({
     'Press forward and together with your ribs stacked over your hips.',
     'Open slowly until your hands pass the sides of your chest.',
   ],
-  fault: [head, 'Diving forward', 'The chest follows the handles.', 'Body weight starts the press.', 'Keep the sternum over the belt.'],
+  fault: [shoulder, 'Diving forward', 'The chest follows the handles.', 'Body weight starts the press.', 'Keep the sternum over the belt.'],
+  second: ['wide', hand, 'Wide finish', 'The hands stay apart at the end.', 'The chest misses the inward sweep.', 'Bring the handles toward each other as you press.'],
   pose(p, mode) {
-    const t = trunk({ hip: [0, 86, 0], lean: mode === 'fault' ? 24 * p : 2 });
+    const t = trunk({ hip: [0, 86, 0], lean: mode === 'fault' ? 2 + 22 * p : 2 });
     return both(t, s => ({
-      hand: inFrame(t.shoulder[s], t.thorax, mix(6, 60, p), -5, sign(s) * mix(19, -11, p)),
+      hand: inFrame(t.shoulder[s], t.thorax, mix(6, 60, p), -5, sign(s) * mix(19, mode === 'wide' ? 12 : -11, p)),
       elbow: [-1, -0.65, sign(s)],
     }), split(t));
   },
@@ -71,12 +73,13 @@ export const landminePress = movement({
     'Press up and forward along the arc and reach at the top.',
     'Bring the sleeve back to the shoulder. Switch sides after the set.',
   ],
-  fault: [head, 'Leaning back', 'The head moves behind the hips.', 'The torso tips away from the bar.', 'Stay tall over the kneeling leg.'],
+  fault: [shoulder, 'Leaning back', 'The head moves behind the hips.', 'The torso tips away from the bar.', 'Stay tall over the kneeling leg.'],
+  second: ['short', hand, 'Bent-arm finish', 'The sleeve stops before the elbow straightens.', 'The shoulder never reaches forward at the top.', 'Follow the arc to a long arm with the ribs down.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 51, 0], lean: mode === 'fault' ? 3 - 16 * p : 3, protract: { R: 4 * p } });
     const arc = (a: number) => onCircle([182, 4, 19], neg(X), Y, 192, a);
     const end = solve(a => dist(t.shoulder.R, arc(a)) - 61.8, 30, 55);
-    const grip = arc(mix(30, end, p));
+    const grip = arc(mix(30, end, mode === 'short' ? 0.63 * p : p));
     return pose(t, arms(t, { hand: grip, elbow: [-0.5, -1, 0.35] }, handOnHip(t, 'L')),
       legs(t, legDirs(t, 'R', dirAt(-86), neg(X), { dir: neg(X), up: neg(Y) }), { foot: [59, 0, -14] }));
   },
@@ -100,10 +103,11 @@ export const pallofPress = movement({
     'Bring the grip to your chest. Turn around for the other side.',
   ],
   fault: [hand, 'Turning toward the cable', 'The hands drift toward the stack.', 'The trunk gives in to the pull.', 'Keep the handle in line with your sternum.'],
+  second: ['short', hand, 'Half press', 'The grip stays close to the chest.', 'Short arms reduce the turning pull of the cable.', 'Reach to full length and hold for two seconds.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 91, 0], turn: mode === 'fault' ? 34 * p : 0 });
     return both(t, s => ({
-      hand: inFrame(t.neck, t.thorax, 18 + 44 * p, -11, 3 * sign(s)),
+      hand: inFrame(t.neck, t.thorax, 18 + (mode === 'short' ? 22 : 44) * p, -11, 3 * sign(s)),
       elbow: [-0.25, -1, 0.55 * sign(s)],
     }), stance(t, 14, 23));
   },

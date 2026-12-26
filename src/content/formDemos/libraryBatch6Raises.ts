@@ -3,7 +3,7 @@ import { cableLine, column, dumbbell, handle, post, rope } from '@/lib/formDemo/
 import { add, angleBetween, madd, mix, neg, norm, rot, sub } from '@/lib/formDemo/math';
 import { armDirs, dirAt } from './limbs';
 import { ground, X, Y, Z } from './libraryBatch5Guide';
-import { movement, middle, hand, joint, both } from './libraryMotion';
+import { movement, middle, hand, joint, shoulder, both } from './libraryMotion';
 
 const lift = (p: Pose) => angleBetween(sub(joint(p), p.shoulder.R), neg(Y));
 
@@ -17,8 +17,9 @@ export const cableFrontRaise = movement({
     'Lower the ends slowly toward your thighs.',
   ],
   fault: [joint, 'Curling up', 'The elbows bend on the lift.', 'The rope comes in close and shortens the lever.', 'Keep the elbow angle steady.'],
+  second: ['rock', shoulder, 'Leaning back', 'The chest tips back as the rope rises.', 'Torso swing starts the raise.', 'Brace and lift the rope with the shoulders.'],
   pose(p, mode) {
-    const t = trunk({ hip: [0, 92, 0] });
+    const t = trunk({ hip: [0, 92, 0], lean: mode === 'rock' ? -20 * p : 0 });
     const a = -71 + 88 * p;
     return both(t, s => armDirs(t, s, dirAt(a - (mode === 'fault' ? 40 * p : 0), -0.17 * sign(s)), dirAt(a + 5)));
   },
@@ -41,10 +42,11 @@ export const leanAwayLateralRaise = movement({
     'Keep the lean as you lower. Repeat on the other side.',
   ],
   fault: [joint, 'Overlifting', 'The elbow rises above the shoulder.', 'The shoulder hikes toward the ear.', 'Stop with the elbow level with the shoulder.'],
+  second: ['bend', hand, 'Folding the arm', 'The hand drops well below the elbow.', 'Bending the elbow shortens the lever.', 'Reach out with a steady, soft elbow.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 87, 26], bend: 17, elev: { R: mode === 'fault' ? 7 * p : 0 } });
     const a = 6 + (mode === 'fault' ? 110 : 84) * p;
-    return pose(t, arms(t, armDirs(t, 'R', rot(neg(Y), X, -a), add(rot(neg(Y), X, -a), [0.24, 0, 0])),
+    return pose(t, arms(t, armDirs(t, 'R', rot(neg(Y), X, -a), add(rot(neg(Y), X, -a + (mode === 'bend' ? 43 * p : 0)), [0.24, 0, 0])),
       { hand: [5, 151, -26], elbow: [0, -1, -1] }), stance(t, 14, 9, 0));
   },
   scene({ cv, pose: P }) {
@@ -64,10 +66,11 @@ export const cableYRaise = movement({
     'Bring the hands back across each other under control.',
   ],
   fault: [hand, 'Stopping low', 'The hands stop below shoulder height.', 'The upward part of the Y disappears.', 'Use lighter resistance and finish just above shoulder level.'],
+  second: ['uncross', hand, 'Stopping apart', 'The hands stay outside the hips on the return.', 'The shoulders miss the bottom of the sweep.', 'Bring the handles across one another in front.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 93, 0] });
     return both(t, s => {
-      const a = mix(-22, mode === 'fault' ? 65 : 108, p);
+      const a = mix(mode === 'uncross' ? 10 : -22, mode === 'fault' ? 65 : 108, p);
       const d = rot(neg(Y), X, -a * sign(s));
       return armDirs(t, s, add(d, [s === 'R' ? 0.36 : 0.22, 0, 0]), add(d, [s === 'R' ? 0.46 : 0.32, 0, 0]));
     });
@@ -90,10 +93,11 @@ export const cableUprightRow = movement({
     'Lower the bar close to your body until the arms straighten.',
   ],
   fault: [joint, 'High pull', 'The elbows climb past shoulder level.', 'The shrug carries the bar past the target.', 'Finish with upper arms level.'],
+  second: ['away', hand, 'Bar swings out', 'The bar travels away from the chest.', 'The arms reach forward instead of leading with the elbows.', 'Bring the bar up close with elbows wide.'],
   pose(p, mode) {
     const t = trunk({ hip: [0, 93, 0] });
     return both(t, s => ({
-      hand: [16, mix(83, mode === 'fault' ? 145 : 131, p), 21 * sign(s)],
+      hand: [16 + (mode === 'away' ? 26 * p : 0), mix(83, mode === 'fault' ? 145 : 131, p), 21 * sign(s)],
       elbow: [0, 0.35, sign(s)], palm: neg(Y),
     }));
   },
@@ -114,8 +118,9 @@ export const cableShrug = movement({
     'Let both shoulders sink to the full stretch.',
   ],
   fault: [hand, 'Arm pull', 'The elbows bend as the handles rise.', 'The arms take over the shrug.', 'Leave the elbows long and move the shoulders.'],
+  second: ['uneven', shoulder, 'Uneven shrug', 'The right shoulder stays low.', 'One side does most of the lift.', 'Raise both shoulders together and pause level.'],
   pose(p, mode) {
-    const t = trunk({ hip: [0, 93, 0], elev: -3 + 11 * p, protract: -2 * p });
+    const t = trunk({ hip: [0, 93, 0], elev: { R: -3 + (mode === 'uneven' ? 2 : 11) * p, L: -3 + 11 * p }, protract: -2 * p });
     return both(t, s => armDirs(t, s, dirAt(-94, 0.19 * sign(s)), dirAt(-86 + (mode === 'fault' ? 52 * p : 0), 0.2 * sign(s))));
   },
   scene({ cv, pose: P }) {

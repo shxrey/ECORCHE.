@@ -217,5 +217,5 @@ Local sheet `build/review-sheets/batch6.html`. All 18 stay outside `CHECKED`. An
 | Single-Arm Cable Pulldown | `single-arm-pulldown` (libraryBatch6Pulls.ts) | 39° · seated, single neutral D-handle |
 | Meadows Row | `meadows-row` (libraryBatch6Pulls.ts) | 14° · overhand sleeve, staggered feet, left hand braced |
 | Standing Single-Arm Cable Row | `single-arm-cable-row` (libraryBatch6Pulls.ts) | 28° · split stance, chest-high neutral handle |
-| Wide-Grip Cable Row | `wide-grip-cable-row` (libraryBatch6Pulls.ts) | 47° · seated low cable, wide pronated bar |
+| Wide-Grip Cable Row | `wide-grip-cable-row` (libraryBatch6Pulls.ts) | −62° (13° above, rear view of mid back) · seated low cable, wide pronated bar |
 | Machine Pullover | `machine-pullover` (libraryBatch6Pulls.ts) | 18° · shoulder pivot, elbow pads, relaxed grip |
