@@ -11,8 +11,8 @@ import type { Demo } from '@/lib/formDemo/demo';
  * (NEXT_PUBLIC_FORM_DEMO_DRAFTS=1), marked as drafts. To publish one, add its
  * id here. All 37 were read through against the program's cues and published
  * on 2 Dec 2026, at the program's author's request (docs/form-demos.md). The
- * library's own 140 (Phase 2, batches 1 to 8) were reviewed and approved by the
- * author on 22 and 26 Dec 2026. Later batches stay out of this list until they are too.
+ * library's own 159 (Phase 2, batches 1 to 9) were reviewed and approved by the
+ * author on 22 and 26 Dec 2026. Any later demo stays out of this list until it is too.
  */
 const CHECKED = new Set<string>([
   'cable-incline-press',
@@ -200,6 +200,26 @@ const CHECKED = new Set<string>([
   'smith-calf-raise',
   'donkey-calf-raise',
   'back-extension',
+  // batch 9
+  'single-leg-rdl',
+  'kickstand-rdl',
+  'smith-rdl',
+  'snatch-grip-rdl',
+  'conventional-deadlift',
+  'cable-pull-through',
+  'kettlebell-swing',
+  'nordic-curl',
+  'glute-ham-raise',
+  'stability-ball-leg-curl',
+  'cable-leg-curl',
+  'incline-reverse-crunch',
+  'toes-to-bar',
+  'weighted-decline-crunch',
+  'oblique-cable-crunch',
+  'cable-woodchop',
+  'dumbbell-side-bend',
+  'farmer-carry',
+  'suitcase-carry',
 ]);
 
 export interface DemoEntry {
@@ -400,6 +420,26 @@ const machineGluteKickback = entry('machine-glute-kickback', () => import('./lib
 const smithCalfRaise = entry('smith-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.smithCalfRaise));
 const donkeyCalfRaise = entry('donkey-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.donkeyCalfRaise));
 const backExtension = entry('back-extension', () => import('./libraryBatch8Extensions').then((m) => m.backExtension));
+// batch 9 (hamstrings, hinges, core and carries)
+const singleLegRdl = entry('single-leg-rdl', () => import('./libraryBatch9Hinges').then((m) => m.singleLegRdl));
+const kickstandRdl = entry('kickstand-rdl', () => import('./libraryBatch9Hinges').then((m) => m.kickstandRdl));
+const smithRdl = entry('smith-rdl', () => import('./libraryBatch9Hinges').then((m) => m.smithRdl));
+const snatchGripRdl = entry('snatch-grip-rdl', () => import('./libraryBatch9Hinges').then((m) => m.snatchGripRdl));
+const conventionalDeadlift = entry('conventional-deadlift', () => import('./libraryBatch9Hinges').then((m) => m.conventionalDeadlift));
+const cablePullThrough = entry('cable-pull-through', () => import('./libraryBatch9Hinges').then((m) => m.cablePullThrough));
+const kettlebellSwing = entry('kettlebell-swing', () => import('./libraryBatch9Hinges').then((m) => m.kettlebellSwing));
+const nordicCurl = entry('nordic-curl', () => import('./libraryBatch9Curls').then((m) => m.nordicCurl));
+const gluteHamRaise = entry('glute-ham-raise', () => import('./libraryBatch9Curls').then((m) => m.gluteHamRaise));
+const stabilityBallLegCurl = entry('stability-ball-leg-curl', () => import('./libraryBatch9Curls').then((m) => m.stabilityBallLegCurl));
+const cableLegCurl = entry('cable-leg-curl', () => import('./libraryBatch9Curls').then((m) => m.cableLegCurl));
+const inclineReverseCrunch = entry('incline-reverse-crunch', () => import('./libraryBatch9Core').then((m) => m.inclineReverseCrunch));
+const toesToBar = entry('toes-to-bar', () => import('./libraryBatch9Core').then((m) => m.toesToBar));
+const weightedDeclineCrunch = entry('weighted-decline-crunch', () => import('./libraryBatch9Core').then((m) => m.weightedDeclineCrunch));
+const obliqueCableCrunch = entry('oblique-cable-crunch', () => import('./libraryBatch9Core').then((m) => m.obliqueCableCrunch));
+const cableWoodchop = entry('cable-woodchop', () => import('./libraryBatch9Core').then((m) => m.cableWoodchop));
+const dumbbellSideBend = entry('dumbbell-side-bend', () => import('./libraryBatch9Core').then((m) => m.dumbbellSideBend));
+const farmerCarry = entry('farmer-carry', () => import('./libraryBatch9Carries').then((m) => m.farmerCarry));
+const suitcaseCarry = entry('suitcase-carry', () => import('./libraryBatch9Carries').then((m) => m.suitcaseCarry));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -600,6 +640,26 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'smith-calf-raise': [smithCalfRaise],
   'donkey-calf-raise': [donkeyCalfRaise],
   'back-extension': [backExtension],
+  // batch 9
+  'single-leg-rdl': [singleLegRdl],
+  'kickstand-rdl': [kickstandRdl],
+  'smith-rdl': [smithRdl],
+  'snatch-grip-rdl': [snatchGripRdl],
+  'conventional-deadlift': [conventionalDeadlift],
+  'cable-pull-through': [cablePullThrough],
+  'kettlebell-swing': [kettlebellSwing],
+  'nordic-curl': [nordicCurl],
+  'glute-ham-raise': [gluteHamRaise],
+  'stability-ball-leg-curl': [stabilityBallLegCurl],
+  'cable-leg-curl': [cableLegCurl],
+  'incline-reverse-crunch': [inclineReverseCrunch],
+  'toes-to-bar': [toesToBar],
+  'weighted-decline-crunch': [weightedDeclineCrunch],
+  'oblique-cable-crunch': [obliqueCableCrunch],
+  'cable-woodchop': [cableWoodchop],
+  'dumbbell-side-bend': [dumbbellSideBend],
+  'farmer-carry': [farmerCarry],
+  'suitcase-carry': [suitcaseCarry],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
