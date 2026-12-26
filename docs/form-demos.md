@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-Batches 1 to 7 add 122 approved library demos to the 37 protocol demos. That makes 159 unique published demos. Three library lifts share protocol demos, so 125 of 162 catalog lifts have a published demo and 37 still need one.
+Batches 1 to 8 add 140 approved library demos to the 37 protocol demos. That makes 177 unique published demos. Three library lifts share protocol demos, so 143 of 162 catalog lifts have a published demo and 19 still need one.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,7 +74,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-**Batches 1 to 7 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 36 in Batches 6 and 7 on 26 Dec 2026. The seven batches contain 17, 16, 17, 18, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html`, `build/review-sheets/batch6.html` and `build/review-sheets/batch7.html`.
+**Batches 1 to 8 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 54 in Batches 6 to 8 on 26 Dec 2026. The eight batches contain 17, 16, 17, 18, 18, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html`, `build/review-sheets/batch6.html`, `build/review-sheets/batch7.html` and `build/review-sheets/batch8.html`.
 
 **Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
@@ -242,5 +242,30 @@ Eighteen arm and forearm lifts: nine curls, eight triceps lifts and a wrist exte
 | V-Bar Pushdown | `pushdown-v-bar` (libraryBatch7Triceps.ts) |
 | Reverse-Grip Pushdown | `reverse-grip-pushdown` (libraryBatch7Triceps.ts) |
 | Dumbbell Wrist Extension | `dumbbell-wrist-extension` (libraryBatch7Pads.ts) |
+
+### Batch 8 (published 26 Dec 2026)
+
+Eighteen quad, glute, calf and back-extension lifts. The local sheet is `build/review-sheets/batch8.html`. Glute lifts are seen from an angle that keeps the thigh from covering the glute, and the two calf raises have a close-up.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Safety Bar Squat | `safety-bar-squat` (libraryBatch8Squats.ts) |
+| Pendulum Squat | `pendulum-squat` (libraryBatch8Squats.ts) |
+| V-Squat Machine | `machine-v-squat` (libraryBatch8Squats.ts) |
+| Belt Squat | `belt-squat` (libraryBatch8Squats.ts) |
+| Sissy Squat | `sissy-squat` (libraryBatch8Squats.ts) |
+| Reverse Nordic Curl | `reverse-nordic` (libraryBatch8Squats.ts) |
+| Dumbbell Reverse Lunge | `reverse-lunge` (libraryBatch8Lunges.ts) |
+| Deficit Reverse Lunge | `deficit-reverse-lunge` (libraryBatch8Lunges.ts) |
+| Dumbbell Step-Up | `step-up` (libraryBatch8Lunges.ts) |
+| Machine Hip Thrust | `machine-hip-thrust` (libraryBatch8Glutes.ts) |
+| Smith Machine Hip Thrust | `smith-hip-thrust` (libraryBatch8Glutes.ts) |
+| Single-Leg Hip Thrust | `single-leg-hip-thrust` (libraryBatch8Glutes.ts) |
+| Reverse Hyperextension | `reverse-hyperextension` (libraryBatch8Glutes.ts) |
+| Standing Cable Hip Abduction | `cable-hip-abduction` (libraryBatch8Glutes.ts) |
+| Machine Glute Kickback | `machine-glute-kickback` (libraryBatch8Glutes.ts) |
+| Smith Machine Calf Raise | `smith-calf-raise` (libraryBatch8Extensions.ts) |
+| Donkey Calf Raise | `donkey-calf-raise` (libraryBatch8Extensions.ts) |
+| 45° Back Extension | `back-extension` (libraryBatch8Extensions.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
