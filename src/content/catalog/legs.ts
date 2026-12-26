@@ -137,7 +137,7 @@ export const QUADS: readonly CatalogEntry[] = [
     pattern: 'knee-extension',
     equipment: 'bodyweight',
     rx: [3, '8-15', '1-2'],
-    cues: 'Hold a support or use a sissy-squat bench. Rise onto your toes and lean back as your knees travel forward, keeping a straight line from knees to shoulders, until you feel a deep quad stretch; then push back up with your knees.',
+    cues: 'Hold a support or use a sissy-squat bench. Rise onto your toes and lean back as your knees travel forward, keeping a straight line from knees to shoulders, until you feel a deep quad stretch; then drive back up with your quads.',
     act: [['Quads', 'quad', 85], ['Quads (Rectus Femoris)', 'quad', 70]],
     science: 'Keeping the hips straight while the knees bend stretches the rectus femoris, the quad that crosses the hip, which most squats leave short.',
   },
