@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-Batches 1 to 8 add 140 approved library demos to the 37 protocol demos. That makes 177 unique published demos. Three library lifts share protocol demos, so 143 of 162 catalog lifts have a published demo and 19 still need one.
+Batches 1 to 9 add 159 approved library demos to the 37 protocol demos. That makes 196 unique published demos. Three library lifts share protocol demos, so all 162 catalog lifts have a published demo.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,7 +74,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-**Batches 1 to 8 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 54 in Batches 6 to 8 on 26 Dec 2026. The eight batches contain 17, 16, 17, 18, 18, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html`, `build/review-sheets/batch6.html`, `build/review-sheets/batch7.html` and `build/review-sheets/batch8.html`.
+**Batches 1 to 9 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 73 in Batches 6 to 9 on 26 Dec 2026. The nine batches contain 17, 16, 17, 18, 18, 18, 18, 18 and 19 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html`, `build/review-sheets/batch6.html`, `build/review-sheets/batch7.html`, `build/review-sheets/batch8.html` and `build/review-sheets/batch9.html`.
 
 **Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
@@ -267,5 +267,31 @@ Eighteen quad, glute, calf and back-extension lifts. The local sheet is `build/r
 | Smith Machine Calf Raise | `smith-calf-raise` (libraryBatch8Extensions.ts) |
 | Donkey Calf Raise | `donkey-calf-raise` (libraryBatch8Extensions.ts) |
 | 45° Back Extension | `back-extension` (libraryBatch8Extensions.ts) |
+
+### Batch 9 (published 26 Dec 2026)
+
+Nineteen hamstring, hinge, core and carry lifts. The local sheet is `build/review-sheets/batch9.html`. The one-sided lifts light only the working side: the far obliques on the side bend and the suitcase carry. The two carries walk on the spot, and one rep is a step with each foot.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Single-Leg Romanian Deadlift | `single-leg-rdl` (libraryBatch9Hinges.ts) |
+| B-Stance Dumbbell RDL | `kickstand-rdl` (libraryBatch9Hinges.ts) |
+| Smith Machine Romanian Deadlift | `smith-rdl` (libraryBatch9Hinges.ts) |
+| Snatch-Grip Romanian Deadlift | `snatch-grip-rdl` (libraryBatch9Hinges.ts) |
+| Conventional Deadlift | `conventional-deadlift` (libraryBatch9Hinges.ts) |
+| Cable Pull-Through | `cable-pull-through` (libraryBatch9Hinges.ts) |
+| Kettlebell Swing | `kettlebell-swing` (libraryBatch9Hinges.ts) |
+| Nordic Hamstring Curl | `nordic-curl` (libraryBatch9Curls.ts) |
+| Glute-Ham Raise | `glute-ham-raise` (libraryBatch9Curls.ts) |
+| Stability Ball Leg Curl | `stability-ball-leg-curl` (libraryBatch9Curls.ts) |
+| Standing Cable Leg Curl | `cable-leg-curl` (libraryBatch9Curls.ts) |
+| Incline Reverse Crunch | `incline-reverse-crunch` (libraryBatch9Core.ts) |
+| Toes-to-Bar | `toes-to-bar` (libraryBatch9Core.ts) |
+| Weighted Decline Crunch | `weighted-decline-crunch` (libraryBatch9Core.ts) |
+| Kneeling Oblique Cable Crunch | `oblique-cable-crunch` (libraryBatch9Core.ts) |
+| Cable Woodchop | `cable-woodchop` (libraryBatch9Core.ts) |
+| Dumbbell Side Bend | `dumbbell-side-bend` (libraryBatch9Core.ts) |
+| Farmer's Carry | `farmer-carry` (libraryBatch9Carries.ts) |
+| Suitcase Carry | `suitcase-carry` (libraryBatch9Carries.ts) |
 
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
