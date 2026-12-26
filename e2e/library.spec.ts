@@ -26,7 +26,7 @@ for (const width of [390, 1280]) {
     test.describe('Library ' + width + ' ' + colorScheme, () => {
       test.use({ viewport: { width, height: 844 }, colorScheme });
 
-      test('the picker searches the library; a published demo plays, an exercise without one shows its muscles', async ({ page }) => {
+      test('the picker searches the library, plays the demos and swaps a lift in', async ({ page }) => {
         const picker = await swapOnPushA(page, 0);
         // the library's incline presses are among the best matches for Push A's first press
         await expect(picker.locator('section').first().getByText('Incline Barbell Bench Press')).toBeVisible();
@@ -46,12 +46,12 @@ for (const width of [390, 1280]) {
 
         await search.fill('pendulum');
         await expect(picker.locator('.picker-lift')).toHaveCount(1);
-        await expect(picker.locator('.picker-lift .demo-label')).toHaveCount(0);
+        // its demo is a draft until it's reviewed; it opens here either way
+        await expect(picker.locator('.picker-lift .demo-label')).toHaveText('Demo');
         await picker.locator('.picker-lift').click();
-        const map = picker.locator('.fd-map');
-        await expect(map).toBeVisible();
-        await expect(map.locator('.muscle-map')).toHaveAttribute('aria-label', /Works: .*Quads/);
-        await expect(map).toContainText('No animated demo for this exercise yet');
+        await expect(picker.locator('.picker-detail h3')).toContainText('Pendulum Squat');
+        await expect(picker.locator('.fd-player')).toBeVisible();
+        await expect(picker.locator('.fd-map')).toHaveCount(0);
         await expect(picker.locator('.body-grid')).toContainText('Illustrative % of MVIC');
         expect(await picker.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
         await picker.getByText('Use this').click();
@@ -84,9 +84,13 @@ for (const width of [390, 1280]) {
         expect(await picker.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
         await form.getByRole('button', { name: 'Create' }).click();
 
-        // its Form & science: the muscles it trains on the figure, its cues as typed
+        // its Form & science: no demo, so the muscles it trains on the figure, then its cues as typed
         await expect(picker.locator('.picker-detail h3')).toContainText('Viking Row');
-        await expect(picker.locator('.fd-map')).toBeVisible();
+        const map = picker.locator('.fd-map');
+        await expect(map).toBeVisible();
+        await expect(map.locator('.muscle-map')).toHaveAttribute('aria-label', /Works: .*Biceps/);
+        await expect(map).toContainText('No animated demo for this exercise yet');
+        await expect(picker.locator('.fd-player')).toHaveCount(0);
         await expect(picker.locator('.body-grid')).toContainText('Seat at 4. <b>Squeeze</b>');
         await expect(picker.locator('.body-grid b')).toHaveCount(0);
         await picker.getByText('Use this').click();
