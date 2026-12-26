@@ -268,4 +268,30 @@ Eighteen quad, glute, calf and back-extension lifts. The local sheet is `build/r
 | Donkey Calf Raise | `donkey-calf-raise` (libraryBatch8Extensions.ts) |
 | 45° Back Extension | `back-extension` (libraryBatch8Extensions.ts) |
 
+### Batch 9 (drafts)
+
+Nineteen hamstring, hinge, core and carry lifts. They're outside `CHECKED`, so the live site keeps showing the muscle figure for them. The local sheet is `build/review-sheets/batch9.html`. The one-sided lifts light only the working side: the far obliques on the side bend and the suitcase carry. The two carries walk on the spot, and one rep is a step with each foot.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Single-Leg Romanian Deadlift | `single-leg-rdl` (libraryBatch9Hinges.ts) |
+| B-Stance Dumbbell RDL | `kickstand-rdl` (libraryBatch9Hinges.ts) |
+| Smith Machine Romanian Deadlift | `smith-rdl` (libraryBatch9Hinges.ts) |
+| Snatch-Grip Romanian Deadlift | `snatch-grip-rdl` (libraryBatch9Hinges.ts) |
+| Conventional Deadlift | `conventional-deadlift` (libraryBatch9Hinges.ts) |
+| Cable Pull-Through | `cable-pull-through` (libraryBatch9Hinges.ts) |
+| Kettlebell Swing | `kettlebell-swing` (libraryBatch9Hinges.ts) |
+| Nordic Hamstring Curl | `nordic-curl` (libraryBatch9Curls.ts) |
+| Glute-Ham Raise | `glute-ham-raise` (libraryBatch9Curls.ts) |
+| Stability Ball Leg Curl | `stability-ball-leg-curl` (libraryBatch9Curls.ts) |
+| Standing Cable Leg Curl | `cable-leg-curl` (libraryBatch9Curls.ts) |
+| Incline Reverse Crunch | `incline-reverse-crunch` (libraryBatch9Core.ts) |
+| Toes-to-Bar | `toes-to-bar` (libraryBatch9Core.ts) |
+| Weighted Decline Crunch | `weighted-decline-crunch` (libraryBatch9Core.ts) |
+| Kneeling Oblique Cable Crunch | `oblique-cable-crunch` (libraryBatch9Core.ts) |
+| Cable Woodchop | `cable-woodchop` (libraryBatch9Core.ts) |
+| Dumbbell Side Bend | `dumbbell-side-bend` (libraryBatch9Core.ts) |
+| Farmer's Carry | `farmer-carry` (libraryBatch9Carries.ts) |
+| Suitcase Carry | `suitcase-carry` (libraryBatch9Carries.ts) |
+
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.

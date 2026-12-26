@@ -46,6 +46,10 @@ import { beltSquat, machineVSquat, pendulumSquat, reverseNordic, safetyBarSquat,
 import { deficitReverseLunge, reverseLunge, stepUp } from './libraryBatch8Lunges';
 import { cableHipAbduction, machineGluteKickback, machineHipThrust, reverseHyperextension, singleLegHipThrust, smithHipThrust } from './libraryBatch8Glutes';
 import { backExtension, donkeyCalfRaise, smithCalfRaise } from './libraryBatch8Extensions';
+import { cablePullThrough, conventionalDeadlift, kettlebellSwing, kickstandRdl, singleLegRdl, smithRdl, snatchGripRdl } from './libraryBatch9Hinges';
+import { cableLegCurl, gluteHamRaise, nordicCurl, stabilityBallLegCurl } from './libraryBatch9Curls';
+import { cableWoodchop, dumbbellSideBend, inclineReverseCrunch, obliqueCableCrunch, toesToBar, weightedDeclineCrunch } from './libraryBatch9Core';
+import { farmerCarry, suitcaseCarry } from './libraryBatch9Carries';
 
 /**
  * Every form demo, loaded at once: for the review sheet
@@ -223,4 +227,24 @@ export const ALL_DEMOS: Demo[] = [
   smithCalfRaise,
   donkeyCalfRaise,
   backExtension,
+  // batch 9 (drafts)
+  singleLegRdl,
+  kickstandRdl,
+  smithRdl,
+  snatchGripRdl,
+  conventionalDeadlift,
+  cablePullThrough,
+  kettlebellSwing,
+  nordicCurl,
+  gluteHamRaise,
+  stabilityBallLegCurl,
+  cableLegCurl,
+  inclineReverseCrunch,
+  toesToBar,
+  weightedDeclineCrunch,
+  obliqueCableCrunch,
+  cableWoodchop,
+  dumbbellSideBend,
+  farmerCarry,
+  suitcaseCarry,
 ];

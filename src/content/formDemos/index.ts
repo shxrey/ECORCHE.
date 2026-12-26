@@ -400,6 +400,26 @@ const machineGluteKickback = entry('machine-glute-kickback', () => import('./lib
 const smithCalfRaise = entry('smith-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.smithCalfRaise));
 const donkeyCalfRaise = entry('donkey-calf-raise', () => import('./libraryBatch8Extensions').then((m) => m.donkeyCalfRaise));
 const backExtension = entry('back-extension', () => import('./libraryBatch8Extensions').then((m) => m.backExtension));
+// batch 9 (hamstrings, hinges, core and carries): drafts until they’re reviewed
+const singleLegRdl = entry('single-leg-rdl', () => import('./libraryBatch9Hinges').then((m) => m.singleLegRdl));
+const kickstandRdl = entry('kickstand-rdl', () => import('./libraryBatch9Hinges').then((m) => m.kickstandRdl));
+const smithRdl = entry('smith-rdl', () => import('./libraryBatch9Hinges').then((m) => m.smithRdl));
+const snatchGripRdl = entry('snatch-grip-rdl', () => import('./libraryBatch9Hinges').then((m) => m.snatchGripRdl));
+const conventionalDeadlift = entry('conventional-deadlift', () => import('./libraryBatch9Hinges').then((m) => m.conventionalDeadlift));
+const cablePullThrough = entry('cable-pull-through', () => import('./libraryBatch9Hinges').then((m) => m.cablePullThrough));
+const kettlebellSwing = entry('kettlebell-swing', () => import('./libraryBatch9Hinges').then((m) => m.kettlebellSwing));
+const nordicCurl = entry('nordic-curl', () => import('./libraryBatch9Curls').then((m) => m.nordicCurl));
+const gluteHamRaise = entry('glute-ham-raise', () => import('./libraryBatch9Curls').then((m) => m.gluteHamRaise));
+const stabilityBallLegCurl = entry('stability-ball-leg-curl', () => import('./libraryBatch9Curls').then((m) => m.stabilityBallLegCurl));
+const cableLegCurl = entry('cable-leg-curl', () => import('./libraryBatch9Curls').then((m) => m.cableLegCurl));
+const inclineReverseCrunch = entry('incline-reverse-crunch', () => import('./libraryBatch9Core').then((m) => m.inclineReverseCrunch));
+const toesToBar = entry('toes-to-bar', () => import('./libraryBatch9Core').then((m) => m.toesToBar));
+const weightedDeclineCrunch = entry('weighted-decline-crunch', () => import('./libraryBatch9Core').then((m) => m.weightedDeclineCrunch));
+const obliqueCableCrunch = entry('oblique-cable-crunch', () => import('./libraryBatch9Core').then((m) => m.obliqueCableCrunch));
+const cableWoodchop = entry('cable-woodchop', () => import('./libraryBatch9Core').then((m) => m.cableWoodchop));
+const dumbbellSideBend = entry('dumbbell-side-bend', () => import('./libraryBatch9Core').then((m) => m.dumbbellSideBend));
+const farmerCarry = entry('farmer-carry', () => import('./libraryBatch9Carries').then((m) => m.farmerCarry));
+const suitcaseCarry = entry('suitcase-carry', () => import('./libraryBatch9Carries').then((m) => m.suitcaseCarry));
 
 const DEMOS: Record<string, DemoEntry[]> = {
   'push-a1': [cableInclinePress],
@@ -600,6 +620,26 @@ const DEMOS: Record<string, DemoEntry[]> = {
   'smith-calf-raise': [smithCalfRaise],
   'donkey-calf-raise': [donkeyCalfRaise],
   'back-extension': [backExtension],
+  // batch 9 (drafts)
+  'single-leg-rdl': [singleLegRdl],
+  'kickstand-rdl': [kickstandRdl],
+  'smith-rdl': [smithRdl],
+  'snatch-grip-rdl': [snatchGripRdl],
+  'conventional-deadlift': [conventionalDeadlift],
+  'cable-pull-through': [cablePullThrough],
+  'kettlebell-swing': [kettlebellSwing],
+  'nordic-curl': [nordicCurl],
+  'glute-ham-raise': [gluteHamRaise],
+  'stability-ball-leg-curl': [stabilityBallLegCurl],
+  'cable-leg-curl': [cableLegCurl],
+  'incline-reverse-crunch': [inclineReverseCrunch],
+  'toes-to-bar': [toesToBar],
+  'weighted-decline-crunch': [weightedDeclineCrunch],
+  'oblique-cable-crunch': [obliqueCableCrunch],
+  'cable-woodchop': [cableWoodchop],
+  'dumbbell-side-bend': [dumbbellSideBend],
+  'farmer-carry': [farmerCarry],
+  'suitcase-carry': [suitcaseCarry],
 };
 
 export const SHOW_DRAFTS = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
