@@ -204,7 +204,7 @@ export const ALL_DEMOS: Demo[] = [
   wideGripCableRow,
   machinePullover,
   ...BATCH7,
-  // batch 8 (drafts)
+  // batch 8
   safetyBarSquat,
   pendulumSquat,
   machineVSquat,

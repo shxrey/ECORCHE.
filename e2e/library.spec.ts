@@ -46,7 +46,6 @@ for (const width of [390, 1280]) {
 
         await search.fill('pendulum');
         await expect(picker.locator('.picker-lift')).toHaveCount(1);
-        // its demo is a draft until it's reviewed; it opens here either way
         await expect(picker.locator('.picker-lift .demo-label')).toHaveText('Demo');
         await picker.locator('.picker-lift').click();
         await expect(picker.locator('.picker-detail h3')).toContainText('Pendulum Squat');
