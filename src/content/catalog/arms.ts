@@ -168,7 +168,7 @@ export const BICEPS: readonly CatalogEntry[] = [
     pattern: 'curl',
     equipment: 'cable',
     rx: [3, '10-15', '0-1'],
-    cues: 'Hold a single handle from a low pulley and take a step back so the cable pulls from slightly behind your hand. Curl up, turning your pinky up at the top, and lower to a straight arm. Both arms make one set.',
+    cues: 'Hold a single handle from a low pulley, face away and take a step forward so the cable pulls from slightly behind your hand. Curl up, turning your pinky up at the top, and lower to a straight arm. Both arms make one set.',
     act: [['Biceps', 'bicep', 84], ['Brachialis', 'forearm', 48]],
     science: 'One arm at a time lets you set the cable’s angle for your own arm, with tension through the whole curl.',
   },
