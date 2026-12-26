@@ -61,6 +61,14 @@ Add its id to `CHECKED` in `src/content/formDemos/index.ts` (remove it to hide t
 | Legs | Dumbbell Romanian Deadlifts (B4) | `dumbbell-rdl` |
 | Legs | Reverse Barbell Curls (B7) | `reverse-wrist-curl` |
 
+## Live 3D (prototype, four lifts)
+
+`bench-press`, `back-squat`, `wide-pulldown` and `barbell-rdl` (the ids in `src/content/formDemos/three.ts`) play on a live 3D stage; every other demo, and these where the browser has no WebGL 2 or only a slow software one, plays as the flat drawing. The movement, tempo, steps, mistakes and words are the demo's own: `src/lib/formDemo/three/` only draws its `Pose`.
+
+- `lifts.ts`: each lift's equipment, joint angles, step marks and which joints a mistake rings. `three.test.ts` checks they match the demo.
+- `mannequin.data.ts` is generated: change `scripts/mannequin/anatomy.ts` and run `npx tsx scripts/mannequin.ts` (`--fast` for a rough one).
+- `npx tsx scripts/form-demo-3d-preview.ts` packs all four into one page to try (`build/3d-prototype-proof/index.html`; run a build first for the site's fonts).
+
 ## Choices made where the program's text left one
 
 These are how the demos read the program. Say if any should change.

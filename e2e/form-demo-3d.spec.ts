@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test';
+import { card, expand, openPage } from './helpers';
+
+/**
+ * The live 3D stage (src/lib/formDemo/three/) that four lifts' form demos
+ * play on: its overlay's buttons, its angles, its mistakes, what it loads and
+ * when, and the flat drawing in its place where there's no WebGL.
+ */
+
+const player = (page: Page) => page.locator('dialog.science-panel .fd-player');
+
+/** The test machines draw WebGL in software, which the player turns down (the flat drawing is smoother there): here, let it through. */
+async function allowSoftwareGL(page: Page) {
+  await page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
+      const gl = own.call(this, kind, kind === 'webgl2' ? { ...o, failIfMajorPerformanceCaveat: false } : o);
+      if (kind === 'webgl2') ((window as unknown as { __gl: unknown[] }).__gl ??= []).push(gl);
+      return gl;
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
+
+async function openSquat(page: Page) {
+  await openPage(page, '/train#legsA');
+  await expand(page, 'legs-a2');
+  await card(page, 'legs-a2').getByRole('button', { name: 'Form & science' }).click();
+  await expect(player(page)).toBeVisible();
+}
+
+test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed, and all of it gone on closing', async ({ page }) => {
+  test.slow(); // drawn in software here
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // (the visit counter's script is served by Vercel, so it's missing here)
+  page.on('console', (m) => m.type() === 'error' && !`${m.text()} ${m.location().url}`.includes('/_vercel/') && errors.push(m.text()));
+  await allowSoftwareGL(page);
+  await openSquat(page);
+  const stage = player(page).locator('.fd3-stage');
+  await expect(stage).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await expect(player(page).locator('.fd-view')).toHaveCount(0);
+
+  // the joint angles, over the picture as text
+  await expect(stage.locator('.fd3-angle').first()).toContainText('53° → 169°');
+
+  // a step's badge on the body does what its row in the list does
+  await stage.getByRole('button', { name: 'Step 1: Set up' }).click();
+  await expect(player(page).getByRole('button', { name: /^1\s*Set up/ })).toHaveAttribute('aria-current', 'step');
+  await expect(player(page).locator('.fd-phase-name')).toHaveText('Stand');
+  await expect(stage.locator('.fd3-angle').first()).toContainText('169°');
+
+  // the set angles, and turning by hand
+  const side = player(page).getByRole('button', { name: 'Side', exact: true });
+  await side.click();
+  await expect(side).toHaveAttribute('aria-pressed', 'true');
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(side).toHaveAttribute('aria-pressed', 'false');
+
+  // a mistake: named on the picture, its joints ringed, the steps put away
+  await player(page).getByRole('radio', { name: 'Heels lifting' }).click();
+  await stage.scrollIntoViewIfNeeded(); // it draws only while it's on the screen
+  await expect(stage.locator('.fd3-callout')).toContainText('Heels lifting');
+  await expect(stage.locator('.fd3-badge').first()).toBeHidden();
+  await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');
+
+  // Play runs it, and closing the panel hands the graphics card back
+  await player(page).getByRole('button', { name: 'Play' }).click();
+  await expect(player(page).locator('.fd-phase-name')).toHaveText('Lower');
+  await page.keyboard.press('Escape');
+  await expect(player(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __gl: WebGL2RenderingContext[] }).__gl.every((gl) => !gl || gl.isContextLost()))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('without WebGL the flat drawing plays instead', async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
+      return kind.startsWith('webgl') ? null : own.call(this, kind, o);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await openSquat(page);
+  await expect(player(page).getByRole('img')).toHaveCount(2);
+  await expect(player(page).locator('.fd-view path').first()).toBeAttached();
+  await expect(player(page).locator('.fd3')).toHaveCount(0);
+  await player(page).getByRole('radio', { name: 'Heels lifting' }).click();
+  await expect(player(page).locator('.fd-ghost').first()).toBeAttached();
+  await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · dashed = right form');
+});
+
+test('the 3D code loads only when a 3D demo opens', async ({ page }) => {
+  await allowSoftwareGL(page);
+  const three = () =>
+    page.evaluate(async () => {
+      const files = performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\/_next\/static\/.*\.(js|css)/.test(n));
+      const held = await Promise.all([...new Set(files)].map(async (f) => ((await (await fetch(f)).text()).includes('fd3-') ? 1 : 0)));
+      return held.reduce<number>((a, b) => a + b, 0);
+    });
+  await openPage(page, '/train#legsA');
+  await expand(page, 'legs-a2');
+  expect(await three()).toBe(0);
+  await card(page, 'legs-a2').getByRole('button', { name: 'Form & science' }).click();
+  await expect(player(page).locator('.fd3-stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  expect(await three()).toBeGreaterThan(0);
+});

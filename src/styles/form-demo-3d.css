@@ -1,0 +1,132 @@
+/* The form demo's live 3D stage (FormDemoStage3D.tsx, src/lib/formDemo/three/):
+   the studio's backdrop, the coaching overlay over the picture, and the angle
+   buttons. Loaded with the 3D code, never on a page's first load. The
+   overlay's elements are made and placed by three/hud.ts. */
+
+.fd3 {
+  --fd3-back: #0A0B09;
+  --fd3-glow: #33372F;
+  --fd3-tag: rgba(12, 14, 10, 0.78);
+  --fd3-edge: rgba(255, 255, 255, 0.13);
+  --fd3-halo: rgba(8, 9, 6, 0.7);
+  margin-top: 14px;
+}
+:root[data-theme='light'] .fd3 {
+  --fd3-back: #D9D7CD;
+  --fd3-glow: #FBFAF6;
+  --fd3-tag: rgba(255, 255, 255, 0.86);
+  --fd3-edge: rgba(20, 24, 14, 0.16);
+  --fd3-halo: rgba(250, 249, 244, 0.8);
+}
+
+.fd3-stage {
+  position: relative; overflow: hidden; isolation: isolate; width: 100%; aspect-ratio: 13 / 10; max-height: min(62vh, 640px); min-height: 300px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-lg); cursor: grab;
+  background: radial-gradient(72% 78% at 50% 44%, var(--fd3-glow) 0%, var(--fd3-back) 100%);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: border-color 0.2s;
+}
+.fd3-stage * { box-sizing: border-box; }
+.fd3-stage:active { cursor: grabbing; }
+.fd3-stage[data-held] { border-color: var(--accent); }
+.fd3-stage:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+.fd3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.35s ease-out; }
+.fd3-stage[data-ready] .fd3-canvas { opacity: 1; }
+.fd3-wait {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-dim);
+  font: 500 12px var(--font-mono);
+}
+.fd3-stage[data-ready] .fd3-wait { display: none; }
+.fd3-hint {
+  position: absolute; right: 12px; bottom: 10px; margin: 0; z-index: 2; pointer-events: none;
+  color: var(--ink-dim); font: 500 11px var(--font-mono); transition: opacity 0.4s;
+}
+.fd3-stage:not([data-ready]) .fd3-hint, .fd3-hint[data-off] { opacity: 0; }
+
+/* ---------- the overlay ---------- */
+.fd3-hud { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.35s 0.1s; }
+.fd3-stage[data-ready] .fd3-hud { opacity: 1; }
+.fd3-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.fd3-lines path, .fd3-lines line, .fd3-lines circle { vector-effect: non-scaling-stroke; }
+
+.fd3-way { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 4.5; stroke-linecap: round; opacity: 0.72; }
+.fd3-way.bad { stroke: var(--danger-bright); opacity: 0.95; }
+.fd3-path.off .fd3-way:not(.bad) { opacity: 0.34; }
+.fd3-way-dot { fill: var(--ink); stroke: var(--fd3-halo); stroke-width: 2; }
+.fd3-path.off .fd3-way-dot { fill: var(--danger-bright); }
+.fd3-plumb { fill: none; stroke: var(--ink-dim); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.8; }
+.fd3-plumb-t {
+  fill: var(--ink-dim); font: 600 9.5px var(--font-mono); letter-spacing: 0.1em; text-anchor: middle;
+  paint-order: stroke; stroke: var(--fd3-halo); stroke-width: 3px; stroke-linejoin: round;
+}
+
+.fd3-wedge { fill: var(--ink); opacity: 0.12; }
+.fd3-arms { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 0.5; }
+.fd3-sweep { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.fd3-lead { stroke: var(--ink-muted); stroke-width: 1; }
+.fd3-lead.bad { stroke: var(--danger-bright); stroke-width: 1.4; }
+
+.fd3-hud > :is(div, button) { position: absolute; left: 0; top: 0; will-change: transform; }
+.fd3-angle {
+  padding: 4px 8px 5px; border: 1px solid var(--fd3-edge); border-radius: 8px; background: var(--fd3-tag);
+  font-family: var(--font-mono); white-space: nowrap;
+}
+.fd3-angle-now { display: flex; align-items: baseline; gap: 7px; }
+.fd3-angle-now span { color: var(--ink-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+/* room for three digits, so the label doesn't twitch as the angle changes */
+.fd3-angle-now b { min-width: 4ch; color: var(--ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.fd3-angle-range { margin-top: 1px; color: var(--ink-dim); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+[data-small='true'] .fd3-angle { padding: 3px 6px 4px; border-radius: 7px; }
+[data-small='true'] .fd3-angle-now { gap: 5px; }
+[data-small='true'] .fd3-angle-now span { font-size: 9px; letter-spacing: 0.06em; }
+[data-small='true'] .fd3-angle-now b { font-size: 12.5px; }
+[data-small='true'] .fd3-angle-range { font-size: 9px; }
+
+.fd3-badge {
+  display: inline-flex; align-items: center; height: 24px; min-width: 24px; padding: 0; border: 0; border-radius: 12px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 0 0 2px var(--fd3-halo); cursor: pointer; pointer-events: auto;
+  font: 700 12px/1 var(--font-mono); touch-action: manipulation;
+}
+/* a finger-sized target round a small badge */
+.fd3-badge::before { content: ''; position: absolute; inset: -9px; border-radius: 22px; }
+.fd3-badge-n { width: 24px; text-align: center; }
+.fd3-badge-t { display: none; padding-right: 10px; font: 700 11.5px/1 var(--font-body); white-space: nowrap; }
+.fd3-badge.on { background: var(--accent-bright); }
+:root[data-theme='light'] .fd3-badge.on { background: var(--accent); }
+.fd3-badge.on .fd3-badge-t { display: inline; }
+.fd3-badge:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+
+.fd3-ring-line { fill: none; stroke: var(--danger); stroke-width: 2.4; }
+.fd3-ring-wave { fill: none; stroke: var(--danger-bright); stroke-width: 1.6; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.fd3-ring.live .fd3-ring-wave { animation: fd3-wave 1.3s ease-out infinite; }
+@keyframes fd3-wave {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.55); }
+}
+.fd3-callout {
+  display: grid; gap: 1px; max-width: 210px; padding: 6px 10px 7px; border-radius: 9px;
+  background: #C4242C; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.fd3-callout b { font: 700 12.5px/1.25 var(--font-body); }
+.fd3-callout span { font: 500 11px/1.3 var(--font-mono); }
+
+/* ---------- the angle buttons ---------- */
+.fd3-views { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 36px; }
+.fd3-views button {
+  min-height: 36px; padding: 0 13px; border: 1px solid var(--border-strong); border-radius: var(--radius-full);
+  background: transparent; color: var(--ink-muted); font: 600 12px var(--font-mono); cursor: pointer; touch-action: manipulation;
+}
+.fd3-views button:hover { color: var(--ink); }
+.fd3-views button[aria-pressed='true'] { background: var(--bg-card-hover); border-color: var(--ink-muted); color: var(--ink); }
+.fd3-views .reset { margin-left: auto; }
+.fd3-views button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .fd3-stage { aspect-ratio: 1 / 1.08; max-height: 68vh; }
+  .fd3-views button { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd3-ring.live .fd3-ring-wave { animation: none; opacity: 0.5; transform: scale(1.22); }
+  .fd3-canvas, .fd3-hud, .fd3-hint { transition: none; }
+}

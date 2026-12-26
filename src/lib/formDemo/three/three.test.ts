@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { IN_3D } from '@/content/formDemos/three';
+import { ALL_DEMOS } from '@/content/formDemos/all';
+import type { Pose } from '../body';
+import { progressOf, phaseAt, repLength, tempoOf, type Demo } from '../demo';
+import { dist, type V3 } from '../math';
+import type { MuscleId } from '../muscles';
+import { arcAngle, LIFTS } from './lifts';
+import { unpackFigure } from './mannequin';
+import { FIGURE } from './mannequin.data';
+import { BONE_COUNT, restBones, restPose, sideBone, skinMatrices, trunkBone } from './skeleton';
+
+/** The 3D form demos: the mannequin's packed skin, the bones that move it, and what each lift pins to it. */
+
+const demos = ALL_DEMOS.filter((d) => IN_3D.has(d.id));
+const figure = unpackFigure();
+const at = figure.geometry.getAttribute('position');
+
+/** Every moment worth looking at: 9 through the rep, in every mode. */
+const moments = (d: Demo): { mode: string; P: Pose; right: Pose }[] =>
+  ['right', ...d.mistakes.map((m) => m.id)].flatMap((mode) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const pose = (m: string) => {
+        const t = tempoOf(d, m);
+        const ph = phaseAt((i / 9) * repLength(tempoOf(d, mode)), t);
+        return d.pose(progressOf(ph), m, ph.k);
+      };
+      return { mode, P: pose(mode), right: pose('right') };
+    }),
+  );
+
+/** Where a point of the resting body goes when bone b carries it. */
+const carry = (M: Float32Array, b: number, p: V3): V3 => [0, 1, 2].map((r) => M[16 * b + r] * p[0] + M[16 * b + 4 + r] * p[1] + M[16 * b + 8 + r] * p[2] + M[16 * b + 12 + r]) as unknown as V3;
+
+describe('the mannequin', () => {
+  test('its skin is whole: both halves, sound weights, within a phone-sized budget', () => {
+    const n = at.count;
+    assert.ok(n > 20000 && n < 40000, `${n} points`);
+    assert.equal(figure.geometry.getIndex()!.count, FIGURE.triangles * 6);
+    const weights = figure.geometry.getAttribute('skinWeight').array as Uint8Array;
+    const bones = figure.geometry.getAttribute('skinIndex').array as Uint8Array;
+    for (let i = 0; i < n; i++) {
+      assert.equal(weights[4 * i] + weights[4 * i + 1] + weights[4 * i + 2] + weights[4 * i + 3], 255);
+      for (let k = 0; k < 4; k++) assert.ok(bones[4 * i + k] < BONE_COUNT);
+    }
+    let top = 0;
+    for (let i = 0; i < n; i++) top = Math.max(top, at.getY(i));
+    assert.ok(top > 174 && top < 182, `${top} cm tall`);
+  });
+
+  test('has every muscle the 3D demos light, on both sides', () => {
+    for (const id of new Set(demos.flatMap((d) => d.muscles.map((m) => m.m)))) {
+      const depth = figure.muscle(id as MuscleId);
+      const lit = { R: 0, L: 0 };
+      for (let i = 0; i < depth.length; i++) if (depth[i] > 150 && figure.side[i]) lit[figure.side[i] > 0 ? 'R' : 'L']++;
+      assert.ok(lit.R > 20 && lit.R === lit.L, `${id}: ${lit.R} and ${lit.L} points`);
+    }
+  });
+});
+
+describe('the bones', () => {
+  test('leave the resting body where it is', () => {
+    const M = skinMatrices(restPose(), {}, new Float32Array(16 * BONE_COUNT));
+    for (const b of restBones().bones) {
+      const p: V3 = [b.p.x, b.p.y, b.p.z];
+      for (let i = 0; i < BONE_COUNT; i++) assert.ok(dist(carry(M, i, p), p) < 0.01);
+    }
+  });
+
+  test('carry the joints to where every pose of every 3D demo has them', () => {
+    const rest = restPose();
+    const M = new Float32Array(16 * BONE_COUNT);
+    for (const d of demos)
+      for (const { mode, P } of moments(d)) {
+        skinMatrices(P, LIFTS[d.id].grip, M);
+        for (const x of M) assert.ok(Number.isFinite(x));
+        const near = (what: string, b: number, from: V3, to: V3, by: number) => {
+          const off = dist(carry(M, b, from), to);
+          assert.ok(off < by, `${d.id} ${mode}: ${what} is ${off.toFixed(1)} cm off`);
+        };
+        near('head', trunkBone('head'), rest.head, P.head, 1);
+        for (const s of ['R', 'L'] as const) {
+          near('knee', sideBone('shin', s), rest.legs[s].knee, P.legs[s].knee, 0.5);
+          near('ankle', sideBone('shin', s), rest.legs[s].ankle, P.legs[s].ankle, 0.5);
+          near('elbow', sideBone('upper2', s), rest.arms[s].e, P.arms[s].e, 0.5);
+          near('grip', sideBone('hand', s), rest.arms[s].h, P.arms[s].h, 1.5);
+        }
+      }
+  });
+});
+
+describe('the 3D lifts', () => {
+  test('are the ones the player is told about', () => {
+    assert.deepEqual(new Set(Object.keys(LIFTS)), IN_3D);
+    assert.equal(demos.length, IN_3D.size);
+  });
+
+  test('mark every step and ring every mistake, on a joint that really strays', () => {
+    for (const d of demos) {
+      const lift = LIFTS[d.id];
+      assert.equal(lift.marks.length, d.steps.length, `${d.id}: a mark for each step`);
+      assert.deepEqual(Object.keys(lift.faults).sort(), d.mistakes.map((m) => m.id).sort(), `${d.id}: a ring for each mistake`);
+      for (const m of d.mistakes) {
+        const fault = lift.faults[m.id];
+        if (fault.arc) assert.ok(lift.arcs.some((a) => a.id === fault.arc));
+        if (fault.always) continue;
+        const strays = Math.max(
+          ...moments(d)
+            .filter((x) => x.mode === m.id)
+            .flatMap(({ P, right }) => fault.at(P, 'R').map((p, i) => dist(p, fault.at(right, 'R')[i]))),
+        );
+        assert.ok(strays > 2, `${d.id} ${m.id}: the ringed joint moves only ${strays.toFixed(1)} cm`);
+      }
+      for (const a of lift.arcs) {
+        const v = arcAngle(a, d.pose(0.5, 'right', 'ecc'), 'R');
+        assert.ok(v > 5 && v < 180, `${d.id} ${a.id}: ${v}°`);
+      }
+    }
+  });
+});
