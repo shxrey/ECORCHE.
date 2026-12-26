@@ -243,4 +243,29 @@ Eighteen arm and forearm lifts: nine curls, eight triceps lifts and a wrist exte
 | Reverse-Grip Pushdown | `reverse-grip-pushdown` (libraryBatch7Triceps.ts) |
 | Dumbbell Wrist Extension | `dumbbell-wrist-extension` (libraryBatch7Pads.ts) |
 
+### Batch 8 (drafts)
+
+Eighteen quad, glute, calf and back-extension lifts. They're outside `CHECKED`, so the live site keeps showing the muscle figure for them. The local sheet is `build/review-sheets/batch8.html`. Glute lifts are seen from an angle that keeps the thigh from covering the glute, and the two calf raises have a close-up.
+
+| Library exercise | Demo id (file) |
+|---|---|
+| Safety Bar Squat | `safety-bar-squat` (libraryBatch8Squats.ts) |
+| Pendulum Squat | `pendulum-squat` (libraryBatch8Squats.ts) |
+| V-Squat Machine | `machine-v-squat` (libraryBatch8Squats.ts) |
+| Belt Squat | `belt-squat` (libraryBatch8Squats.ts) |
+| Sissy Squat | `sissy-squat` (libraryBatch8Squats.ts) |
+| Reverse Nordic Curl | `reverse-nordic` (libraryBatch8Squats.ts) |
+| Dumbbell Reverse Lunge | `reverse-lunge` (libraryBatch8Lunges.ts) |
+| Deficit Reverse Lunge | `deficit-reverse-lunge` (libraryBatch8Lunges.ts) |
+| Dumbbell Step-Up | `step-up` (libraryBatch8Lunges.ts) |
+| Machine Hip Thrust | `machine-hip-thrust` (libraryBatch8Glutes.ts) |
+| Smith Machine Hip Thrust | `smith-hip-thrust` (libraryBatch8Glutes.ts) |
+| Single-Leg Hip Thrust | `single-leg-hip-thrust` (libraryBatch8Glutes.ts) |
+| Reverse Hyperextension | `reverse-hyperextension` (libraryBatch8Glutes.ts) |
+| Standing Cable Hip Abduction | `cable-hip-abduction` (libraryBatch8Glutes.ts) |
+| Machine Glute Kickback | `machine-glute-kickback` (libraryBatch8Glutes.ts) |
+| Smith Machine Calf Raise | `smith-calf-raise` (libraryBatch8Extensions.ts) |
+| Donkey Calf Raise | `donkey-calf-raise` (libraryBatch8Extensions.ts) |
+| 45° Back Extension | `back-extension` (libraryBatch8Extensions.ts) |
+
 Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
