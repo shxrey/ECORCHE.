@@ -6,7 +6,7 @@ The steps and mistakes are form advice for real people, so a demo stays a draft 
 
 **Status (2 Dec 2026): all 37 are published.** At your request, Claude read every demo's steps and mistakes against the program's cues, fixed two (the overhead rope extension's "back arching" now says the long head stretches less, and the squat says "sit back and down", as the program does), settled the six choices below, and published them all. If you spot something wrong in one, tell Claude what to change, or take it off the live site by removing its id from `CHECKED`.
 
-Batches 1 to 5 add 86 approved library demos to the 37 protocol demos. That makes 123 unique published demos. Three library lifts share protocol demos, so 89 of 162 catalog lifts have a published demo and 73 still need one.
+Batches 1 to 6 add 104 approved library demos to the 37 protocol demos. That makes 141 unique published demos. Three library lifts share protocol demos, so 107 of 162 catalog lifts have a published demo and 55 still need one.
 
 ## How to check one (a new demo, or one you want to look at again)
 
@@ -74,7 +74,7 @@ These are how the demos read the program. Say if any should change.
 
 ## The bigger library (Phase 2)
 
-**Batches 1 to 5 are published.** The author reviewed and approved all 86 on 22 Dec 2026. The five batches contain 17, 16, 17, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html` and `phase2-batch5-review.html`.
+**Batches 1 to 6 are published.** The author reviewed and approved the 86 in Batches 1 to 5 on 22 Dec 2026 and the 18 in Batch 6 on 26 Dec 2026. The six batches contain 17, 16, 17, 18, 18 and 18 demos respectively. Each uses its exercise ID from `src/content/catalog/`. The local review sheets are `phase2-demos-review.html` for Batches 1 and 2, then `phase2-batch3-review.html`, `phase2-batch4-review.html`, `phase2-batch5-review.html` and `build/review-sheets/batch6.html`.
 
 **Later batches start as drafts**, outside `CHECKED`, until you've reviewed them. While a demo is a draft, the live site shows its exercise's muscles on the figure instead (`FormDemoOrMap`). Review a batch on one page with `npx tsx scripts/form-demo-sheet.tsx form-demos.html <ids>`, giving its demo ids (the file is gitignored; a batch is about 4 MB and opens in the app's own browser too), then publish each one you're happy with by adding its id to `CHECKED`.
 
@@ -193,11 +193,9 @@ The selection uses [Strength Level community lift counts](https://strengthlevel.
 | Machine Crunch | `machine-crunch` (libraryBatch5Core.ts) |
 | Lying Leg Raise | `lying-leg-raise` (libraryBatch5Core.ts) |
 
-Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
+### Batch 6 (published 26 Dec 2026)
 
-### Batch 6 (Draft)
-
-Local sheet `build/review-sheets/batch6.html`. All 18 stay outside `CHECKED`. Angles run from the right side (0°) toward the front (90°). One-sided lifts show the right side unless specified.
+Local sheet `build/review-sheets/batch6.html`. Angles run from the right side (0°) toward the front (90°). One-sided lifts show the right side unless specified.
 
 | Library exercise | Demo id (file) | Camera and setup |
 |---|---|---|
@@ -219,3 +217,5 @@ Local sheet `build/review-sheets/batch6.html`. All 18 stay outside `CHECKED`. An
 | Standing Single-Arm Cable Row | `single-arm-cable-row` (libraryBatch6Pulls.ts) | 28° · split stance, chest-high neutral handle |
 | Wide-Grip Cable Row | `wide-grip-cable-row` (libraryBatch6Pulls.ts) | −62° (13° above, rear view of mid back) · seated low cable, wide pronated bar |
 | Machine Pullover | `machine-pullover` (libraryBatch6Pulls.ts) | 18° · shoulder pivot, elbow pads, relaxed grip |
+
+Three library exercises are the same movement as a published demo and show it: `standing-calf-raise`, `seated-calf-raise` and `close-grip-pulldown`. A library exercise may show only a published demo or its own draft (`formDemos.test.ts`). The library's demos place limbs by their bones' directions (`limbs.ts`), so every pose is reachable.
