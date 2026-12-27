@@ -49,6 +49,12 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   await expect(player(page).locator('.fd-phase-name')).toHaveText('Stand');
   await expect(stage.locator('.fd3-angle').first()).toContainText('169°');
 
+  // the timeline's marker runs under the phases' names, never through them
+  const marker = player(page).locator('.fd-tl-head');
+  const names = player(page).locator('.fd-tl-segs');
+  const foot = async (l: typeof names) => ((b) => b!.y + b!.height)(await l.boundingBox());
+  expect((await marker.boundingBox())!.y).toBeGreaterThanOrEqual(await foot(names));
+
   // the set angles, and turning by hand
   const side = player(page).getByRole('button', { name: 'Side', exact: true });
   await side.click();
@@ -63,6 +69,20 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   await expect(stage.locator('.fd3-callout')).toContainText('Heels lifting');
   await expect(stage.locator('.fd3-badge').first()).toBeHidden();
   await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');
+
+  // knees caving in: two rings, side by side
+  await player(page).getByRole('radio', { name: 'Knees caving in' }).click();
+  await player(page).getByRole('slider', { name: 'Position in the rep' }).fill('820');
+  await player(page).getByRole('button', { name: 'Front', exact: true }).click();
+  await stage.scrollIntoViewIfNeeded();
+  const rings = stage.locator('.fd3-ring:visible .fd3-ring-line');
+  await expect(rings).toHaveCount(2);
+  await expect
+    .poll(async () => {
+      const [a, b] = await rings.evaluateAll((all) => all.map((c) => ['cx', 'cy', 'r'].map((k) => Number(c.getAttribute(k)))));
+      return Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2];
+    })
+    .toBeGreaterThan(0);
 
   // Play runs it, and closing the panel hands the graphics card back
   await player(page).getByRole('button', { name: 'Play' }).click();

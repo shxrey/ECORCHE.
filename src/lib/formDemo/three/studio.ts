@@ -10,7 +10,6 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Scene,
-  ShaderMaterial,
   ShadowMaterial,
   SRGBColorSpace,
   Vector3,
@@ -65,8 +64,9 @@ export class Studio {
   private readonly rimA = new DirectionalLight('#DCE8E2', 2);
   private readonly rimB = new DirectionalLight('#F1E6D6', 1);
   private readonly fill = new HemisphereLight('#FFFFFF', '#222222', 1);
-  private readonly grid: ShaderMaterial;
-  private readonly shade: ShadowMaterial;
+  /** the floor, all in one: the shadow it takes over its grid and pool of light */
+  private readonly shade = new ShadowMaterial({ depthWrite: false });
+  private readonly grid = { uInk: { value: new Color() }, uPower: { value: 0.2 }, uPool: { value: new Color() }, uPoolPower: { value: 0 }, uMid: { value: new Vector3() } };
   private readonly plane = new PlaneGeometry(1, 1);
   private env: WebGLRenderTarget | null = null;
   private envLight: boolean | null = null;
@@ -88,56 +88,53 @@ export class Studio {
     sh.normalBias = 1.1;
     sh.radius = 5;
 
-    this.grid = new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { uInk: { value: new Color() }, uPower: { value: 0.2 }, uPool: { value: new Color() }, uPoolPower: { value: 0 }, uMid: { value: new Vector3() } },
-      vertexShader: /* glsl */ `
-        varying vec3 vAt;
-        void main() {
-          vec4 w = modelMatrix * vec4(position, 1.0);
-          vAt = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uInk;
-        uniform vec3 uPool;
-        uniform vec3 uMid;
-        uniform float uPower;
-        uniform float uPoolPower;
-        varying vec3 vAt;
-        float lines(vec2 p, float every, float wide) {
-          vec2 q = p / every;
-          vec2 w = fwidth(q);
-          vec2 d = abs(fract(q - 0.5) - 0.5);
-          vec2 l = 1.0 - smoothstep(wide * w * 0.5, wide * w * 0.5 + w, d);
-          // lines too close together to tell apart fade out instead of shimmering
-          l *= 1.0 - smoothstep(0.25, 0.6, w);
-          return max(l.x, l.y);
-        }
-        void main() {
-          float far = length(vAt.xz - uMid.xz);
-          float fade = 1.0 - smoothstep(40.0, 210.0, far);
-          float g = max(lines(vAt.xz, 100.0, 1.1), lines(vAt.xz, 25.0, 0.7) * 0.42) * uPower * fade * fade;
-          float pool = (1.0 - smoothstep(0.0, 165.0, far)) * uPoolPower;
-          float a = g + pool * (1.0 - g);
-          vec3 c = mix(uPool, uInk, g / max(a, 1e-4));
-          gl_FragColor = vec4(c, a);
-          #include <colorspace_fragment>
-        }`,
-    });
-    const floor = new Mesh(this.plane, this.grid);
+    this.shade.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.grid);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vAt;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform vec3 uInk;
+          uniform vec3 uPool;
+          uniform vec3 uMid;
+          uniform float uPower;
+          uniform float uPoolPower;
+          varying vec3 vAt;
+          float lines(vec2 p, float every, float wide) {
+            vec2 q = p / every;
+            vec2 w = fwidth(q);
+            vec2 d = abs(fract(q - 0.5) - 0.5);
+            vec2 l = 1.0 - smoothstep(wide * w * 0.5, wide * w * 0.5 + w, d);
+            // lines too close together to tell apart fade out instead of shimmering
+            l *= 1.0 - smoothstep(0.25, 0.6, w);
+            return max(l.x, l.y);
+          }`,
+        )
+        .replace(
+          '#include <tonemapping_fragment>',
+          `{
+            float far = length(vAt.xz - uMid.xz);
+            float fade = 1.0 - smoothstep(40.0, 210.0, far);
+            float g = max(lines(vAt.xz, 100.0, 1.1), lines(vAt.xz, 25.0, 0.7) * 0.42) * uPower * fade * fade;
+            float pool = (1.0 - smoothstep(0.0, 165.0, far)) * uPoolPower;
+            float under = g + pool * (1.0 - g);
+            vec3 c = mix(uPool, uInk, g / max(under, 1e-4));
+            // the shadow lies over them
+            float dark = gl_FragColor.a;
+            float a = dark + under * (1.0 - dark);
+            gl_FragColor = vec4(c * under * (1.0 - dark) / max(a, 1e-4), a);
+          }`,
+        );
+    };
+    const floor = new Mesh(this.plane, this.shade);
     floor.rotation.x = -Math.PI / 2;
     floor.scale.setScalar(560);
-    floor.position.y = -0.12;
-    floor.renderOrder = -2;
-    this.shade = new ShadowMaterial({ opacity: 0.5 });
-    const under = new Mesh(this.plane, this.shade);
-    under.rotation.x = -Math.PI / 2;
-    under.scale.setScalar(560);
-    under.receiveShadow = true;
-    under.renderOrder = -1;
-    this.scene.add(floor, under);
+    floor.receiveShadow = true;
+    floor.renderOrder = -1;
+    this.scene.add(floor);
   }
 
   paint(p: Palette) {
@@ -154,17 +151,17 @@ export class Studio {
     this.fill.intensity = p.fill;
     this.fill.color.set(p.sky);
     this.fill.groundColor.set(p.ground);
-    (this.grid.uniforms.uInk.value as Color).set(p.grid);
-    this.grid.uniforms.uPower.value = p.gridPower;
-    (this.grid.uniforms.uPool.value as Color).set(p.light ? '#FFFFFF' : '#5A6152');
-    this.grid.uniforms.uPoolPower.value = p.light ? 0.55 : 0.2;
+    this.grid.uInk.value.set(p.grid);
+    this.grid.uPower.value = p.gridPower;
+    this.grid.uPool.value.set(p.light ? '#FFFFFF' : '#5A6152');
+    this.grid.uPoolPower.value = p.light ? 0.55 : 0.2;
     this.shade.opacity = p.shadow;
   }
 
   /** The part of the floor and air the shadow has to cover. */
   cover(mid: Vector3, radius: number) {
     this.mid.copy(mid);
-    (this.grid.uniforms.uMid.value as Vector3).copy(mid);
+    this.grid.uMid.value.copy(mid);
     const c = this.key.shadow.camera;
     c.left = c.bottom = -radius;
     c.right = c.top = radius;
@@ -188,7 +185,6 @@ export class Studio {
   dispose() {
     this.env?.dispose();
     this.plane.dispose();
-    this.grid.dispose();
     this.shade.dispose();
     this.key.shadow.map?.dispose();
     this.renderer.dispose();

@@ -66,8 +66,11 @@ Add its id to `CHECKED` in `src/content/formDemos/index.ts` (remove it to hide t
 `bench-press`, `back-squat`, `wide-pulldown` and `barbell-rdl` (the ids in `src/content/formDemos/three.ts`) play on a live 3D stage; every other demo, and these where the browser has no WebGL 2 or only a slow software one, plays as the flat drawing. The movement, tempo, steps, mistakes and words are the demo's own: `src/lib/formDemo/three/` only draws its `Pose`.
 
 - `lifts.ts`: each lift's equipment, joint angles, step marks and which joints a mistake rings. `three.test.ts` checks they match the demo.
-- `mannequin.data.ts` is generated: change `scripts/mannequin/anatomy.ts` and run `npx tsx scripts/mannequin.ts` (`--fast` for a rough one).
-- `npx tsx scripts/form-demo-3d-preview.ts` packs all four into one page to try (`build/3d-prototype-proof/index.html`; run a build first for the site's fonts).
+- `mannequin.data.ts` is generated: change `scripts/mannequin/anatomy.ts` and run `npx tsx scripts/mannequin.ts` (`--fast` for a rough one). It holds the right half of the figure, packed tightly (`scripts/mannequin/pack.ts` writes it, `three/mesh.ts` reads it: change the two together); the browser unpacks it once and mirrors it.
+- A frame must stay cheap on a phone, and most of its cost is the page, not the 3D. So the labels move by `transform`, lines use `points` (not `d`, which restyles the page), and numbers and words change about 12 times a second. The picture gets coarser only when the graphics chip is the slow part.
+- Under these four, the timeline's marker runs on a rail below the phases, so it never crosses their names (`.fd-player[data-solid]`). The flat demos keep theirs.
+- `npx tsx scripts/form-demo-3d-preview.ts` packs all four into one page to try (`build/3d-prototype-proof/index.html`; run a build first for the site's fonts). Its "Frame rate" button shows the speed on the device in your hand.
+- To open that page on a phone on the same Wi-Fi: `node scripts/form-demo-3d-phone.mjs`, then the address it prints. It shares only that page, until you stop it (Ctrl+C).
 
 ## Choices made where the program's text left one
 

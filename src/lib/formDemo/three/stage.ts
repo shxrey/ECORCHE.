@@ -7,6 +7,7 @@ import { Kit } from './gear';
 import { Hud, type HudInfo } from './hud';
 import { Lifter } from './lifter';
 import { arcAngle, LIFTS, type Equipment } from './lifts';
+import { loadFigure, type Figure } from './mannequin';
 import { readPalette } from './palette';
 import { handle, Rig } from './rig';
 import { Studio } from './studio';
@@ -105,17 +106,27 @@ export class Stage {
   private seen = true;
   private gone = false;
   private dpr = 1;
-  private readonly slow = { n: 0, ms: 0, js: 0 };
+  private readonly slow = { n: 0, ms: 0, busy: 0 };
+  /** a message to itself, which arrives once the browser is done with the frame */
+  private readonly after = new MessageChannel();
+  private began = 0;
+  private worded = 0;
   private readonly still: boolean;
   private viewId: string | null = HOME;
   /** frames drawn, for tests and measuring */
   frames = 0;
 
-  /** Throws when the browser can't draw it (no WebGL 2, or only a slow software one). */
-  constructor(
+  /** Sets one up, unless it's no longer wanted by the time the mannequin is ready. Fails when the browser can't draw it (no WebGL 2, or only a slow software one). */
+  static async open(host: HTMLElement, demo: Demo, on: StageEvents, wanted: () => boolean): Promise<Stage | null> {
+    const figure = await loadFigure();
+    return wanted() ? new Stage(host, demo, on, figure) : null;
+  }
+
+  private constructor(
     private readonly host: HTMLElement,
     private readonly demo: Demo,
     private readonly on: StageEvents,
+    figure: Figure,
   ) {
     const lift = LIFTS[demo.id];
     if (!lift) throw new Error(`no 3D set for ${demo.id}`);
@@ -138,7 +149,7 @@ export class Stage {
 
     this.studio = new Studio(this.canvas, gl);
     this.studio.renderer.shadowMap.type = PCFShadowMap;
-    this.lifter = new Lifter(this.studio.set, demo.muscles);
+    this.lifter = new Lifter(this.studio.set, figure, demo.muscles);
     const low = demo.pose(0, 'right', 'pause');
     const high = demo.pose(1, 'right', 'top');
     this.gear = lift.build(this.kit, this.studio.set, low);
@@ -189,7 +200,7 @@ export class Stage {
 
   private overlayInfo(low: Pose, high: Pose): HudInfo {
     const { demo, lift } = this;
-    const N = 16;
+    const N = 10;
     const way = (mode: string): V3[][] =>
       (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), 'R')));
     const same = (a: V3[], b: V3[], by: number) => a.every((p) => b.some((q) => dist(p, q) < by));
@@ -239,6 +250,10 @@ export class Stage {
       () => themed.disconnect(),
       () => this.canvas.removeEventListener('webglcontextlost', lost),
     );
+    this.after.port1.onmessage = () => {
+      this.slow.busy += performance.now() - this.began;
+    };
+    this.undo.push(() => this.after.port1.close());
     void document.fonts?.ready.then(() => {
       if (this.gone) return;
       this.hud.remeasure();
@@ -309,9 +324,9 @@ export class Stage {
     if (this.gone || !this.seen) return;
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
     if (this.last) this.pace(now - this.last);
-    const began = performance.now();
+    this.began = performance.now();
+    this.after.port2.postMessage(0);
     const moving = this.frame(dt);
-    this.slow.js += performance.now() - began;
     // keep going while the camera glides or the rep plays; otherwise rest until something changes
     if (moving || this.state.playing) {
       this.last = now;
@@ -319,17 +334,17 @@ export class Stage {
     } else this.last = 0;
   };
 
-  /** A phone that can't keep up gets fewer pixels, a step at a time. */
+  /** A graphics chip that can't keep up gets fewer pixels, a step at a time. */
   private pace(ms: number) {
     const s = this.slow;
     if (ms > 250) return; // the tab was away
     s.ms += ms;
     if (++s.n < 45) return;
     const mean = s.ms / s.n;
-    const js = s.js / s.n;
-    s.n = s.ms = s.js = 0;
-    // (when it's the processor that's behind, fewer pixels wouldn't help)
-    if (mean < 21.5 || js > mean * 0.6 || this.dpr <= 1) return;
+    const busy = s.busy / s.n;
+    s.n = s.ms = s.busy = 0;
+    // (when it's the processor that's behind, fewer pixels would only blur the picture)
+    if (mean < 21.5 || busy > 10 || this.dpr <= 1) return;
     this.dpr = Math.max(1, this.dpr * 0.8);
     this.studio.renderer.setPixelRatio(this.dpr);
   }
@@ -372,8 +387,12 @@ export class Stage {
     this.kit.see(this.rig.toViewer);
     this.studio.renderer.render(this.studio.scene, this.rig.camera);
     // labels glide while things move and are simply there when they don't
-    const glide = this.state.playing || moving ? 1 - Math.exp(-dt * 16) : 1;
-    this.hud.draw(this.rig, { ...this.now, mode: this.state.mode, lit: this.state.lit }, this.still ? 1 : glide);
+    const live = this.state.playing || moving;
+    const glide = live ? 1 - Math.exp(-dt * 16) : 1;
+    const t = performance.now();
+    const words = !live || t - this.worded > 85;
+    if (words) this.worded = t;
+    this.hud.draw(this.rig, { ...this.now, mode: this.state.mode, lit: this.state.lit }, this.still ? 1 : glide, words);
     this.frames++;
     return moving;
   }

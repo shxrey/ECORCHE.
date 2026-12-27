@@ -24,6 +24,8 @@ export interface ArcSpec {
   r: number;
   /** where its label goes: a point off the body, on the open side of the joint */
   tag: (P: Pose, s: Side) => V3;
+  /** measured on the arm farther from the machine, where both show */
+  away?: boolean;
 }
 
 export interface FaultSpec {
@@ -59,9 +61,11 @@ export interface Lift3D {
   /** what travels: the bar's path is drawn through it */
   travel: (P: Pose, s: Side) => V3;
   arcs: ArcSpec[];
-  /** where each step's badge sits: at a moment's pose, or pinned to the top or bottom of the rep */
-  marks: ((now: Pose, low: Pose, high: Pose, s: Side) => V3)[];
+  /** where each step's badge sits: at a moment's pose, or capping the end of the bar's path the lift starts from ('low', the stretch) or finishes at ('high') */
+  marks: (((now: Pose, low: Pose, high: Pose, s: Side) => V3) | 'low' | 'high')[];
   faults: Record<string, FaultSpec>;
+  /** the machine's bulk, for labels to keep off: where, how big (cm), and how much it matters */
+  solid?: [V3, number, number][];
   /** a guide line that belongs to the lift (over the middle of the foot) */
   plumb?: { x: number; top: number };
   /** what else has to fit in the picture besides the lifter */
@@ -137,13 +141,14 @@ const bench: Lift3D = {
     return benchBar.build(kit, set);
   },
   ghost: benchBar.ghost,
-  travel: (P, s) => [hands(P)[0], hands(P)[1], P.arms[s].h[2] * 1.32],
+  // up the middle of the bar, in the clear between the arms
+  travel: (P) => hands(P),
   arcs: [{ id: 'elbow', label: 'Elbow', at: elbow, r: 11, tag: elbowTag }],
   marks: [
     (P) => madd(P.head, P.headF.u, 11),
     (P, _l, _h, s) => madd(P.arms[s].e, [0, -1, 0], 6),
-    (_p, low) => hands(low),
-    (_p, _l, high) => hands(high),
+    'low',
+    'high',
   ],
   faults: {
     flare: { at: (P) => both((s) => P.arms[s].e), r: 8, arc: 'elbow', view: { yaw: 64, pitch: 50 } },
@@ -211,7 +216,8 @@ const pulldown: Lift3D = {
     kit.beam([4, 1, 0], [4, 41, 0], 7, 7, kit.frame, g);
     kit.beam([-22, 3, 0], [TOWER, 3, 0], 7, 6, kit.frame, g);
     kit.beam([-20, 3, -26], [-20, 3, 26], 7, 6, kit.frame, g);
-    const [front, steel, iron] = kit.screen([1, 0, 0], 0.14, kit.frame, kit.steel, kit.iron);
+    const behind = kit.screen([1, 0, 0]);
+    const [front, steel, iron] = [kit.frame, kit.steel, kit.iron].map((m) => behind(m, 0.14));
     kit.beam([62, 3, 0], [62, 66, 0], 6, 6, front, g);
     kit.rod([62, 66, 0], [30, 75.4, 0], 2, front, g, 14);
     for (const k of [-1, 1]) {
@@ -284,13 +290,18 @@ const pulldown: Lift3D = {
   },
   travel: (P, s) => [hands(P)[0], hands(P)[1], P.arms[s].h[2] * 1.22],
   arcs: [
-    { id: 'elbow', label: 'Elbow', at: elbow, r: 11, tag: elbowTag },
+    { id: 'elbow', label: 'Elbow', at: elbow, r: 11, tag: elbowTag, away: true },
     { id: 'hip', label: 'Hip', at: hip, r: 13, tag: hipTag },
   ],
   marks: [
     (P) => madd(P.head, P.headF.u, 12),
     (P, _l, _h, s) => P.arms[s].e,
-    (_p, low, _h, s) => [hands(low)[0], hands(low)[1], low.arms[s].h[2]],
+    'low',
+  ],
+  solid: [
+    // the stack, then the posts and rods above it
+    ...[14, 26, 38, 50, 62].flatMap((y) => [-10, 10].map((z): [V3, number, number] => [[TOWER, y, z], 12, 1.4])),
+    ...[80, 100, 120, 140, 160, 180, 200, 220].flatMap((y) => [-18, 0, 18].map((z): [V3, number, number] => [[TOWER, y, z], 11, 0.8])),
   ],
   faults: {
     lean: { at: (P) => [P.waist], r: 12, arc: 'hip', view: { yaw: -14, pitch: 6 } },
