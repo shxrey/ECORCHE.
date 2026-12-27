@@ -3,10 +3,10 @@ import {
   BufferAttribute,
   BufferGeometry,
   CapsuleGeometry,
+  Color,
   CylinderGeometry,
   DataTexture,
   Group,
-  InstancedMesh,
   LatheGeometry,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -14,13 +14,14 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  Quaternion,
   RepeatWrapping,
+  ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
   Vector2,
   Vector3,
-  type Material,
+  Material,
+  type IUniform,
   type Object3D,
 } from 'three';
 import type { V3 } from '../math';
@@ -29,20 +30,45 @@ import type { Palette } from './palette';
 /**
  * Gym equipment in 3D, to body.ts's measurements: brushed steel bars, bevelled
  * iron plates, stitched pads, cables that run. Anything that can come between
- * the viewer and the lifter (a near plate, a machine's tower) goes in a
+ * the viewer and the lifter (a near plate, a machine's tower) goes behind a
  * `Screen`, which turns to glass when it does.
+ *
+ * Everything shares one material that reads what it's made of point by point,
+ * so a machine of sixty parts welds into a handful of draws.
  */
 
 const Y = new Vector3(0, 1, 0);
 
 /** Something that turns see-through when it stands between the viewer and the lifter. */
-export interface Screen {
+interface Screen {
   /** the direction it stands from the lifter */
   from: Vector3;
-  materials: MeshStandardMaterial[];
+  material: MeshStandardMaterial;
+  /** 1 when it's out of the way, 0 when it's right in front */
+  solid: IUniform<number>;
+}
+
+/** What a piece is made of, and the screen it's behind, if any. */
+export interface Stuff {
+  /** its row in the shop's list of materials */
+  id: number;
+  screen: Screen | null;
   /** how much of it is left when it's right in front */
   least: number;
 }
+
+/** metalness, roughness, and whether it's brushed */
+const MADE = {
+  steel: [1, 0.42, 1],
+  iron: [0.62, 0.5, 0],
+  ironEdge: [0.9, 0.34, 0],
+  pad: [0, 0.62, 0],
+  stitch: [0, 0.8, 0],
+  frame: [0.35, 0.48, 0],
+  rubber: [0, 0.85, 0],
+  cable: [0.8, 0.45, 0],
+} as const;
+const NAMES = Object.keys(MADE) as (keyof typeof MADE)[];
 
 /** A box with rounded edges. */
 function roundedBox(w: number, h: number, d: number, r: number, seg = 3): BufferGeometry {
@@ -99,24 +125,50 @@ function brushed(): DataTexture {
   return t;
 }
 
-/** The shop: shared materials and shapes, and everything to throw away at the end. */
+const stuff = (name: keyof typeof MADE): Stuff => ({ id: NAMES.indexOf(name), screen: null, least: 1 });
+
+/** The shop: what things are made of, their shapes, and everything to throw away at the end. */
 export class Kit {
-  readonly screens: Screen[] = [];
+  readonly steel = stuff('steel');
+  readonly iron = stuff('iron');
+  readonly ironEdge = stuff('ironEdge');
+  readonly pad = stuff('pad');
+  readonly stitch = stuff('stitch');
+  readonly frame = stuff('frame');
+  readonly rubber = stuff('rubber');
+  readonly cable = stuff('cable');
+  private readonly screens: Screen[] = [];
   private readonly shapes: BufferGeometry[] = [];
   private readonly all: MeshStandardMaterial[] = [];
   private readonly streaks = brushed();
-  readonly steel = this.mat({ metalness: 1, roughness: 0.42, roughnessMap: this.streaks });
-  readonly iron = this.mat({ metalness: 0.62, roughness: 0.5 });
-  readonly ironEdge = this.mat({ metalness: 0.9, roughness: 0.34 });
-  readonly pad = this.mat({ metalness: 0, roughness: 0.62 });
-  readonly stitch = this.mat({ metalness: 0, roughness: 0.8 });
-  readonly frame = this.mat({ metalness: 0.35, roughness: 0.48 });
-  readonly rubber = this.mat({ metalness: 0, roughness: 0.85 });
-  readonly cable = this.mat({ metalness: 0.8, roughness: 0.45 });
-  private readonly clones: [MeshStandardMaterial, MeshStandardMaterial][] = [];
+  private readonly tint: IUniform<Color[]> = { value: NAMES.map(() => new Color()) };
+  private readonly made = { value: NAMES.map((n) => new Vector3(...MADE[n])) };
+  private readonly shop = this.mix({ value: 1 });
 
-  mat(o: ConstructorParameters<typeof MeshStandardMaterial>[0]): MeshStandardMaterial {
-    const m = new MeshStandardMaterial(o);
+  /** The one material, with its own say in how solid it is. */
+  private mix(solid: IUniform<number>): MeshStandardMaterial {
+    const m = new MeshStandardMaterial();
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uTint: this.tint, uMade: this.made, uStreaks: { value: this.streaks }, uSolid: solid });
+      sh.vertexShader = sh.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          attribute vec4 make;
+          uniform vec3 uTint[${NAMES.length}];
+          uniform vec3 uMade[${NAMES.length}];
+          uniform float uSolid;
+          varying vec4 vTint;
+          varying vec3 vMade;
+          varying vec2 vRun;`,
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = vec4(uTint[int(make.x)], mix(make.y / 255.0, 1.0, uSolid)); vMade = uMade[int(make.x)]; vRun = uv;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uStreaks;\nvarying vec4 vTint;\nvarying vec3 vMade;\nvarying vec2 vRun;')
+        .replace('#include <color_fragment>', 'diffuseColor = vTint;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMade.y * mix(1.0, texture2D(uStreaks, vRun).g, vMade.z);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMade.x;');
+    };
     this.all.push(m);
     return m;
   }
@@ -124,49 +176,51 @@ export class Kit {
     this.shapes.push(g);
     return g;
   }
-  mesh(g: BufferGeometry, m: Material, parent: Object3D, shadow = true): Mesh {
-    const o = new Mesh(g, m);
+  mesh(g: BufferGeometry, of: Stuff | Material, parent: Object3D, shadow = true): Mesh {
+    if (!(of instanceof Material)) {
+      const n = g.getAttribute('position').count;
+      const make = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) make.set([of.id, Math.round(of.least * 255)], i * 4);
+      g.setAttribute('make', new BufferAttribute(make, 4));
+    }
+    const o = new Mesh(g, of instanceof Material ? of : (of.screen?.material ?? this.shop));
     o.castShadow = shadow;
     o.receiveShadow = true;
     parent.add(o);
     return o;
   }
 
-  /** Copies of these materials that can turn to glass together. */
-  screen(from: V3, least: number, ...of: MeshStandardMaterial[]): MeshStandardMaterial[] {
-    const own = of.map((m) => {
-      const c = m.clone();
-      c.transparent = true; // always, so turning to glass never compiles a new shader mid-drag
-      this.all.push(c);
-      this.clones.push([m, c]);
-      return c;
-    });
-    this.screens.push({ from: new Vector3(...from).normalize(), materials: own, least });
-    return own;
+  /** A place for things that turn to glass together, standing this way from the lifter: gives what's behind it its material and how much of it stays. */
+  screen(from: V3): (of: Stuff, least: number) => Stuff {
+    const solid = { value: 1 };
+    const material = this.mix(solid);
+    material.transparent = true; // always, so turning to glass never compiles a new shader mid-drag
+    const screen = { from: new Vector3(...from).normalize(), material, solid };
+    this.screens.push(screen);
+    return (of, least) => ({ id: of.id, screen, least });
   }
 
   /** Turns what's in the way to glass, given the direction from the lifter to the viewer. */
   see(toViewer: Vector3) {
     for (const s of this.screens) {
       const t = Math.min(1, Math.max(0, (s.from.dot(toViewer) - 0.42) / 0.38));
-      const o = 1 - (1 - s.least) * t * t * (3 - 2 * t);
-      for (const m of s.materials) {
-        m.depthWrite = o > 0.985;
-        m.opacity = o;
-      }
+      s.solid.value = 1 - t * t * (3 - 2 * t);
+      s.material.depthWrite = s.solid.value > 0.985;
     }
   }
 
   paint(p: Palette) {
-    this.steel.color.set(p.steel);
-    this.iron.color.set(p.iron);
-    this.ironEdge.color.set(p.ironEdge);
-    this.pad.color.set(p.pad);
-    this.stitch.color.set(p.stitch);
-    this.frame.color.set(p.frame);
-    this.rubber.color.set(p.light ? '#1E211B' : '#0E100C');
-    this.cable.color.set(p.light ? '#4B5148' : '#9AA196');
-    for (const [from, to] of this.clones) to.color.copy(from.color);
+    const is: Record<keyof typeof MADE, string> = {
+      steel: p.steel,
+      iron: p.iron,
+      ironEdge: p.ironEdge,
+      pad: p.pad,
+      stitch: p.stitch,
+      frame: p.frame,
+      rubber: p.light ? '#1E211B' : '#0E100C',
+      cable: p.light ? '#4B5148' : '#9AA196',
+    };
+    NAMES.forEach((n, i) => this.tint.value[i].set(is[n]));
   }
 
   dispose() {
@@ -177,20 +231,21 @@ export class Kit {
 
   /**
    * Joins what's in a group into one mesh per material: a machine of sixty
-   * parts then costs the phone four or five draws, not sixty. A group inside
+   * parts then costs the phone two or three draws, not sixty. A group inside
    * marked `moves` is left whole (and joined by itself).
    */
   weld(root: Object3D, moving = true): void {
     root.updateMatrixWorld(true);
     const home = new Matrix4().copy(root.matrixWorld).invert();
-    const lots = new Map<string, Mesh[]>();
+    const lots = new Map<Material, Mesh[]>();
     const inner: Object3D[] = [];
     const walk = (o: Object3D) => {
       for (const c of o.children) {
         if (c.userData.moves) inner.push(c);
-        else if (c instanceof Mesh && !(c instanceof InstancedMesh)) {
-          const id = `${(c.material as Material).uuid}|${c.castShadow}|${c.receiveShadow}`;
-          lots.set(id, [...(lots.get(id) ?? []), c]);
+        else if (c instanceof Mesh) {
+          const m = c.material as Material;
+          if (!lots.has(m)) lots.set(m, []);
+          lots.get(m)!.push(c);
         } else walk(c);
       }
     };
@@ -198,12 +253,13 @@ export class Kit {
     const v = new Vector3();
     const m = new Matrix4();
     const turn = new Matrix3();
-    for (const lot of lots.values()) {
+    for (const [material, lot] of lots) {
       const count = lot.reduce((n, o) => n + o.geometry.getAttribute('position').count, 0);
       const size = lot.reduce((n, o) => n + o.geometry.getIndex()!.count, 0);
       const pos = new Float32Array(count * 3);
       const nrm = new Float32Array(count * 3);
       const uv = new Float32Array(count * 2);
+      const make = new Uint8Array(count * 4);
       const index = new Uint32Array(size);
       let at = 0;
       let to = 0;
@@ -218,6 +274,8 @@ export class Kit {
           uv[(at + i) * 2] = w.getX(i);
           uv[(at + i) * 2 + 1] = w.getY(i);
         }
+        const what = g.getAttribute('make');
+        if (what) make.set(what.array, at * 4);
         const ix = g.getIndex()!;
         for (let i = 0; i < ix.count; i++) index[to++] = ix.getX(i) + at;
         at += p.count;
@@ -226,14 +284,12 @@ export class Kit {
       g.setAttribute('position', new BufferAttribute(pos, 3));
       g.setAttribute('normal', new BufferAttribute(nrm, 3));
       g.setAttribute('uv', new BufferAttribute(uv, 2));
+      if (!(material instanceof ShaderMaterial)) g.setAttribute('make', new BufferAttribute(make, 4));
       g.setIndex(new BufferAttribute(index, 1));
-      const one = new Mesh(g, lot[0].material);
-      one.castShadow = lot[0].castShadow;
-      one.receiveShadow = lot[0].receiveShadow;
-      for (const o of lot) {
-        o.removeFromParent();
-        o.geometry.dispose();
-      }
+      const one = new Mesh(g, material);
+      one.castShadow = lot.some((o) => o.castShadow);
+      one.receiveShadow = true;
+      for (const o of lot) o.removeFromParent();
       root.add(one);
     }
     root.matrixAutoUpdate = moving;
@@ -243,7 +299,7 @@ export class Kit {
   /* ---------- pieces ---------- */
 
   /** A round rod from a to b. */
-  rod(a: V3, b: V3, r: number, m: Material, parent: Object3D, sides = 20): Mesh {
+  rod(a: V3, b: V3, r: number, m: Stuff | Material, parent: Object3D, sides = 20): Mesh {
     const A = new Vector3(...a);
     const B = new Vector3(...b);
     const l = A.distanceTo(B);
@@ -254,7 +310,7 @@ export class Kit {
   }
 
   /** A square steel tube from a to b. */
-  beam(a: V3, b: V3, w: number, d: number, m: Material, parent: Object3D): Mesh {
+  beam(a: V3, b: V3, w: number, d: number, m: Stuff | Material, parent: Object3D): Mesh {
     const A = new Vector3(...a);
     const B = new Vector3(...b);
     const l = A.distanceTo(B);
@@ -274,25 +330,22 @@ export class Kit {
     // a seam round the top, stitch by stitch
     const inX = l / 2 - 3.2;
     const inZ = w / 2 - 3.2;
-    const at: [number, number, number][] = [];
     const every = 1.9;
-    const run = (n: number, f: (u: number) => [number, number, number]) => {
-      for (let i = 0; i < n; i++) at.push(f((i + 0.5) / n));
+    const thread = new CapsuleGeometry(0.17, 0.95, 2, 6).rotateZ(Math.PI / 2);
+    const run = (long: number, f: (u: number) => [number, number, number]) => {
+      const n = Math.round((long * 2) / every);
+      for (let i = 0; i < n; i++) {
+        const [x, z, turn] = f((i + 0.5) / n);
+        const o = this.mesh(thread, this.stitch, g, false);
+        o.position.set(x, t / 2 - 0.02, z);
+        o.rotation.y = turn;
+        o.scale.y = 0.7;
+      }
     };
-    const nx = Math.round((inX * 2) / every);
-    const nz = Math.round((inZ * 2) / every);
     for (const s of [-1, 1]) {
-      run(nx, (u) => [-inX + 2 * inX * u, s * inZ, 0]);
-      run(nz, (u) => [s * inX, -inZ + 2 * inZ * u, Math.PI / 2]);
+      run(inX, (u) => [-inX + 2 * inX * u, s * inZ, 0]);
+      run(inZ, (u) => [s * inX, -inZ + 2 * inZ * u, Math.PI / 2]);
     }
-    const thread = this.keep(new CapsuleGeometry(0.17, 0.95, 2, 6));
-    thread.rotateZ(Math.PI / 2);
-    const seam = new InstancedMesh(thread, this.stitch, at.length);
-    const m = new Matrix4();
-    const q = new Quaternion();
-    at.forEach(([x, z, a], i) => seam.setMatrixAt(i, m.compose(new Vector3(x, t / 2 - 0.02, z), q.setFromAxisAngle(Y, a), new Vector3(1, 0.7, 1))));
-    seam.receiveShadow = true;
-    g.add(seam);
     // the welt the seam pulls in
     for (const s of [-1, 1]) {
       const a = this.mesh(this.keep(new CapsuleGeometry(0.26, inX * 2 + 1.6, 2, 6)), this.rubber, g, false);
@@ -343,8 +396,8 @@ export class Kit {
     const shapes = new Map<string, BufferGeometry>();
     for (const k of [-1, 1] as const) {
       const side = new Group();
-      const [iron, edge] = o.ghost ? [o.ghost, o.ghost] : this.screen([0, 0, k], 0.1, this.iron, this.ironEdge);
-      const [sleeve] = o.ghost ? [o.ghost] : this.screen([0, 0, k], 0.35, this.steel);
+      const near = o.ghost ? null : this.screen([0, 0, k]);
+      const [iron, edge, sleeve] = near ? [near(this.iron, 0.1), near(this.ironEdge, 0.1), near(this.steel, 0.35)] : [o.ghost!, o.ghost!, o.ghost!];
       this.rod([0, 0, k * (o.sleeve - 1)], [0, 0, k * o.half], 2.45, sleeve, side, 28);
       const collar = this.rod([0, 0, k * (o.sleeve - 2.4)], [0, 0, k * o.sleeve], 3.5, sleeve, side, 28);
       collar.castShadow = false;
@@ -362,10 +415,9 @@ export class Kit {
           ring.position.z = k * (off + t / 2 + 0.02);
         }
       }
-      if (!o.ghost) {
-        const [last] = [o.plates[o.plates.length - 1]];
-        const [rim] = this.screen([0, 0, k], 0.5, this.ironEdge);
-        const hoop = this.mesh(this.keep(new TorusGeometry(last[1] * 0.985, 0.3, 8, 96)), rim, side, false);
+      if (near) {
+        const last = o.plates[o.plates.length - 1];
+        const hoop = this.mesh(this.keep(new TorusGeometry(last[1] * 0.985, 0.3, 8, 96)), near(this.ironEdge, 0.5), side, false);
         hoop.position.z = k * (last[0] + last[2] / 2 - 0.35);
         // the spring collar that holds them on
         const clip = this.rod([0, 0, k * (last[0] + last[2] / 2 + 0.3)], [0, 0, k * (last[0] + last[2] / 2 + 2.6)], 3.3, edge, side, 28);
@@ -393,7 +445,7 @@ export class Kit {
   }
 
   /** A pulley wheel in its bracket, turning in the x–y plane. */
-  pulley(at: V3, r: number, parent: Object3D, wheel: Material = this.steel, cheeks: Material = this.frame): Group {
+  pulley(at: V3, r: number, parent: Object3D, wheel: Stuff = this.steel, cheeks: Stuff = this.frame): Group {
     const g = new Group();
     const rim = new LatheGeometry(
       [
@@ -418,13 +470,13 @@ export class Kit {
     return g;
   }
 
-  ball(at: V3, r: number, m: Material, parent: Object3D): Mesh {
+  ball(at: V3, r: number, m: Stuff | Material, parent: Object3D): Mesh {
     const o = this.mesh(this.keep(new SphereGeometry(r, 20, 14)), m, parent);
     o.position.set(...at);
     return o;
   }
 
-  box(at: V3, size: V3, r: number, m: Material, parent: Object3D): Mesh {
+  box(at: V3, size: V3, r: number, m: Stuff | Material, parent: Object3D): Mesh {
     const o = this.mesh(this.keep(roundedBox(size[0], size[1], size[2], r, 2)), m, parent);
     o.position.set(...at);
     return o;

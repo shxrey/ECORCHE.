@@ -156,16 +156,16 @@ function right(): Prim[] {
     loft(null, [st(Hh(-0.6, -2.6, 5.9), 1.5, 1.2), st(Hh(0.2, -6.4, 5.7), 1.6, 1.3), st(Hh(4.4, -8.9, 3.6), 1.4, 1.3), st(Hh(7.7, -9.5, 0.6), 1.5, 1.4)], Z, { k: 2, g: ['h', 'h'] }),
     // chin
     ellipsoid(null, Hh(8.1, -8.9, 0), [X, Y, Z], [1.6, 1.6, 2.4], { k: 2.2, g: ['h', 'h'] }),
-    // brow and cheekbone
-    loft(null, [st(Hh(8.5, 2.2, 0.4), 1, 1), st(Hh(7.9, 2.5, 3), 1, 1), st(Hh(5.2, 1.8, 5.6), 0.9, 0.8)], X, { k: 2, g: ['h', 'h'] }),
+    // brow and cheekbone: a hint of each, or the brow shades the whole face like a visor
+    loft(null, [st(Hh(8.05, 2.5, 0.4), 1.1, 0.8), st(Hh(7.35, 2.7, 3), 1.1, 0.75), st(Hh(4.9, 1.9, 5.4), 1, 0.7)], X, { k: 3.4, g: ['h', 'h'] }),
     loft(null, [st(Hh(6.8, -2.7, 3.2), 1.3, 0.9), st(Hh(4.7, -1.9, 5), 1.3, 0.9), st(Hh(1, -0.7, 6.1), 0.8, 0.5)], norm([0.7, 0, 0.7]), { k: 3.2, g: ['h', 'h'] }),
     // the eyes' hollow under the brow, and the cheek's
-    ellipsoid(null, Hh(10.7, -0.3, 3.1), [X, Y, Z], [1.6, 1.4, 2.1], { k: 3.2, g: ['h', 'h'], cut: true }),
-    ellipsoid(null, Hh(7.4, -5.2, 7), [X, Y, Z], [2.2, 2, 1], { k: 3, g: ['h', 'h'], cut: true }),
+    ellipsoid(null, Hh(10.75, 0.1, 3.2), [X, Y, Z], [1.6, 1.15, 1.9], { k: 2.8, g: ['h', 'h'], cut: true }),
+    ellipsoid(null, Hh(7.7, -5.2, 7.7), [X, Y, Z], [2.2, 2, 1], { k: 3.4, g: ['h', 'h'], cut: true }),
     // nose
-    loft(null, [st(Hh(8.4, 1.4, 0), 0.75, 0.8), st(Hh(9.7, -1.5, 0), 0.85, 0.9), st(Hh(10.4, -3.4, 0), 1.15, 0.9)], X, { k: 1.5, g: ['h', 'h'] }),
+    loft(null, [st(Hh(8.2, 1.8, 0), 0.65, 0.85), st(Hh(9.55, -1.4, 0), 0.7, 0.95), st(Hh(10.35, -3.3, 0), 1, 0.9)], X, { k: 1.8, g: ['h', 'h'] }),
     // the mouth, only a swell
-    ellipsoid(null, Hh(8, -6.3, 0), [X, Y, Z], [1.3, 1.5, 2.2], { k: 1.8, g: ['h', 'h'] }),
+    ellipsoid(null, Hh(7.9, -6.2, 0), [X, Y, Z], [1.5, 1.7, 2.7], { k: 2.6, g: ['h', 'h'] }),
     // ear
     loft(null, [st(Hh(-0.9, 1.5, 7.2), 1.5, 0.6), st(Hh(-0.7, -1, 7.1), 1.3, 0.6), st(Hh(-0.1, -3, 6.6), 0.8, 0.5)], norm([-0.35, 0, 1]), { k: 0.7, g: ['h', 'h'] }),
   );

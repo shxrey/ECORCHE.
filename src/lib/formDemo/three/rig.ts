@@ -17,6 +17,22 @@ const FOV = 24;
 export const PITCH = [-3, 89] as const;
 export const ZOOM = [0.8, 3.2] as const;
 
+/** The points that can ever be at the picture's edge: the farthest ones out in each of a few hundred directions. */
+function outermost(all: Vector3[]): Vector3[] {
+  const keep = new Set<Vector3>();
+  const n = 240;
+  const d = new Vector3();
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * i + 1) / n;
+    const r = Math.sqrt(1 - y * y);
+    d.set(Math.cos(i * 2.39996) * r, y, Math.sin(i * 2.39996) * r);
+    let best = all[0];
+    for (const p of all) if (p.dot(d) > best.dot(d)) best = p;
+    keep.add(best);
+  }
+  return [...keep];
+}
+
 export class Rig {
   readonly camera = new PerspectiveCamera(FOV, 1, 20, 2400);
   readonly now: View;
@@ -44,8 +60,8 @@ export class Rig {
   ) {
     this.now = { ...home };
     this.want = { ...home };
-    this.core = core.map((p) => new Vector3(...p));
-    this.points = this.all = [...this.core, ...wide.map((p) => new Vector3(...p))];
+    this.core = outermost(core.map((p) => new Vector3(...p)));
+    this.points = this.all = outermost([...this.core, ...wide.map((p) => new Vector3(...p))]);
     const lo = new Vector3(Infinity, Infinity, Infinity);
     const hi = lo.clone().negate();
     for (const p of this.points) {

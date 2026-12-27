@@ -1,21 +1,25 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { before, describe, test } from 'node:test';
 import { IN_3D } from '@/content/formDemos/three';
 import { ALL_DEMOS } from '@/content/formDemos/all';
 import type { Pose } from '../body';
 import { progressOf, phaseAt, repLength, tempoOf, type Demo } from '../demo';
-import { dist, type V3 } from '../math';
+import { dist, norm, type V3 } from '../math';
 import type { MuscleId } from '../muscles';
 import { arcAngle, LIFTS } from './lifts';
-import { unpackFigure } from './mannequin';
+import { loadFigure } from './mannequin';
 import { FIGURE } from './mannequin.data';
+import { inflate, STEP, unpackMesh } from './mesh';
+import { pack } from '../../../../scripts/mannequin/pack';
 import { BONE_COUNT, restBones, restPose, sideBone, skinMatrices, trunkBone } from './skeleton';
 
 /** The 3D form demos: the mannequin's packed skin, the bones that move it, and what each lift pins to it. */
 
 const demos = ALL_DEMOS.filter((d) => IN_3D.has(d.id));
-const figure = unpackFigure();
-const at = figure.geometry.getAttribute('position');
+let figure: Awaited<ReturnType<typeof loadFigure>>;
+before(async () => {
+  figure = await loadFigure();
+});
 
 /** Every moment worth looking at: 9 through the rep, in every mode. */
 const moments = (d: Demo): { mode: string; P: Pose; right: Pose }[] =>
@@ -35,8 +39,9 @@ const carry = (M: Float32Array, b: number, p: V3): V3 => [0, 1, 2].map((r) => M[
 
 describe('the mannequin', () => {
   test('its skin is whole: both halves, sound weights, within a phone-sized budget', () => {
+    const at = figure.geometry.getAttribute('position');
     const n = at.count;
-    assert.ok(n > 20000 && n < 40000, `${n} points`);
+    assert.ok(n > 14000 && n < 24000, `${n} points`);
     assert.equal(figure.geometry.getIndex()!.count, FIGURE.triangles * 6);
     const weights = figure.geometry.getAttribute('skinWeight').array as Uint8Array;
     const bones = figure.geometry.getAttribute('skinIndex').array as Uint8Array;
@@ -55,6 +60,47 @@ describe('the mannequin', () => {
       const lit = { R: 0, L: 0 };
       for (let i = 0; i < depth.length; i++) if (depth[i] > 150 && figure.side[i]) lit[figure.side[i] > 0 ? 'R' : 'L']++;
       assert.ok(lit.R > 20 && lit.R === lit.L, `${id}: ${lit.R} and ${lit.L} points`);
+    }
+  });
+});
+
+describe('packing a mesh', () => {
+  test('gives back the same triangles, points and bones', async () => {
+    // a dome with an open rim, like the half figure's, and its corners shuffled
+    const [across, up] = [24, 9];
+    const at: V3[] = [];
+    const tris: number[] = [];
+    for (let j = 0; j <= up; j++)
+      for (let i = 0; i < across; i++) {
+        const [a, b] = [(i / across) * 2 * Math.PI, (j / up) * 1.3];
+        at.push([20 * Math.cos(a) * Math.cos(b), 20 * Math.sin(b), 20 * Math.sin(a) * Math.cos(b)]);
+        if (j === up) continue;
+        const [p, q] = [j * across + i, j * across + ((i + 1) % across)];
+        tris.push(p, p + across, q, q, p + across, q + across);
+      }
+    const n = at.length;
+    const bones = Uint8Array.from({ length: 4 * n }, (_, i) => [i % 7, 9, 12, 20][i & 3]);
+    const shares = Uint8Array.from({ length: 4 * n }, (_, i) => [90 + (i % 40), 100 - (i % 40), 40, 25][i & 3]);
+    for (let i = 0; i < n; i++) shares[4 * i + 3] = 255 - shares[4 * i] - shares[4 * i + 1] - shares[4 * i + 2];
+    const chest = Uint8Array.from({ length: n }, (_, i) => (i > 60 && i < 90 ? 200 : 0));
+    const { figure: packed, order } = pack(
+      { at, normal: at.map(norm), crease: Uint8Array.from({ length: n }, (_, i) => (i * 5) & 255), bones, shares, index: tris, muscles: { chest } },
+      (b) => Buffer.from(b).toString('base64'),
+    );
+    const got = unpackMesh(packed, await inflate(packed));
+    const old = (v: number) => order[v];
+    const turned = (t: number[]) => {
+      const k = t.indexOf(Math.min(...t));
+      return [t[k], t[(k + 1) % 3], t[(k + 2) % 3]].join();
+    };
+    const all = (ix: ArrayLike<number>, name = (v: number) => v) => Array.from({ length: ix.length / 3 }, (_, t) => turned([0, 1, 2].map((k) => name(ix[3 * t + k])))).sort();
+    assert.deepEqual(all(got.index, old), all(tris));
+    for (let i = 0; i < n; i++) {
+      const v = old(i);
+      assert.ok(dist([got.at[3 * i], got.at[3 * i + 1], got.at[3 * i + 2]], at[v]) < STEP);
+      assert.equal(got.crease[i], (v * 5) & 255);
+      const load = (b: Uint8Array, w: Uint8Array, j: number) => [0, 1, 2, 3].filter((k) => w[4 * j + k]).map((k) => `${b[4 * j + k]}:${w[4 * j + k]}`).sort();
+      assert.deepEqual(load(got.bones, got.shares, i), load(bones, shares, v));
     }
   });
 });

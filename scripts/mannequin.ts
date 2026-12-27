@@ -19,12 +19,13 @@ import { BODY } from '../src/lib/formDemo/body';
 import { clamp, dist, dot, norm, sstep, sub, type V3 } from '../src/lib/formDemo/math';
 import { BONE_COUNT, sideBone, trunkBone, type SideBone } from '../src/lib/formDemo/three/skeleton';
 import { figure, MUSCLE_PARTS, REST } from './mannequin/anatomy';
+import { pack } from './mannequin/pack';
 import { field, type Prim } from './mannequin/sdf';
 
 const FAST = process.argv.includes('--fast');
 const STEP = FAST ? 0.8 : 0.5;
 /** triangles kept in the half figure */
-const KEEP = FAST ? 26000 : 25000;
+const KEEP = 17000;
 const BLOCK = 4;
 
 const prims = figure();
@@ -188,6 +189,7 @@ async function main() {
     const m = norm([a[0] * 0.55 + b[0] * 0.45, a[1] * 0.55 + b[1] * 0.45, a[2] * 0.55 + b[2] * 0.45]);
     return p[2] === 0 ? norm([m[0], m[1], 0]) : m;
   });
+  const top = REST.neckTop[1];
   const ao = P.map((p, i) => {
     let shut = 0;
     let all = 0;
@@ -197,7 +199,8 @@ async function main() {
       shut += w * clamp(1 - field(set, q[0], q[1], Math.abs(q[2])) / h, 0, 1);
       all += w;
     }
-    return clamp(1 - 1.55 * (shut / all), 0, 1);
+    // (the face's few hollows stay soft)
+    return clamp(1 - 1.55 * (shut / all) * (1 - 0.6 * sstep(top - 2, top + 3, p[1])), 0, 1);
   });
   console.timeEnd('shade');
 
@@ -355,84 +358,12 @@ async function main() {
   console.timeEnd('muscles');
 
   /* ---------- packing ---------- */
-  const b64 = (a: Uint8Array) => Buffer.from(a).toString('base64');
-  const min = [0, 1, 2].map((x) => Math.min(...P.map((p) => p[x])));
-  const max = [0, 1, 2].map((x) => Math.max(...P.map((p) => p[x])));
-  const Q = 16383;
-  /** differences from the point before, low bytes then high */
-  const deltas = (a: number[]) => {
-    const out = new Uint8Array(a.length * 2);
-    let prev = 0;
-    a.forEach((v, i) => {
-      const d = v - prev;
-      prev = v;
-      const z = d < 0 ? -2 * d - 1 : 2 * d;
-      out[i] = z & 255;
-      out[a.length + i] = z >> 8;
-    });
-    return out;
-  };
-  const span = max.map((v, x) => v - min[x]);
-  const planes = [0, 1, 2].map((x) => deltas(P.map((p) => Math.round(((p[x] - min[x]) / span[x]) * Q))));
-  const oct = new Uint8Array(P.length * 2);
-  nrm.forEach((v, i) => {
-    const s = Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]);
-    let [a, b] = [v[0] / s, v[1] / s];
-    if (v[2] < 0) [a, b] = [(1 - Math.abs(b)) * (a >= 0 ? 1 : -1), (1 - Math.abs(a)) * (b >= 0 ? 1 : -1)];
-    oct[i] = Math.round((a * 0.5 + 0.5) * 255);
-    oct[P.length + i] = Math.round((b * 0.5 + 0.5) * 255);
-  });
-  /** runs of nothing, then runs of something */
-  const sparse = (a: Uint8Array) => {
-    const out: number[] = [];
-    let i = 0;
-    while (i < a.length) {
-      let z = 0;
-      while (i + z < a.length && !a[i + z]) z++;
-      i += z;
-      let v = 0;
-      while (i + v < a.length && a[i + v] && v < 65535) v++;
-      out.push(z & 255, z >> 8, v & 255, v >> 8, ...a.subarray(i, i + v));
-      i += v;
-    }
-    return Uint8Array.from(out);
-  };
-  // each point the first time it's used is one more than the last new one
-  const index: number[] = [];
-  let next = 0;
-  for (const v of ix) {
-    index.push(next - v);
-    if (v === next) next++;
-  }
-  const wide = new Uint8Array(index.length * 2);
-  index.forEach((v, i) => {
-    wide[i] = v & 255;
-    wide[index.length + i] = v >> 8;
-  });
-  const plane4 = (a: Uint8Array) => {
-    const o = new Uint8Array(a.length);
-    for (let i = 0; i < a.length; i++) o[(i & 3) * (a.length / 4) + (i >> 2)] = a[i];
-    return o;
-  };
-  const data = {
-    points: P.length,
-    triangles: ix.length / 3,
-    min: min.map((v) => +v.toFixed(4)),
-    span: span.map((v) => +v.toFixed(4)),
-    x: b64(planes[0]),
-    y: b64(planes[1]),
-    z: b64(planes[2]),
-    normals: b64(oct),
-    crease: b64(Uint8Array.from(ao, (v) => Math.round(v * 255))),
-    bones: b64(plane4(bones)),
-    shares: b64(plane4(share)),
-    index: b64(wide),
-    muscles: Object.fromEntries(Object.entries(depth).map(([m, a]) => [m, b64(sparse(a))])),
-  };
+  const { figure: data, sizes } = pack({ at: P, normal: nrm, crease: Uint8Array.from(ao, (v) => Math.round(v * 255)), bones, shares: share, index: ix, muscles: depth }, (b) => Buffer.from(b).toString('base64'));
+  console.log('packed, bytes:', sizes);
   const text = `/* Made by scripts/mannequin.ts from scripts/mannequin/anatomy.ts. Don't edit: change the anatomy and run it again. */
-import type { PackedFigure } from './mannequin';
+import type { PackedMesh } from './mesh';
 
-export const FIGURE: PackedFigure = ${JSON.stringify(data)};
+export const FIGURE: PackedMesh = ${JSON.stringify(data)};
 `;
   writeFileSync('src/lib/formDemo/three/mannequin.data.ts', text);
   console.log(`${data.points} points, ${data.triangles} triangles in the half; file ${(text.length / 1024).toFixed(0)} KB, gzip ${(gzipSync(text).length / 1024).toFixed(0)} KB, brotli ${(brotliCompressSync(text).length / 1024).toFixed(0)} KB`);

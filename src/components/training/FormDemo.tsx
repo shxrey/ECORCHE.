@@ -49,6 +49,8 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
   const stage = useRef<Stage | null>(null);
   const time = useRef(startOf(tempoOf(demo, 'right'), 'pause') + 0.01);
   const still = useRef(false);
+  /** when the words were last written, and in which phase */
+  const wrote = useRef({ at: 0, phase: -1 });
   const views = useRef<(SVGGElement | null)[]>([]);
   const phaseName = useRef<HTMLSpanElement>(null);
   const phaseCount = useRef<HTMLSpanElement>(null);
@@ -77,9 +79,16 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     const t = time.current;
     const ph = phaseAt(t, tempo);
     const lit = playing || step < 0 ? stepDuring(demo, ph.k) : step;
+    const frac = ph.at / ph.total;
     let pose = null;
     if (solid) {
       stage.current?.show({ t, mode, lit, playing });
+      if (head.current) head.current.style.transform = `translateX(${(frac * 100).toFixed(2)}%)`;
+      // the picture and the playhead move every frame; words and numbers a dozen times a second, which is all
+      // anyone can read and leaves a phone's processor to the 3D
+      const now = performance.now();
+      if (playing && ph.i === wrote.current.phase && now - wrote.current.at < 85) return;
+      wrote.current = { at: now, phase: ph.i };
       pose = demo.pose(progressOf(ph), mode, ph.k);
     } else {
       for (let vi = 0; vi < demo.views.length; vi++) {
@@ -110,8 +119,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       pc.classList.toggle('bad', bad);
     }
     // the timeline
-    const frac = ph.at / ph.total;
-    if (head.current) head.current.style.left = `${(frac * 100).toFixed(2)}%`;
+    if (head.current && !solid) head.current.style.left = `${(frac * 100).toFixed(2)}%`;
     const sc = scrub.current;
     if (sc) {
       if (document.activeElement !== sc) sc.value = String(Math.round(frac * 1000));
@@ -139,6 +147,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     // the lit step
     if (stepList.current) {
       Array.from(stepList.current.querySelectorAll('button')).forEach((b, i) => {
+        if ((i === lit) === b.hasAttribute('aria-current')) return;
         if (i === lit) b.setAttribute('aria-current', 'step');
         else b.removeAttribute('aria-current');
       });
@@ -189,7 +198,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     k === 'ecc' ? `${words.ecc} ${d} s` : k === 'pause' ? `${words.pause ?? 'Hold'} ${d} s` : k === 'conc' ? words.conc : words.top && d >= 0.5 ? `${words.top} ${d} s` : '';
 
   return (
-    <div className="fd-player">
+    <div className="fd-player" data-solid={solid || undefined}>
       <div className="fd-top">
         <div className="fd-eyebrow">How to do it</div>
         <div className={mistake ? 'fd-status bad' : 'fd-status'}>
@@ -266,7 +275,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
             draw();
           }}
         />
-        <div className="fd-tl-head" ref={head} />
+        <div className="fd-tl-head" ref={head} key={solid ? 'rail' : 'line'} />
       </div>
 
       {demo.readouts?.length ? (

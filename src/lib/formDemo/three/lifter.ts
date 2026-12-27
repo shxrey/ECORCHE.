@@ -19,8 +19,8 @@ import {
 } from 'three';
 import type { Pose } from '../body';
 import type { MuscleUse } from '../muscles';
-import { unpackFigure } from './mannequin';
-import { BONE_COUNT, restBones, skinMatrices, type Grip } from './skeleton';
+import type { Figure } from './mannequin';
+import { BONE_COUNT, restBones, restPose, skinMatrices, type Grip } from './skeleton';
 import type { Palette } from './palette';
 
 /**
@@ -51,6 +51,9 @@ const skinned = (g: BufferGeometry, m: MeshStandardMaterial | ShaderMaterial, sk
   return mesh;
 };
 
+/** A number as GLSL writes it. */
+const n1 = (v: number) => v.toFixed(1);
+
 const GLSL_LIT = /* glsl */ `
   uniform vec3 uTone[${LIT}];
   uniform float uWork[${LIT}];
@@ -60,6 +63,9 @@ const GLSL_LIT = /* glsl */ `
   varying vec4 vLitA;
   varying vec4 vLitB;
   varying float vCrease;
+  varying float vFace;
+  varying float vCheek;
+  uniform float uFace;
   // inside a muscle (0.5 is its edge): a clean edge at any zoom, brighter toward its belly
   float inside(float v) {
     float w = max(fwidth(v) * 1.1, 0.02);
@@ -87,9 +93,9 @@ export class Lifter {
 
   constructor(
     scene: Group,
+    figure: Figure,
     private readonly muscles: readonly MuscleUse[],
   ) {
-    const figure = unpackFigure();
     this.geometry = figure.geometry;
     const count = figure.side.length;
     const lit = [new Uint8Array(count * 4), new Uint8Array(count * 4)];
@@ -109,6 +115,7 @@ export class Lifter {
       uRimDir: { value: new Vector3(0, 0, 1) },
       uRimPower: { value: 1 },
       uGlow: { value: 1 },
+      uFace: { value: 0.02 },
     };
     const m = new MeshStandardMaterial({ color: '#141713', roughness: 0.5, metalness: 0.12 });
     m.onBeforeCompile = (sh) => {
@@ -122,9 +129,17 @@ export class Lifter {
           attribute float crease;
           varying vec4 vLitA;
           varying vec4 vLitB;
-          varying float vCrease;`,
+          varying float vCrease;
+          varying float vFace;
+          varying float vCheek;`,
         )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLitA = litA; vLitB = litB; vCrease = crease;');
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLitA = litA; vLitB = litB; vCrease = crease; vFace = smoothstep(${n1(restPose().neckTop[1] - 3)}, ${n1(restPose().neckTop[1] + 4)}, position.y) * smoothstep(-0.5, 0.4, normal.x);`)
+        // the parts of the face in front of its outline, while it looks your way
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vCheek = vFace * smoothstep(0.06, 0.26, normal.x) * smoothstep(0.35, 0.8, dot(normalize(normalMatrix * (skinMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), normalize(-mvPosition.xyz)));`,
+        );
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\n${GLSL_LIT}\nuniform float uGlow;`)
         .replace(
@@ -164,6 +179,11 @@ export class Lifter {
             // a crisp line along the silhouette, stronger on the side the rim lights stand
             float line = smoothstep(0.52, 0.94, edge);
             float from = 0.34 + 0.66 * smoothstep(-0.35, 0.75, dot(normal, uRimDir));
+            // the face has a gentle light of its own from where you stand: under the brow's shadow it would read as a mask
+            float down = smoothstep(0.05, -0.55, normal.y);
+            from *= (1.0 - 0.7 * vFace * down) * (1.0 - 0.85 * vCheek);
+            float soft = 1.0 - edge;
+            outgoingLight += uFace * vFace * soft * sqrt(soft);
             outgoingLight += mix(uRim, tone * 1.1 + uRim * 0.12, min(1.0, work * 1.3)) * line * line * from * uRimPower * open;
           }
           #include <opaque_fragment>`,
@@ -310,6 +330,7 @@ export class Lifter {
     (this.uniforms.uRim.value as Color).set(p.rim);
     this.uniforms.uRimPower.value = p.rimPower;
     this.uniforms.uGlow.value = p.glow;
+    this.uniforms.uFace.value = p.face;
     this.haloUniforms.uHalo.value = p.halo;
     this.haloUniforms.uCover.value = p.light ? 1 : 0;
     (this.ghostUniforms.uInk.value as Color).set(p.ghost);

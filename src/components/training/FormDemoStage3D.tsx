@@ -51,17 +51,26 @@ export function FormDemoStage3D({
     let gone = false;
     let mine: Stage | null = null;
     import('@/lib/formDemo/three/stage')
-      .then(({ Stage }) => {
-        if (gone) return;
-        mine = new Stage(el, demo, {
-          onStep: (i) => act.current.onStep(i),
-          onView: setView,
-          onHeld: (on) => {
-            setHeld(on);
-            if (on) setTouched(true);
+      .then(({ Stage }) =>
+        Stage.open(
+          el,
+          demo,
+          {
+            onStep: (i) => act.current.onStep(i),
+            onView: setView,
+            onHeld: (on) => {
+              setHeld(on);
+              if (on) setTouched(true);
+            },
+            onLost: () => act.current.onFail(),
           },
-          onLost: () => act.current.onFail(),
-        });
+          () => !gone,
+        ),
+      )
+      .then((opened) => {
+        if (gone) opened?.dispose();
+        if (gone || !opened) return;
+        mine = opened;
         stage.current = mine;
         setPresets(mine.presets.map(({ id, label }) => ({ id, label })));
         act.current.onReady();

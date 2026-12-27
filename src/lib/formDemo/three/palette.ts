@@ -15,6 +15,8 @@ export interface Palette {
   glow: number;
   /** and light the air round them */
   halo: number;
+  /** the soft light on the face */
+  face: number;
   ghost: string;
   steel: string;
   iron: string;
@@ -43,6 +45,7 @@ const DARK: Omit<Palette, 'tone'> = {
   rimPower: 1.25,
   glow: 0.6,
   halo: 1.05,
+  face: 0.032,
   ghost: '#E9F0E2',
   steel: '#C4C9C2',
   iron: '#232721',
@@ -70,6 +73,7 @@ const LIGHT: Omit<Palette, 'tone'> = {
   rimPower: 0.42,
   glow: 0.6,
   halo: 0.8,
+  face: 0.028,
   ghost: '#1C2018',
   steel: '#9DA39B',
   iron: '#2C302A',

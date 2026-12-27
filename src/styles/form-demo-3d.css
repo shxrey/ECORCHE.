@@ -44,16 +44,16 @@
 .fd3-stage:not([data-ready]) .fd3-hint, .fd3-hint[data-off] { opacity: 0; }
 
 /* ---------- the overlay ---------- */
-.fd3-hud { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.35s 0.1s; }
+/* (contained: it changes every frame, and nothing outside it has to be worked out again for that) */
+.fd3-hud { position: absolute; inset: 0; z-index: 1; contain: strict; pointer-events: none; opacity: 0; transition: opacity 0.35s 0.1s; }
 .fd3-stage[data-ready] .fd3-hud { opacity: 1; }
 .fd3-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
-.fd3-lines path, .fd3-lines line, .fd3-lines circle { vector-effect: non-scaling-stroke; }
-
 .fd3-way { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 4.5; stroke-linecap: round; opacity: 0.72; }
 .fd3-way.bad { stroke: var(--danger-bright); opacity: 0.95; }
 .fd3-path.off .fd3-way:not(.bad) { opacity: 0.34; }
-.fd3-way-dot { fill: var(--ink); stroke: var(--fd3-halo); stroke-width: 2; }
-.fd3-path.off .fd3-way-dot { fill: var(--danger-bright); }
+.fd3-way-dot { fill: none; stroke: var(--ink); stroke-width: 6.4; stroke-linecap: round; }
+.fd3-way-dot.edge { stroke: var(--fd3-halo); stroke-width: 9; }
+.fd3-path.off .fd3-way-dot:not(.edge) { stroke: var(--danger-bright); }
 .fd3-plumb { fill: none; stroke: var(--ink-dim); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.8; }
 .fd3-plumb-t {
   fill: var(--ink-dim); font: 600 9.5px var(--font-mono); letter-spacing: 0.1em; text-anchor: middle;
@@ -66,7 +66,7 @@
 .fd3-lead { stroke: var(--ink-muted); stroke-width: 1; }
 .fd3-lead.bad { stroke: var(--danger-bright); stroke-width: 1.4; }
 
-.fd3-hud > :is(div, button) { position: absolute; left: 0; top: 0; will-change: transform; }
+.fd3-hud > div { position: absolute; left: 0; top: 0; contain: layout style; will-change: transform; }
 .fd3-angle {
   padding: 4px 8px 5px; border: 1px solid var(--fd3-edge); border-radius: 8px; background: var(--fd3-tag);
   font-family: var(--font-mono); white-space: nowrap;
@@ -77,11 +77,11 @@
 .fd3-angle-now b { min-width: 4ch; color: var(--ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .fd3-angle-range { margin-top: 1px; color: var(--ink-dim); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
 
-[data-small='true'] .fd3-angle { padding: 3px 6px 4px; border-radius: 7px; }
-[data-small='true'] .fd3-angle-now { gap: 5px; }
-[data-small='true'] .fd3-angle-now span { font-size: 9px; letter-spacing: 0.06em; }
-[data-small='true'] .fd3-angle-now b { font-size: 12.5px; }
-[data-small='true'] .fd3-angle-range { font-size: 9px; }
+[data-small='true'] .fd3-angle { padding: 2px 5px 3px; border-radius: 6px; line-height: 1.2; }
+[data-small='true'] .fd3-angle-now { gap: 3px; }
+[data-small='true'] .fd3-angle-now span { font-size: 9px; letter-spacing: 0.02em; }
+[data-small='true'] .fd3-angle-now b { font-size: 12px; }
+[data-small='true'] .fd3-angle-range { margin-top: 0; font-size: 9px; letter-spacing: -0.02em; }
 
 .fd3-badge {
   display: inline-flex; align-items: center; height: 24px; min-width: 24px; padding: 0; border: 0; border-radius: 12px;
@@ -100,6 +100,12 @@
 .fd3-ring-line { fill: none; stroke: var(--danger); stroke-width: 2.4; }
 .fd3-ring-wave { fill: none; stroke: var(--danger-bright); stroke-width: 1.6; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .fd3-ring.live .fd3-ring-wave { animation: fd3-wave 1.3s ease-out infinite; }
+/* (rings side by side: the wave stays out of the other one) */
+.fd3-ring.live.tight .fd3-ring-wave { animation-name: fd3-wave-tight; }
+@keyframes fd3-wave-tight {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.18); }
+}
 @keyframes fd3-wave {
   from { opacity: 0.9; transform: scale(1); }
   to { opacity: 0; transform: scale(1.55); }
@@ -121,6 +127,21 @@
 .fd3-views button[aria-pressed='true'] { background: var(--bg-card-hover); border-color: var(--ink-muted); color: var(--ink); }
 .fd3-views .reset { margin-left: auto; }
 .fd3-views button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+/* ---------- the timeline, under a 3D stage ---------- */
+/* its marker rides on a rail under the phases, so it never crosses their names */
+.fd-player[data-solid] .fd-tl { height: 44px; contain: layout style; }
+.fd-player[data-solid] .fd-tl-segs { inset: 3px 0 15px; }
+.fd-player[data-solid] .fd-tl::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; border-radius: 2px; background: var(--border-strong);
+}
+.fd-player[data-solid] .fd-tl-head { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 13px; margin: 0; border-radius: 0; background: none; will-change: transform; }
+.fd-player[data-solid] .fd-tl-head::before {
+  content: ''; position: absolute; left: -6.5px; top: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg-card);
+}
+.fd-player[data-solid] .fd-tl input:focus-visible ~ .fd-tl-head { box-shadow: none; }
+.fd-player[data-solid] .fd-tl input:focus-visible ~ .fd-tl-head::before { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent-bright); }
+.fd-player[data-solid] :is(.fd-reads, .fd-phase) { contain: layout style; }
 
 @media (max-width: 560px) {
   .fd3-stage { aspect-ratio: 1 / 1.08; max-height: 68vh; }
