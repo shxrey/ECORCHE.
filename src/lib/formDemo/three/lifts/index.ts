@@ -17,6 +17,11 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'cable-cuff': () => import('./cableCuff'),
   'cable-single': () => import('./cableSingle'),
   'cable-pair': () => import('./cablePair'),
+  'dumbbell-press': () => import('./dumbbellPress'),
+  'dumbbell-fly': () => import('./dumbbellFly'),
+  'dumbbell-prone': () => import('./dumbbellProne'),
+  'dumbbell-curl': () => import('./dumbbellCurl'),
+  'dumbbell-braced': () => import('./dumbbellBraced'),
 };
 
 export async function loadLift(id: string): Promise<Lift3D> {

@@ -62,6 +62,11 @@ const GROUPS = {
     'cable-shrug',
     'overhead-cable-curl',
   ],
+  'dumbbell-press': ['dumbbell-bench-press', 'incline-db-press', 'low-incline-dumbbell-press', 'db-shoulder-press', 'arnold-press'],
+  'dumbbell-fly': ['dumbbell-fly', 'incline-dumbbell-fly', 'lying-dumbbell-extension', 'dumbbell-pullover', 'dumbbell-overhead-extension'],
+  'dumbbell-prone': ['chest-supported-dumbbell-row', 'rear-delt-row', 'kelso-shrug', 'prone-t-raise', 'prone-y-raise', 'spider-curl'],
+  'dumbbell-curl': ['concentration-curl', 'dumbbell-preacher-curl', 'hammer-preacher-curl', 'incline-dumbbell-curl'],
+  'dumbbell-braced': ['dumbbell-row', 'dumbbell-kickback', 'bulgarian-split-squat', 'dumbbell-wrist-curl', 'dumbbell-wrist-extension'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;

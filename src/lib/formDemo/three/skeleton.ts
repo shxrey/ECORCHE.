@@ -67,8 +67,11 @@ export interface Grip {
    * closes round the line across its palm (`fistLine`).
    */
   bar?: V3 | ((P: Pose, s: Side) => V3);
-  /** hands that hold nothing: open and at rest, flat on something with the fingers this way (see `plant`), or still a fist (the bar is in the elbows) */
-  open?: Partial<Record<Side, 'loose' | 'fist' | { fingers: V3 }>>;
+  /**
+   * hands that aren't closed round a handle: open and at rest, flat on something with the fingers this way (see `plant`),
+   * flat against the plate of a weight they carry, or still a fist (the bar is in the elbows)
+   */
+  open?: Partial<Record<Side, 'loose' | 'fist' | 'flat' | { fingers: V3 }>>;
 }
 
 /** The sides whose hands are open. */
