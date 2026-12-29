@@ -20,7 +20,7 @@ export interface Frame {
 }
 
 const WORLD: Frame = { f: [1, 0, 0], u: [0, 1, 0], r: [0, 0, 1] };
-const turnFrame = (F: Frame, axis: V3, deg: number): Frame => ({ f: rot(F.f, axis, deg), u: rot(F.u, axis, deg), r: rot(F.r, axis, deg) });
+export const turnFrame = (F: Frame, axis: V3, deg: number): Frame => ({ f: rot(F.f, axis, deg), u: rot(F.u, axis, deg), r: rot(F.r, axis, deg) });
 
 /** Lengths, in about centimetres, for a lifter about 178 cm tall. */
 export const BODY = {
