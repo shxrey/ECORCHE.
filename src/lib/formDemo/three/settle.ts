@@ -118,7 +118,10 @@ export function nudge(P: Pose, by: V3, sides: readonly Side[] = SIDES): Pose {
   const arms = { ...P.arms };
   for (const s of sides) {
     const A = P.arms[s];
-    arms[s] = armTo(P, s, { hand: add(A.h, [by[0], by[1], s === 'R' ? by[2] : -by[2]]), handDir: norm(sub(A.h, A.w)), elbow: poleOf(A), palm: A.palm });
+    const handDir = norm(sub(A.h, A.w));
+    // (a straight wrist stays straight; a bent one keeps the hand as it was)
+    const bent = angleBetween(handDir, sub(A.w, A.e)) > 2;
+    arms[s] = armTo(P, s, { hand: add(A.h, [by[0], by[1], s === 'R' ? by[2] : -by[2]]), ...(bent && { handDir }), elbow: poleOf(A), palm: A.palm });
   }
   return { ...P, arms };
 }

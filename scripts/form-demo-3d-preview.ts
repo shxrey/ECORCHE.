@@ -74,7 +74,8 @@ async function main() {
     target: 'es2022',
     jsx: 'automatic',
     tsconfig: join(root, 'tsconfig.json'),
-    define: { 'process.env.NODE_ENV': '"production"', BATCH: JSON.stringify(batch!.id) },
+    // (the lifts still in review are the ones to look at here)
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS': '"1"', BATCH: JSON.stringify(batch!.id) },
     banner: { js: `var SHOTS=${JSON.stringify(shots())},CHECKS=${existsSync(checks) ? JSON.stringify(JSON.parse(readFileSync(checks, 'utf8'))) : '[]'};` },
   });
   const script = js.outputFiles.find((f) => f.path.endsWith('.js'))!.text;

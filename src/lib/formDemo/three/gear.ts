@@ -411,13 +411,22 @@ export class Kit {
 
   /**
    * A loaded barbell lying along z about its own middle. Each end's plates
-   * are a screen: seen from that side they turn to glass.
+   * are a screen: seen from that side they turn to glass. A `camber` drops
+   * its ends below the middle (a safety bar's), so many cm.
    */
-  barbell(o: { half: number; sleeve: number; plates: [number, number, number][]; ghost?: Material }): Group {
+  barbell(o: { half: number; sleeve: number; plates: [number, number, number][]; camber?: number; ghost?: Material }): Group {
     const g = new Group();
     const steel = o.ghost ?? this.steel;
-    const shaft = this.rod([0, 0, -o.sleeve], [0, 0, o.sleeve], 1.4, steel, g, 24);
-    shaft.castShadow = !o.ghost;
+    const drop = o.camber ?? 0;
+    // (a cambered bar's middle runs out past the shoulders before it bends down)
+    const mid = drop ? 33 : o.sleeve;
+    this.rod([0, 0, -mid], [0, 0, mid], 1.4, steel, g, 24).castShadow = !o.ghost;
+    for (const k of drop ? [-1, 1] : []) {
+      this.ball([0, 0, k * mid], 1.4, steel, g);
+      this.rod([0, 0, k * mid], [0, -drop, k * (mid + 6)], 1.4, steel, g, 24);
+      this.ball([0, -drop, k * (mid + 6)], 1.4, steel, g);
+      this.rod([0, -drop, k * (mid + 6)], [0, -drop, k * o.sleeve], 1.4, steel, g, 24);
+    }
     const shapes = new Map<string, BufferGeometry>();
     for (const k of [-1, 1] as const) {
       const side = new Group();
@@ -448,6 +457,7 @@ export class Kit {
         const clip = this.rod([0, 0, k * (last[0] + last[2] / 2 + 0.3)], [0, 0, k * (last[0] + last[2] / 2 + 2.6)], 3.3, edge, side, 28);
         clip.castShadow = false;
       }
+      side.position.y = -drop;
       g.add(side);
     }
     this.weld(g);

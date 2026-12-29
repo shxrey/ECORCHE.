@@ -89,7 +89,8 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       const now = performance.now();
       if (playing && ph.i === wrote.current.phase && now - wrote.current.at < 85) return;
       wrote.current = { at: now, phase: ph.i };
-      pose = demo.pose(progressOf(ph), mode, ph.k);
+      // (as the 3D has it, so the numbers here and in the picture agree)
+      pose = (stage.current?.demo ?? demo).pose(progressOf(ph), mode, ph.k);
     } else {
       for (let vi = 0; vi < demo.views.length; vi++) {
         const f = renderView(demo, vi, t, mode, { step: lit, allMarkers: !playing, still: still.current });

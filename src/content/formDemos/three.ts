@@ -4,15 +4,33 @@
  * landmarks, and loads only when one of them opens. Every other demo, and
  * these too where a browser can't draw 3D, plays as the flat drawing.
  *
- * Kept apart from those files so knowing it doesn't load any 3D code. A lift
- * goes on this list once the author has approved how it looks.
+ * Kept apart from those files so knowing it doesn't load any 3D code.
  */
 const GROUPS = {
-  barbell: ['back-squat', 'barbell-rdl'],
+  'barbell-squats': ['back-squat', 'front-squat', 'zercher-squat', 'safety-bar-squat'],
+  'barbell-hinges': [
+    'barbell-rdl',
+    'snatch-grip-rdl',
+    'stiff-leg-deadlift',
+    'conventional-deadlift',
+    'sumo-deadlift',
+    'rack-pull',
+    'good-morning',
+    'barbell-glute-bridge',
+  ],
+  'barbell-upper': ['barbell-curl', 'drag-curl', 'barbell-row', 'pendlay-row', 'barbell-shrug', 'barbell-overhead-press'],
   'barbell-bench': ['bench-press'],
   'cable-station': ['wide-pulldown'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
 export const GROUP_3D: ReadonlyMap<string, LiftGroup> = new Map(Object.entries(GROUPS).flatMap(([group, ids]) => ids.map((id) => [id, group as LiftGroup] as const)));
-export const IN_3D: ReadonlySet<string> = new Set(GROUP_3D.keys());
+
+/**
+ * The lifts whose 3D the author has approved. The others are built and wait
+ * for review: like a draft demo, their 3D shows in development, in the e2e
+ * build and on the review page, and the live site keeps the flat drawing.
+ */
+export const APPROVED_3D: ReadonlySet<string> = new Set(['bench-press', 'back-squat', 'wide-pulldown', 'barbell-rdl']);
+const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
+export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));
