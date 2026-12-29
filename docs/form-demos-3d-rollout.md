@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batch 0 is approved. Batch 1 (16 free-barbell lifts) is built and waiting for review; batches 2 to 11 aren't started.** No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 and 1 are approved. Batch 2 (17 lifts: benches, landmine, EZ bar) is built and waiting for review; batches 3 to 11 aren't started.** No push, pull request or merge until the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 4 in 3D, 16 more built and in review, **176 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 20 approved in 3D, 17 more built and in review, **159 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -71,13 +71,11 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ## Found in batch 1
 
-**For the author to decide**
+**Decided by the author on 29 Dec 2026; the two fixes were done in batch 2**
 
-- **`wide-pulldown` (approved):** at the bottom of the pull the bar is about 3 cm inside the upper chest. Moving the hands forward a little fixes it.
-- **`barbell-rdl` (approved):** in two of its mistakes the bar goes through the legs: `drift` (9 cm, standing) and `squat` (5 cm). The right form is fine. `hold: onLegs`, as on the other hinges, fixes it.
-- **`barbell-glute-bridge` (live as a flat drawing):** its "Hips" number reads 152° at a full rep and 153° in the "Hips stopping low" mistake, because the hips finish a little past straight and the angle starts to fall again. The 3D shows the knee instead.
-
-Until the first two are decided, `lifts.test.ts` lists them in `DEEPER`.
+- **`wide-pulldown` (approved):** at the bottom of the pull the bar was about 3 cm inside the upper chest. Its `hold` now carries the hands 3 to 5 cm further forward in the lower half of the pull, so the bar stops in front of the chest.
+- **`barbell-rdl` (approved):** in two of its mistakes the bar went through the legs: `drift` (9 cm, standing) and `squat` (5 cm). `hold: onLegs`, as on the other hinges, keeps it in front.
+- **`barbell-glute-bridge` (live as a flat drawing):** its "Hips" number reads 152° at a full rep and 153° in the "Hips stopping low" mistake, because the hips finish a little past straight and the angle starts to fall again. The 3D keeps showing the knee instead, and the live flat drawing stays as it is for now.
 
 **What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
 
@@ -92,6 +90,27 @@ Until the first two are decided, `lifts.test.ts` lists them in `DEEPER`.
 - Two of batch 0's test set-ups have feet under the floor: `cable-glute-kickback` (5.5 cm, batch 4) and `nordic-curl` (7.3 cm, batch 11). The floor check covers real lifts only, so it will flag these when they're built.
 - The brachialis lights only a narrow strip on the outer arm. It's fine on these curls; look again at the hammer curls (batches 6 and 7), where it's the main muscle.
 - Check each mistake for the head leaving the picture: the rows' "Standing up" did until `frame` made room. There's a test for it now.
+
+## Found in batch 2
+
+**For the author to decide**
+
+- **`landmine-t-bar-row` (live as a flat drawing):** during "Back rounding" its torso number says "about 45°: good" at 62 to 74°, because the hint (`libraryBatch4Rows.ts`) only has a lower limit. The 3D uses the same words, so it says so too.
+- **`ez-preacher-curl` (live as a flat drawing):** in "Elbows lifting" the flat drawing tips the elbows down through its pad, though its words say they lift off it. In 3D they lift.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `landmine-t-bar-row`: the hands stop about 5 cm lower at the top (8 cm in "Back rounding"), and the plates sit further along the bar, or they'd be in the chest.
+- `meadows-row`: the pivot is on the floor at the working side and the hand swings round it, up to 23 cm from where the flat drawing has it. The other fist rests on the knee.
+- `skull-crusher`, "Elbows flaring": the hands keep their grip. The flat drawing slides them out along the bar.
+- `barbell-hip-thrust`: at the bottom the bar rolls about 2 cm toward the belly, off the thighs.
+- Wrist curls: the forearms sit a little higher on the thighs, and the wrist's bend stays within 2° of the flat drawing's.
+
+**For later batches**
+
+- Pads: the check measures the trunk, hips and head only. Look at arms and legs against a pad by eye, as was done for the preacher pad and the decline's rollers.
+- An angle on the picture must be measured as the readout below it is (the hip thrust's differed by 10° until its arc used the neck, hip and knee, as its readout does).
+- Speed depends on what else the laptop is doing: Batch 1's saved page fell from 81–101 to 45–52 fps while another program was busy. Measure a new lift in turns with an approved one, not on its own.
 
 ## Badges that bunch up
 
@@ -126,12 +145,14 @@ Until the first two are decided, `lifts.test.ts` lists them in `DEEPER`.
 
 **Free barbell** (16): `barbell-curl`, `drag-curl`, `conventional-deadlift`, `good-morning`, `snatch-grip-rdl`, `stiff-leg-deadlift`, `sumo-deadlift`, `barbell-row`, `pendlay-row`, **`barbell-shrug`**, `barbell-overhead-press`†, `front-squat`, `zercher-squat`, `safety-bar-squat`, `rack-pull`, `barbell-glute-bridge`
 
-**Built 29 Dec 2026, waiting for review.**
+**Built and approved on 29 Dec 2026.**
 
 - Equipment: Barbell exists. New: a rack with safety pins (rack pull), the safety bar (cambered, with a yoke and handles).
 - Watch: The bar must sit where the lift puts it, not always between the hands: in the elbow crooks (Zercher), across the shoulders while the hands hold something else (safety bar), over the hips (glute bridge).
 
 ### Batch 2
+
+**Built 29 Dec 2026, waiting for review.**
 
 **Barbell with a bench** (9): `close-grip-bench-press`, `decline-barbell-press`, `incline-barbell-press`, `jm-press`, `seated-barbell-press`, `seal-row`, `barbell-hip-thrust`, **`wrist-curl`**, **`reverse-wrist-curl`**
 

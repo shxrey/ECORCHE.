@@ -45,7 +45,7 @@ const bendOf = (A: Arm): V3 => across(sub(A.e, A.s), norm(sub(A.w, A.s)));
 const crease = (A: Arm): V3 => norm(across(neg(bendOf(A)), upperOf(A)));
 
 /** A direction taken along as a bone swings from a to b, without rolling it. */
-function carried(v: V3, a: V3, b: V3): V3 {
+export function carried(v: V3, a: V3, b: V3): V3 {
   const k = cross(a, b);
   return Math.hypot(...k) < 1e-6 ? v : rot(v, norm(k), angleBetween(a, b));
 }
@@ -102,7 +102,18 @@ export function settler(demo: Demo, bend = false): (P: Pose) => Pose {
 /** The demo as the 3D plays it: the same movement, its poses settled and its hands where the lift says. */
 export function inTheRound(demo: Demo, lift: Pick<Lift3D, 'bend' | 'hold'>): Demo {
   const settle = settler(demo, lift.bend);
-  return { ...demo, pose: (p, mode, phase) => (lift.hold ? lift.hold(settle(demo.pose(p, mode, phase))) : settle(demo.pose(p, mode, phase))) };
+  const { hold } = lift;
+  if (!hold) return { ...demo, pose: (p, mode, phase) => settle(demo.pose(p, mode, phase)) };
+  /** (an arm that rolls by its bend keeps that roll when its hand is moved) */
+  const kept = (A: Arm, was: Arm): Arm => ({ ...A, ant: norm(across(carried(was.ant, upperOf(was), upperOf(A)), upperOf(A))) });
+  return {
+    ...demo,
+    pose: (p, mode, phase) => {
+      const P = settle(demo.pose(p, mode, phase));
+      const Q = hold(P);
+      return lift.bend ? { ...Q, arms: { R: kept(Q.arms.R, P.arms.R), L: kept(Q.arms.L, P.arms.L) } } : Q;
+    },
+  };
 }
 
 /** Which way the elbow points, from the line between shoulder and hand. */

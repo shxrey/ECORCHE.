@@ -7,6 +7,9 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'barbell-hinges': () => import('./barbellHinges'),
   'barbell-upper': () => import('./barbellUpper'),
   'barbell-bench': () => import('./barbellBench'),
+  'barbell-braced': () => import('./barbellBraced'),
+  landmine: () => import('./landmine'),
+  'ez-bar': () => import('./ezBar'),
   'cable-station': () => import('./cableStation'),
 };
 

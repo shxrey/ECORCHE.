@@ -168,15 +168,36 @@ describe('the bones', () => {
 });
 
 describe('settling a pose for 3D', () => {
-  test('leaves the approved lifts’ joints where their flat drawings have them', () => {
+  test('leaves every joint where the flat drawing has it, but for what a lift moves on purpose', () => {
     for (const [k, d] of flat.entries()) {
-      if (!APPROVED_3D.has(d.id)) continue;
+      if (LIFTS[d.id].hold) continue;
       const played = moments(demos[k]);
       for (const [i, { mode, P }] of moments(d).entries())
         for (const s of ['R', 'L'] as const) {
           const [A, L] = [played[i].P.arms[s], played[i].P.legs[s]];
           for (const j of ['s', 'e', 'w', 'h'] as const) assert.ok(dist(A[j], P.arms[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} arm, ${j}`);
-          for (const j of ['hip', 'knee', 'ankle', 'heel', 'ball', 'toe'] as const) assert.ok(dist(L[j], P.legs[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} leg, ${j}`);
+          for (const j of ['hip', 'knee', 'ankle'] as const) assert.ok(dist(L[j], P.legs[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} leg, ${j}`);
+          // (a foot that was on upside down is turned the right way up)
+          if (APPROVED_3D.has(d.id)) for (const j of ['heel', 'ball', 'toe'] as const) assert.ok(dist(L[j], P.legs[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} foot, ${j}`);
+        }
+    }
+  });
+
+  test('moves a bar off the body by no more than a hand’s width or so, over feet that stay put', () => {
+    /** where the drawing and the round part ways on purpose */
+    const FARTHER: Record<string, number> = {
+      'ez-preacher-curl, lift': 23, // the drawing tips the elbows down through the pad: here they lift off it, as the words say
+      'skull-crusher, flare': 25, // it slides the hands out along the bar: here they keep their grip
+      'meadows-row': 24, // it draws the bar's end straight up: here it swings round its pivot, off to the working side
+    };
+    for (const [k, d] of flat.entries()) {
+      if (!LIFTS[d.id].hold) continue;
+      const played = moments(demos[k]);
+      for (const [i, { mode, P }] of moments(d).entries())
+        for (const s of ['R', 'L'] as const) {
+          const by = dist(played[i].P.arms[s].h, P.arms[s].h);
+          assert.ok(by < (FARTHER[`${d.id}, ${mode}`] ?? FARTHER[d.id] ?? 15), `${d.id}, ${mode}: the ${s} hand is ${by.toFixed(1)} cm from where the drawing has it`);
+          assert.ok(dist(played[i].P.legs[s].ankle, P.legs[s].ankle) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
         }
     }
   });

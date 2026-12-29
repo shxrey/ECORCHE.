@@ -19,7 +19,10 @@ const GROUPS = {
     'barbell-glute-bridge',
   ],
   'barbell-upper': ['barbell-curl', 'drag-curl', 'barbell-row', 'pendlay-row', 'barbell-shrug', 'barbell-overhead-press'],
-  'barbell-bench': ['bench-press'],
+  'barbell-bench': ['bench-press', 'close-grip-bench-press', 'jm-press', 'decline-barbell-press', 'incline-barbell-press', 'seated-barbell-press'],
+  'barbell-braced': ['seal-row', 'barbell-hip-thrust', 'wrist-curl', 'reverse-wrist-curl'],
+  landmine: ['landmine-t-bar-row', 'meadows-row', 'landmine-press'],
+  'ez-bar': ['ez-bar-curl', 'reverse-ez-bar-curl', 'ez-preacher-curl', 'ez-bar-french-press', 'skull-crusher'],
   'cable-station': ['wide-pulldown'],
 } as const;
 
@@ -31,6 +34,12 @@ export const GROUP_3D: ReadonlyMap<string, LiftGroup> = new Map(Object.entries(G
  * for review: like a draft demo, their 3D shows in development, in the e2e
  * build and on the review page, and the live site keeps the flat drawing.
  */
-export const APPROVED_3D: ReadonlySet<string> = new Set(['bench-press', 'back-squat', 'wide-pulldown', 'barbell-rdl']);
+export const APPROVED_3D: ReadonlySet<string> = new Set([
+  ...GROUPS['barbell-squats'],
+  ...GROUPS['barbell-hinges'],
+  ...GROUPS['barbell-upper'],
+  'bench-press',
+  'wide-pulldown',
+]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

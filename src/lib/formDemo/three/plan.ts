@@ -54,7 +54,7 @@ function outline(poses: Pose[]): V3[] {
 
 export function rigOf(demo: Demo, lift: Lift3D): Rig {
   const through = [demo.pose(0, 'right', 'pause'), demo.pose(0.5, 'right', 'ecc'), demo.pose(1, 'right', 'top')];
-  return new Rig([...outline(through), ...(lift.frame ?? [])], lift.wide ?? [], { ...lift.open, zoom: 1 });
+  return new Rig([...(lift.fit ?? outline(through)), ...(lift.frame ?? [])], lift.wide ?? [], { ...lift.open, zoom: 1 });
 }
 
 export function overlayOf(demo: Demo, lift: Lift3D): HudInfo {

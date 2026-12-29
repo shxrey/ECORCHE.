@@ -1,6 +1,8 @@
 import { Group } from 'three';
-import { madd, type V3 } from '../../math';
+import { madd, sstep, type V3 } from '../../math';
 import type { Lift3D } from '../lift';
+import { nudge } from '../settle';
+import { clear } from './clear';
 import { both, elbow, elbowTag, hands, hip, hipTag } from './parts';
 
 /** Cable machines with a seat. */
@@ -15,6 +17,8 @@ const pulldown: Lift3D = {
   grip: { bar: [0, 0, 1] },
   // (by the hint, the upper arms roll fast as the pull starts)
   bend: true,
+  // the bar comes a little forward as it passes the face, and down in front of the upper chest, not into it
+  hold: (P) => clear(nudge(P, [3 * (1 - sstep(128, 152, hands(P)[1])), 0, 0])),
   build(kit, set, start) {
     const g = new Group();
     // the seat, its post and the rollers over the thighs
