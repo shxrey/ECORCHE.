@@ -1,0 +1,211 @@
+# 3D form demos: rollout plan for the other 192
+
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). **Plan only:** nothing here is built. No push, pull request or merge until the author says so.
+
+The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", which is what this plan builds on. The phone's model and frame rate were left blank in that message, so they still need recording here: **phone: ____, ____ fps**.
+
+## In short
+
+- 196 demos, 4 in 3D, **192 to go**: 582 step badges to place and 420 mistakes to ring.
+- Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
+- The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
+- **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
+- A lift goes 3D only after you approve it. Until then it keeps its flat drawing.
+
+| Batch | Equipment | Lifts | From the program | 3D so far |
+|---|---|---|---|---|
+| 0 | Groundwork, no new lifts | 0 | 0 | 4 |
+| 1 | Free barbell (16) | 16 | 1 | 20 |
+| 2 | Barbell with a bench (9), Landmine (3), EZ bar (5) | 17 | 3 | 37 |
+| 3 | Cable, seated station (6), Cable, bar (7) | 13 | 6 | 50 |
+| 4 | Cable, rope (10), Cable, ankle cuff (3) | 13 | 3 | 63 |
+| 5 | Cable, one handle (9), Cable, two columns (10) | 19 | 8 | 82 |
+| 6 | Dumbbells with a bench (25) | 25 | 3 | 107 |
+| 7 | Dumbbells, standing (22) | 22 | 2 | 129 |
+| 8 | Machines, lower body (19) | 19 | 4 | 148 |
+| 9 | Machines, upper body (15) | 15 | 2 | 163 |
+| 10 | Smith machine (8), Trap bar and kettlebell (3) | 11 | 0 | 174 |
+| 11 | Bodyweight, on a bar (9), Bodyweight, floor and pads (13) | 22 | 1 | 196 |
+
+The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D.
+
+## Batch 0: groundwork
+
+No new lifts. It makes the other batches quick and keeps phones fast.
+
+1. **Load each group on its own.** All four definitions sit in the one 3D download today, at 0.9 KB (barbell lifts) to 2.8 KB (the pulldown) each, minified. 192 more would add roughly 240 KB to its 734 KB. Split by group, opening a lift downloads only its own group.
+2. **Hands.** The four only ever share one straight bar. Needed: a handle in each hand at its own angle (dumbbells, D-handles, ropes), hands that hold nothing, and open hands flat on the floor.
+3. **Loads that aren't between the hands**, that tilt, or that hang from the feet or hips.
+4. **The mannequin in new positions.** Look at the skin up close, and fix it once, where these lifts go further than the four did:
+   - Lying face down on a pad (10 lifts) or over the floor (the push-ups and the ab wheel).
+   - Arms straight overhead (to 171°, tried to 150°).
+   - Elbows bent tighter than 41° (26 lifts, down to 13°, tried to 49°).
+   - Spine rounded to 64° (tried to 42°), and side bends to 40° (none tried).
+   - Legs spread to 43° (tried to 31°), toes pointed further (13 lifts), and kneeling.
+5. **Badge spacing** (next section), including the two views below that already bunch.
+6. **Automatic checks for every 3D lift:** hands meet the handle, equipment doesn't pass through the body, and badges don't bunch.
+7. **A review page per batch,** with each lift's 3D beside its approved flat drawing.
+
+## Badges that bunch up
+
+**In the four prototypes** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
+
+| Where | Badges | Gaps | Planned fix |
+|---|---|---|---|
+| Squat, Front, at "Bottom" | 2 Down, 3 Bottom, 4 Up | 5, 7 and 10 px | Move 3 and 4 to the two ends of the bar path; 2 stays at the hip |
+| Romanian deadlift, opening view, at "Set up" | 2 Hips back, 3 Bottom, 4 Stand | 9 and 13 px | Move 3 and 4 to the two ends of the bar path; 2 stays at the hip |
+
+**Why it happens:** badges like "Bottom" and "Up" mark a *moment*, but sit on body parts that are close together. The bench (3, 4) and pulldown (3) already avoid this by capping the end of the bar path, in empty space.
+
+**Rules for the rollout**
+
+1. A badge for a moment goes on the end of the path it belongs to. A badge for a body part stays on that part.
+2. No two badges on the same hand, forearm or elbow.
+3. If three still sit within 14 px of each other on a phone, the unlit ones shrink to dots and only the lit one keeps its number.
+4. A test measures every step and view at 390 px and on desktop, and fails if three bunch.
+5. Taps: each badge's touch area reaches 9 px past its edge. In 32 of the 45 phone states two of those areas overlap, so a tap can pick the neighbour. Shrink the areas where badges are close.
+
+**Watch list: 29 lifts (marked † below).** I ran all 192 movements through the 3D camera at phone size, with badges where the flat drawings have them. It's an estimate: on the four real lifts it caught both bunched views and raised 4 false alarms in the 82 states I could compare. So expect some of these to be fine.
+
+- **Two or more badges on one arm (23):** `barbell-overhead-press`, `landmine-press`, `ez-bar-curl`, `reverse-ez-bar-curl`, `ez-preacher-curl`, `single-arm-pulldown`, `face-pull`, `overhead-cable-extension`, `overhead-rope-extension`, `cable-lateral-raise`, `low-to-high-cable-fly`, `reverse-cable-crossover`, `incline-dumbbell-fly`, `hammer-preacher-curl`, `dumbbell-pullover`, `dumbbell-overhead-extension`, `dumbbell-front-raise`, `dumbbell-lateral-raise`, `pec-deck-fly`, `reverse-pec-deck`, `machine-lateral-raise`, `weighted-pull-up`, `chin-up`. Rule 1 should clear most of them.
+- **Small movements at the foot, or badges down one leg (4):** `standing-calf-raise`, `seated-calf-raise`, `dumbbell-rdl`, `split-squat`. The calf raises need a closer camera as well: three of their four badges sit round one ankle.
+- **Head and trunk together (2):** `cable-crunch`, `standing-cable-crunch`.
+
+## The batches
+
+**Bold** = in the 6-day program. † = on the badge watch list.
+
+### Batch 1
+
+**Free barbell** (16): `barbell-curl`, `drag-curl`, `conventional-deadlift`, `good-morning`, `snatch-grip-rdl`, `stiff-leg-deadlift`, `sumo-deadlift`, `barbell-row`, `pendlay-row`, **`barbell-shrug`**, `barbell-overhead-press`†, `front-squat`, `zercher-squat`, `safety-bar-squat`, `rack-pull`, `barbell-glute-bridge`
+
+- Equipment: Barbell exists. New: a rack with safety pins (rack pull), the safety bar (cambered, with a yoke and handles).
+- Watch: The bar must sit where the lift puts it, not always between the hands: in the elbow crooks (Zercher), across the shoulders while the hands hold something else (safety bar), over the hips (glute bridge).
+
+### Batch 2
+
+**Barbell with a bench** (9): `close-grip-bench-press`, `decline-barbell-press`, `incline-barbell-press`, `jm-press`, `seated-barbell-press`, `seal-row`, `barbell-hip-thrust`, **`wrist-curl`**, **`reverse-wrist-curl`**
+
+- Equipment: Adjustable bench (flat, incline, decline, upright), a tall seal-row bench.
+- Watch: The wrist curls move 11 cm in all: open close to the forearms.
+
+**Landmine** (3): `landmine-t-bar-row`, `meadows-row`, `landmine-press`†
+
+- Equipment: A bar that pivots on the floor, its loaded sleeve and a V-handle.
+- Watch: The barbell can only slide today; this one has to tilt.
+
+**EZ bar** (5): `ez-bar-curl`†, `reverse-ez-bar-curl`†, **`ez-preacher-curl`**†, `ez-bar-french-press`, `skull-crusher`
+
+- Equipment: The bent bar and a preacher pad.
+- Watch: The hands sit at an angle on the bends.
+
+### Batch 3
+
+**Cable, seated station** (6): **`close-grip-pulldown`**, `single-arm-pulldown`†, **`seated-cable-row`**, **`close-grip-row`**, **`flexion-row`**, `wide-grip-cable-row`
+
+- Equipment: Pulldown tower exists. New: the low pulley, seat and foot plate; V-handle, long bar and single handle.
+- Watch: Keep labels off the stack, as on the wide pulldown.
+
+**Cable, bar** (7): `cable-curl`, `cable-preacher-curl`, **`straight-arm-pullover`**, **`cable-pushdown`**, `pushdown-v-bar`, `reverse-grip-pushdown`, `cable-upright-row`
+
+- Equipment: One free-standing column with a pulley at any height; straight bar and V-bar.
+- Watch: The column goes see-through when it stands in front of the lifter.
+
+### Batch 4
+
+**Cable, rope** (10): **`cable-crunch`**†, `oblique-cable-crunch`, `standing-cable-crunch`†, `rope-hammer-curl`, `cable-front-raise`, `cable-pull-through`, `face-pull`†, **`overhead-cable-extension`**†, **`overhead-rope-extension`**†, `rope-pushdown`
+
+- Equipment: The two-ended rope.
+- Watch: The three crunches round the spine up to 64°; the mannequin has only been tried to 42°.
+
+**Cable, ankle cuff** (3): `cable-hip-abduction`, `cable-glute-kickback`, `cable-leg-curl`
+
+- Equipment: The cuff and a support to hold.
+- Watch: The path follows the ankle, not the hands.
+
+### Batch 5
+
+**Cable, one handle** (9): **`bayesian-curl`**, `single-arm-cable-curl`, `single-arm-cable-row`, **`cable-lateral-raise`**†, **`crossbody-lateral-raise`**, `cable-kickback`, **`crossbody-cable-extension`**, `cable-woodchop`, `pallof-press`
+
+- Equipment: The D-handle.
+- Watch: The woodchop turns the hips, and the angle helper assumes they face straight ahead. Measure from the pelvis (also for the side bend and lean-away raise in batch 7).
+
+**Cable, two columns** (10): **`cable-crossover`**, `high-to-low-cable-fly`, `low-to-high-cable-fly`†, **`incline-cable-fly`**, `cable-chest-press`, **`cable-incline-press`**, `cable-y-raise`, **`reverse-cable-crossover`**†, `cable-shrug`, `overhead-cable-curl`
+
+- Equipment: A second column facing the first.
+- Watch: Arms spread wide: frame it so the badges stay readable on a phone.
+
+### Batch 6
+
+**Dumbbells with a bench** (25): `dumbbell-fly`, `incline-dumbbell-fly`†, `concentration-curl`, `dumbbell-preacher-curl`, **`hammer-preacher-curl`**†, `incline-dumbbell-curl`, `spider-curl`, `prone-y-raise`, `dumbbell-bench-press`, **`incline-db-press`**, `low-incline-dumbbell-press`, `chest-supported-dumbbell-row`, `dumbbell-row`, `rear-delt-row`, `bulgarian-split-squat`, `dumbbell-pullover`†, `prone-t-raise`, `kelso-shrug`, `dumbbell-kickback`, `dumbbell-overhead-extension`†, `lying-dumbbell-extension`, `arnold-press`, **`db-shoulder-press`**, `dumbbell-wrist-curl`, `dumbbell-wrist-extension`
+
+- Equipment: Dumbbells; benches and the preacher pad come from batch 2.
+- Watch: Six lie face down on an incline: check the face and chest against the pad.
+
+### Batch 7
+
+**Dumbbells, standing** (22): `farmer-carry`, `suitcase-carry`, `cross-body-hammer-curl`, `dumbbell-curl`, `hammer-curl`, `zottman-curl`, `dumbbell-front-raise`†, **`dumbbell-rdl`**†, `kickstand-rdl`, `single-leg-rdl`, `dumbbell-lateral-raise`†, `lean-away-lateral-raise`, `deficit-reverse-lunge`, `reverse-lunge`, `split-squat`†, `step-up`, `walking-lunge`, `bent-over-reverse-fly`, **`dumbbell-shrug`**, `dumbbell-side-bend`, `goblet-squat`, `single-leg-calf-raise`
+
+- Equipment: A step, a box, a calf block and a post.
+- Watch: The lunges and carries move the feet: the camera frames the whole step.
+
+### Batch 8
+
+**Machines, lower body** (19): **`leg-press`**, `single-leg-press`, `leg-press-calf-raise`, `hack-squat`, `pendulum-squat`, `machine-v-squat`, `belt-squat`, **`leg-extension`**, `seated-leg-curl`, `lying-leg-curl`, `standing-leg-curl`, `glute-ham-raise`, `hip-abduction-machine`, `machine-glute-kickback`, `machine-hip-thrust`, `reverse-hyperextension`, **`standing-calf-raise`**†, **`seated-calf-raise`**†, `donkey-calf-raise`
+
+- Equipment: Sleds, foot plates, roller pads and lever arms.
+- Watch: The longest to build. In most, the path follows the feet or hips.
+
+### Batch 9
+
+**Machines, upper body** (15): `pec-deck-fly`†, `reverse-pec-deck`†, `machine-chest-press`, `incline-machine-press`, **`machine-shoulder-press`**, `machine-lateral-raise`†, `machine-row`, `chest-supported-t-bar-row`, **`sagittal-row`**, `machine-pullover`, `machine-preacher-curl`, `machine-triceps-extension`, `machine-dip`, `assisted-pull-up`, `machine-crunch`
+
+- Equipment: A shared machine frame, seat and stack, then each lever arm.
+- Watch: The near arm of the machine must turn see-through.
+
+### Batch 10
+
+**Smith machine** (8): `smith-calf-raise`, `smith-rdl`, `smith-hip-thrust`, `smith-incline-press`, `smith-machine-bench-press`, `smith-shrug`, `smith-machine-squat`, `smith-shoulder-press`
+
+- Equipment: Rails, sliders and stops.
+- Watch: The bar has to stay on its rails in the mistakes too.
+
+**Trap bar and kettlebell** (3): `trap-bar-deadlift`, `trap-bar-shrug`, `kettlebell-swing`
+
+- Equipment: The hexagonal frame; a kettlebell that swings.
+- Watch: The kettlebell tilts with the arms.
+
+### Batch 11
+
+**Bodyweight, on a bar** (9): `weighted-pull-up`†, `chin-up`†, `neutral-grip-pull-up`, `inverted-row`, `hanging-knee-raise`, **`hanging-leg-raise`**, `toes-to-bar`, `weighted-chest-dip`, `triceps-dip`
+
+- Equipment: Pull-up bar, dip bars, belt and plate.
+- Watch: The hands stay still and the body moves, so the path follows the chest or feet.
+
+**Bodyweight, floor and pads** (13): `push-up`, `diamond-push-up`, `ab-wheel-rollout`, `lying-leg-raise`, `bench-dip`, `single-leg-hip-thrust`, `incline-reverse-crunch`, `weighted-decline-crunch`, `back-extension`, `reverse-nordic`, `nordic-curl`, `sissy-squat`, `stability-ball-leg-curl`
+
+- Equipment: Mat, decline bench, back-extension pad, ball, ab wheel.
+- Watch: Open hands flat on the floor: the mannequin only makes fists today.
+
+## How each batch runs
+
+1. Build the equipment, then the lifts.
+2. Automatic checks: lint, types, unit tests, `verify:legacy`, the browser tests, offline, plus the new checks from batch 0.
+3. Look at every lift: opening view and its other views, one mistake, phone and desktop, dark and light.
+4. Speed: at 4× slowdown while turning, at least 55 fps for every new lift, compared side by side with the previous build. The main 3D download stays near 215 KB Brotli.
+5. You review the batch's page on your phone. Approved lifts go on the 3D list (`IN_3D`); the rest get fixed first.
+6. One commit per batch, on a local branch, until you say otherwise.
+
+**Effort, roughly:** the engine and first four lifts took under two hours of my time from start to commit. Expect an hour or two per batch, more for the machines. That's a guess until batch 1 is done; your reviews set the real pace.
+
+## Risks
+
+- **Machines are the slow part.** The pulldown took 118 lines, the barbell lifts 31 to 49. So expect batches 8 and 9 (34 machines) to take the longest.
+- **Speed is only measured on a slowed-down laptop so far.** Get a real phone's number before batch 1, ideally from an older, cheaper one too.
+- **Mixed looks.** While this runs, one workout can show both 3D and flat demos.
+- **A flat demo changes later.** Its 3D version follows the movement by itself, but its badges and equipment need another look.
+
+## Yours to decide
+
+1. **Order.** Recommended: as above. If you'd rather follow the library than the program, dumbbells (47) and cables (45) cover the most lifts.
+2. **When it goes live.** Recommended: merge the four lifts and batch 0 first, then one pull request per approved batch. The alternative is to wait until all 37 program demos are in 3D. Batch 9 gets to 36, so pull `hanging-leg-raise` forward from batch 11.
