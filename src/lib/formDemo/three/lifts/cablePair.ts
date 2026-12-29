@@ -1,9 +1,10 @@
+import type { Group } from 'three';
 import { arm as armTo, type Pose, type Side } from '../../body';
 import { add, clamp, dist, madd, mix3, neg, norm, sstep, sub, type V3 } from '../../math';
 import type { Kit } from '../gear';
 import type { Lift3D } from '../lift';
 import { nudge } from '../settle';
-import { backPad, seat } from './benches';
+import { incline } from './benches';
 import { handles } from './handles';
 import { atElbow, atHead, atHip, atKnee, both, elbow, elbowTag } from './parts';
 
@@ -83,10 +84,7 @@ const lowHigh: Lift3D = {
 
 /* ---------- on an incline bench ---------- */
 
-const bench = (tip: number, from: number) => (kit: Kit, g: Parameters<typeof seat>[1]) => {
-  const at = backPad(kit, g, [0, 50, 0], tip, from, -6, 11.4);
-  seat(kit, g, [8, 39, 0], 33, -62, at(-58, -21.4));
-};
+const bench = (tip: number, from: number) => (kit: Kit, g: Group) => incline(kit, g, tip, from);
 const HUG = handles({ column: { x: -42, z: 128, y: 40, reach: 22, yaw: -90, swivel: true }, thumb: (P) => add(madd(P.thorax.u, P.thorax.f, 0.6), [0, 0, -0.35]), on: bench(-15, -92) });
 const fly: Lift3D = {
   ...HUG,

@@ -1,6 +1,6 @@
 # Flat demos: bugs to fix later
 
-Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The last six rows were found in batch 5, after that decision.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
+Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 and 6, after that decision.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
 
 | Demo | What's wrong | Where | In 3D |
 |---|---|---|---|
@@ -20,3 +20,12 @@ Mistakes in the flat (2D) form demos that are live now, found while building the
 | `low-to-high-cable-fly` | While the hands are behind the hips the elbows bend the wrong way. | `libraryChest3.ts` | They point back |
 | `pallof-press` | The handle is drawn along the cable, so the hands would be gripping the cable's own line. | `libraryBatch6Presses.ts` | The handle stands upright in both fists |
 | `reverse-cable-crossover` | The forearms pass through each other at the start, and the cables would run through the chest. | `flyes.ts` | One arm is over the other, and the pulleys are 48 cm further forward |
+| `dumbbell-overhead-extension` | From the front, the hands are 34 cm apart around one dumbbell, and 110 cm apart in "Elbows flaring". | `libraryArmsCore.ts` | Both palms are flat under its top plate, in the mistake too |
+| `arnold-press` | "Leaning back" tips the lifter through the bench's back pad. | `libraryPresses.ts` | The shoulders stay on the pad and the lower back arches |
+| `db-shoulder-press` | "Back arched" moves the back by less than 2 cm, too little to see. | `dbShoulderPress.ts` | A bigger arch |
+| `dumbbell-wrist-extension` | The bench runs through the knees. | `libraryBatch7Pads.ts` | A small pad stands between them |
+| `dumbbell-row` | "Elbow flared" folds the elbow to 19°, the dumbbell in the shoulder, and the number says "at the hip". | `libraryPulls.ts` | The dumbbell hangs under the elbow (60°); same words |
+| `dumbbell-pullover` | "Bending the elbows" brings the dumbbell into the head. | `libraryBatch4Flyes.ts` | The elbows bend a little less, and it clears |
+| `concentration-curl` | The elbow stops about 6 cm short of the thigh it's meant to press against. | `libraryArms3.ts` | It rests on the thigh |
+| `bulgarian-split-squat` | The back foot touches the bench only at the ankle; step 1 says to rest the top of the foot on it. | `libraryLegs.ts` | It lies on the bench |
+| `hammer-preacher-curl` | In "Elbows lifting" the elbows sink through the pad, as in `ez-preacher-curl`. | `curls.ts` | They lift off |

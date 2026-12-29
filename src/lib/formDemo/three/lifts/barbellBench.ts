@@ -2,7 +2,7 @@ import { Group } from 'three';
 import { madd, type V3 } from '../../math';
 import type { Kit } from '../gear';
 import type { Lift3D } from '../lift';
-import { backPad, flatBench, seat, uprights } from './benches';
+import { backPad, flatBench, incline as inclineBench, upright, uprights } from './benches';
 import { atBack, atHead, atKnee, bar, beside, both, elbow, elbowTag, hands, plates } from './parts';
 
 /** Presses with a barbell and a bench: flat, up a slope, down one, and sitting. */
@@ -131,8 +131,7 @@ const incline: Lift3D = {
   open: { yaw: 30, pitch: 11 },
   grip: { bar: [0, 0, 1] },
   build: on((kit, g) => {
-    const at = backPad(kit, g, [0, 50, 0], -30, -84, -6, 11.4);
-    seat(kit, g, [8, 39, 0], 33, -62, at(-58, -21.4));
+    inclineBench(kit, g, -30);
     uprights(kit, g, -72, 116);
   }),
   ghost: wideBar.ghost,
@@ -154,8 +153,7 @@ const seated: Lift3D = {
   open: { yaw: 40, pitch: 8 },
   grip: { bar: [0, 0, 1] },
   build: on((kit, g) => {
-    const at = backPad(kit, g, [0, 55, 0], -82, -58, -7, 10.8);
-    seat(kit, g, [10, 44, 0], 40, -40, at(-34, -20.8));
+    upright(kit, g);
     uprights(kit, g, -36, 146);
   }),
   ghost: wideBar.ghost,

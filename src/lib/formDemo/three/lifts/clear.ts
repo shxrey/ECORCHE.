@@ -1,6 +1,6 @@
-import { BODY, leg as legTo, SIDES, turnFrame, type Arm, type Pose } from '../../body';
-import { add, dot, madd, mix, mix3, norm, rot, solve, sub, type V3 } from '../../math';
-import { nudge } from '../settle';
+import { BODY, leg as legTo, SIDES, turnFrame, type Arm, type Pose, type Side } from '../../body';
+import { add, DEG, dist, dot, madd, mix, mix3, norm, rot, solve, sub, type V3 } from '../../math';
+import { carried, nudge } from '../settle';
 import { hands } from './parts';
 
 /**
@@ -129,4 +129,34 @@ export function headUp(P: Pose, y: number): Pose {
     return { ...P, headF, neckTop, head: madd(madd(neckTop, headF.u, 8.5), headF.f, 1.5) };
   };
   return P.head[1] >= y ? P : nod(solve((deg) => nod(deg).head[1] - y, 0, 60));
+}
+
+/** how steeply the upper arms lie on a preacher bench's pad, at most, degrees */
+const LIES = 44;
+/**
+ * "Elbows lifting": the flat drawing tips the upper arms down through its pad.
+ * Here they come up off it, as the words say.
+ */
+export function offPad(P: Pose): Pose {
+  const arm = (A: Arm): Arm => {
+    const [x, y] = sub(A.e, A.s);
+    const deg = 1.7 * (Math.atan2(-y, x) / DEG - LIES);
+    if (deg <= 0) return A;
+    const dir = (v: V3) => rot(v, [0, 0, 1], deg);
+    const pt = (p: V3) => add(A.s, dir(sub(p, A.s)));
+    return { ...A, e: pt(A.e), w: pt(A.w), h: pt(A.h), ant: dir(A.ant), palm: dir(A.palm) };
+  };
+  return { ...P, arms: { R: arm(P.arms.R), L: arm(P.arms.L) } };
+}
+
+/** Slides the forearms along the thighs, the wrists bent as they were: the knees are thicker in 3D, and the bar has to clear them. */
+export function pastKnees(P: Pose, by: V3): Pose {
+  const Q = nudge(P, by);
+  const arm = (s: Side): Arm => {
+    const [A, B] = [P.arms[s], Q.arms[s]];
+    const [a, b] = [norm(sub(A.w, A.e)), norm(sub(B.w, B.e))];
+    const [x, y] = carried(sub(A.h, A.w), a, b);
+    return { ...B, h: madd(B.w, norm([x, y, 0]), dist(A.h, A.w)), palm: carried(A.palm, a, b) };
+  };
+  return { ...Q, arms: { R: arm('R'), L: arm('L') } };
 }

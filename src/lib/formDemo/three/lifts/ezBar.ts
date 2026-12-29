@@ -1,11 +1,11 @@
 import { Group, type Object3D } from 'three';
-import { SIDES, type Arm, type Pose, type Side } from '../../body';
-import { across, add, cross, DEG, mul, norm, rot, sub, type V3 } from '../../math';
+import { SIDES, type Pose, type Side } from '../../body';
+import { across, cross, mul, norm, sub, type V3 } from '../../math';
 import type { Kit } from '../gear';
 import type { Lift3D } from '../lift';
 import { nudge } from '../settle';
-import { backPad, flatBench, seat } from './benches';
-import { clear } from './clear';
+import { flatBench, preacher as preacherBench, seat } from './benches';
+import { clear, offPad } from './clear';
 import { atBack, atElbow, atHead, bar, beside, both, elbow, elbowTag, hands } from './parts';
 
 /** Curls and triceps work with an EZ bar: bent so the hands turn part of the way in. */
@@ -101,41 +101,13 @@ const reverse: Lift3D = {
 
 /* ---------- preacher curl: the upper arms on a sloping pad ---------- */
 
-/** how steeply the upper arms lie on the pad, at most, degrees */
-const LIES = 44;
-/**
- * "Elbows lifting": the flat drawing tips the upper arms down through its pad.
- * Here they come up off it, as the words say.
- */
-function offPad(P: Pose): Pose {
-  const arm = (A: Arm): Arm => {
-    const [x, y] = sub(A.e, A.s);
-    const deg = 1.7 * (Math.atan2(-y, x) / DEG - LIES);
-    if (deg <= 0) return A;
-    const dir = (v: V3) => rot(v, [0, 0, 1], deg);
-    const pt = (p: V3) => add(A.s, dir(sub(p, A.s)));
-    return { ...A, e: pt(A.e), w: pt(A.w), h: pt(A.h), ant: dir(A.ant), palm: dir(A.palm) };
-  };
-  return { ...P, arms: { R: arm(P.arms.R), L: arm(P.arms.L) } };
-}
 const close = ez(7, 'under');
 const preacher: Lift3D = {
   open: { yaw: 38, pitch: 10 },
   more: [{ id: 'front', label: 'Front', yaw: 90, pitch: 6 }],
   grip: close.grip,
   hold: (P) => close.palms(offPad(P)),
-  build: on((kit, g) => {
-    // the arm pad starts at the chest and runs down past the elbows
-    const at = backPad(kit, g, [0, 56, 0], -33, 11.5, 39, -37.8, 44);
-    kit.beam([at(25, 28)[0], 1, 0], at(25, 28), 6, 6, kit.frame, g);
-    kit.padAt([-2, 44.8, 0], 34, 32, 7, g);
-    kit.beam([-4, 1, 0], [-4, 37, 0], 7, 7, kit.frame, g);
-    kit.beam([-20, 3, 0], [54, 3, 0], 6, 6, kit.frame, g);
-    for (const x of [-20, 54]) {
-      kit.beam([x, 3, -21], [x, 3, 21], 6, 5, kit.frame, g);
-      for (const k of [-1, 1]) kit.box([x, 2.8, k * 21], [6.6, 5.6, 2.4], 0.8, kit.rubber, g);
-    }
-  }, close),
+  build: on((kit, g) => preacherBench(kit, g, -33, 11.5, 39, 44), close),
   ghost: close.ghost,
   travel: beside(26),
   arcs: [elbows],

@@ -79,6 +79,20 @@ describe('every 3D lift’s hands, body and equipment', () => {
     }
   });
 
+  test('face both palms the same way when the arms do the same thing', () => {
+    const mirror = ([x, y, z]: V3): V3 => [x, y, -z];
+    let compared = 0;
+    for (const { demo } of lifts)
+      for (const { at, P } of moments(demo, 6)) {
+        const { R, L } = P.arms;
+        if ((['s', 'e', 'w', 'h'] as const).some((j) => dist(R[j], mirror(L[j])) > 0.5)) continue;
+        compared++;
+        const off = angleBetween(R.palm, mirror(L.palm));
+        assert.ok(off < 5, `${at}: the left palm is turned ${off.toFixed(0)}° from the right one`);
+      }
+    assert.ok(compared > 1000, `only ${compared} compared`);
+  });
+
   test('bend their knees as much as the flat drawing, whatever moved to suit the 3D body', () => {
     for (const { demo } of lifts) {
       const flat = ALL_DEMOS.find((d) => d.id === demo.id)!;
@@ -300,7 +314,7 @@ describe('every 3D lift’s picture', () => {
           assert.ok(Math.abs(drawn - said) < 1, `${at}: ${arc.label} is ${drawn.toFixed(0)}° on the picture and ${said.toFixed(0)}° under it`);
         }
       }
-    assert.ok(compared >= 45, `only ${compared} compared`);
+    assert.ok(compared >= 90, `only ${compared} compared`);
   });
 
   test('shows the front squat’s face from the front, between the elbows or over them', () => {
