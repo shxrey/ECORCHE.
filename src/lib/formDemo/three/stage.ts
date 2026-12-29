@@ -92,7 +92,8 @@ export class Stage {
 
   private constructor(
     private readonly host: HTMLElement,
-    private readonly demo: Demo,
+    /** the demo as it plays here: its poses settled for 3D, which the player's readouts go by too */
+    readonly demo: Demo,
     private readonly on: StageEvents,
     figure: Figure,
     private readonly lift: Lift3D,

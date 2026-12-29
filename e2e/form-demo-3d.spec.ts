@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { card, expand, openPage } from './helpers';
 
 /**
- * The live 3D stage (src/lib/formDemo/three/) that four lifts' form demos
+ * The live 3D stage (src/lib/formDemo/three/) that some lifts' form demos
  * play on: its overlay's buttons, its angles, its mistakes, what it loads and
  * when, and the flat drawing in its place where there's no WebGL.
  */
@@ -91,6 +91,20 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   await expect(player(page)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __gl: WebGL2RenderingContext[] }).__gl.every((gl) => !gl || gl.isContextLost()))).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('a lift whose 3D is still in review plays in 3D in this build', async ({ page }) => {
+  test.slow(); // drawn in software here
+  await allowSoftwareGL(page);
+  await openPage(page, '/train#pullB');
+  await expand(page, 'pull-b6');
+  await card(page, 'pull-b6').getByRole('button', { name: 'Form & science' }).click();
+  const stage = player(page).locator('.fd3-stage');
+  await expect(stage).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await expect(stage.locator('.fd3-angle').first()).toContainText('165°');
+  await player(page).getByRole('radio', { name: 'Bending the arms' }).click();
+  await expect(stage.locator('.fd3-angle').first()).toContainText('Elbow');
+  await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');
 });
 
 test('without WebGL the flat drawing plays instead', async ({ page }) => {

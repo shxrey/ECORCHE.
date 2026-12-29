@@ -153,10 +153,10 @@ function Trials({ about, list }: { about: string; list: Trial[] }) {
   );
 }
 
-function Changes({ list }: { list: NonNullable<Batch['changes']> }) {
+function Changes({ title, list }: NonNullable<Batch['changes']>) {
   return (
     <section className="pv-part" id="changes">
-      <h2>What changed in the approved lifts</h2>
+      <h2>{title}</h2>
       {list
         .filter((c) => SHOTS[`${c.id}-before`] && SHOTS[`${c.id}-after`])
         .map((c) => (
@@ -207,7 +207,7 @@ function Page() {
       </header>
       <Lifts theme={theme} />
       {batch.trials ? <Trials {...batch.trials} /> : null}
-      {batch.changes ? <Changes list={batch.changes} /> : null}
+      {batch.changes ? <Changes {...batch.changes} /> : null}
       {CHECKS.length ? (
         <section className="pv-part" id="checks">
           <h2>Checks</h2>

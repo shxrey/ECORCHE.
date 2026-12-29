@@ -3,7 +3,9 @@ import type { Lift3D } from '../lift';
 
 /** Where each group of lifts is. Opening one loads its own group's file and no other's. */
 export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift3D> }>> = {
-  barbell: () => import('./barbell'),
+  'barbell-squats': () => import('./barbellSquats'),
+  'barbell-hinges': () => import('./barbellHinges'),
+  'barbell-upper': () => import('./barbellUpper'),
   'barbell-bench': () => import('./barbellBench'),
   'cable-station': () => import('./cableStation'),
 };

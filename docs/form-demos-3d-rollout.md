@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batch 0 is built and waiting for review; batches 1 to 11 aren't started.** No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batch 0 is approved. Batch 1 (16 free-barbell lifts) is built and waiting for review; batches 2 to 11 aren't started.** No push, pull request or merge until the author says so.
 
-The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**.
+The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos, 4 in 3D, **192 to go**: 582 step badges to place and 420 mistakes to ring.
+- 196 demos: 4 in 3D, 16 more built and in review, **176 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -31,7 +31,7 @@ The order puts the program's own lifts early: 33 of its 37 demos are still flat,
 
 ## Batch 0: groundwork
 
-**Built 29 Dec 2026, waiting for review.** What it left for the later batches is in "Found in batch 0" below; how it works is in `docs/form-demos.md` (Live 3D). As planned:
+**Built and approved on 29 Dec 2026.** What it left for the later batches is in "Found in batch 0" below; how it works is in `docs/form-demos.md` (Live 3D). As planned:
 
 No new lifts. It makes the other batches quick and keeps phones fast.
 
@@ -50,10 +50,13 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ## Found in batch 0
 
-**For the author to decide**
+**Decided by the author on 29 Dec 2026, done in batch 1**
 
-- **`front-squat` (batch 1):** in the demo's own pose the elbows meet in the middle and hide the face from the front. It needs a wider elbow position in 3D.
-- **`wide-pulldown` (approved):** the upper arm rolls quickly as the pull starts, up to 17° in one frame. `bend: true` brings that down to 5°, but it changes an approved lift, so it's off.
+- **`front-squat` (batch 1):** in the demo's own pose the elbows meet in the middle and hide the face from the front. Now the hands are wider, and the elbows point ahead of their own shoulders with the upper arms level.
+- **`wide-pulldown` (approved):** the upper arm rolls quickly as the pull starts, up to 17° in one frame. `bend: true` brings that down to 5°.
+
+**Still for the author to decide**
+
 - **`cable-glute-kickback` (live as a flat drawing):** its pulley is behind the lifter (`CK_PULLEY` in `libraryLegs3.ts`), so the cable would help the kick. It belongs in front.
 
 **Changed in an approved lift:** the bench press's bench is 4 cm lower. The 3D body is thicker than the flat one, so the head and back sat 6.6 cm inside the pad. Expect the same on other benches and pads: set their height by the check, not by the drawing.
@@ -65,6 +68,30 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - *Limbs that pass through each other in the demo's own pose:* `reverse-cable-crossover`, `glute-ham-raise`, `back-extension`, `front-squat`, `reverse-nordic` (about 8 cm), `standing-cable-crunch`, `cable-y-raise` (2 to 4 cm). A forearm touches the head in `dumbbell-side-bend`, the crunches with a cable, `overhead-cable-extension` and `overhead-rope-extension`.
 
 **Measuring speed:** on 29 Dec 2026 Playwright's own Chromium stalled for about half a second at a time on the laptop's Intel graphics, with the approved build too. Chrome itself (`channel: 'chrome'`) and the NVIDIA card didn't. Compare with the previous build before believing a low number.
+
+## Found in batch 1
+
+**For the author to decide**
+
+- **`wide-pulldown` (approved):** at the bottom of the pull the bar is about 3 cm inside the upper chest. Moving the hands forward a little fixes it.
+- **`barbell-rdl` (approved):** in two of its mistakes the bar goes through the legs: `drift` (9 cm, standing) and `squat` (5 cm). The right form is fine. `hold: onLegs`, as on the other hinges, fixes it.
+- **`barbell-glute-bridge` (live as a flat drawing):** its "Hips" number reads 152° at a full rep and 153° in the "Hips stopping low" mistake, because the hips finish a little past straight and the angle starts to fall again. The 3D shows the knee instead.
+
+Until the first two are decided, `lifts.test.ts` lists them in `DEEPER`.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- Hinges, rows, curls, the shrug and the press: the bar slides along the 3D skin where the flat one runs inside it. Rows stop at the ribs, so their elbows bend a little less at the top (51° and 49°, not 43° and 38°).
+- `front-squat`: the lifter also leans 3 to 7 cm further back, round the ankles, so the bar stays over the middle of the foot and the knees bend as much as before.
+- The numbers under the picture go by the 3D pose too, so they match the ones in it.
+- `zercher-squat`: the arms swing forward until the bar is off the chest.
+- `barbell-glute-bridge`: the chin tucks, so the head rests on the floor.
+
+**For later batches**
+
+- Two of batch 0's test set-ups have feet under the floor: `cable-glute-kickback` (5.5 cm, batch 4) and `nordic-curl` (7.3 cm, batch 11). The floor check covers real lifts only, so it will flag these when they're built.
+- The brachialis lights only a narrow strip on the outer arm. It's fine on these curls; look again at the hammer curls (batches 6 and 7), where it's the main muscle.
+- Check each mistake for the head leaving the picture: the rows' "Standing up" did until `frame` made room. There's a test for it now.
 
 ## Badges that bunch up
 
@@ -98,6 +125,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 ### Batch 1
 
 **Free barbell** (16): `barbell-curl`, `drag-curl`, `conventional-deadlift`, `good-morning`, `snatch-grip-rdl`, `stiff-leg-deadlift`, `sumo-deadlift`, `barbell-row`, `pendlay-row`, **`barbell-shrug`**, `barbell-overhead-press`†, `front-squat`, `zercher-squat`, `safety-bar-squat`, `rack-pull`, `barbell-glute-bridge`
+
+**Built 29 Dec 2026, waiting for review.**
 
 - Equipment: Barbell exists. New: a rack with safety pins (rack pull), the safety bar (cambered, with a yoke and handles).
 - Watch: The bar must sit where the lift puts it, not always between the hands: in the elbow crooks (Zercher), across the shoulders while the hands hold something else (safety bar), over the hips (glute bridge).
@@ -213,7 +242,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 2. Automatic checks: lint, types, unit tests, `verify:legacy`, the browser tests, offline, plus the new checks from batch 0.
 3. Look at every lift: opening view and its other views, one mistake, phone and desktop, dark and light.
 4. Speed: at 4× slowdown while turning, at least 55 fps for every new lift, compared side by side with the previous build. The main 3D download stays near 220 KB Brotli (215 before batch 0).
-5. You review the batch's page on your phone. Approved lifts go on the 3D list (`IN_3D`); the rest get fixed first.
+5. You review the batch's page on your phone. A batch's lifts show only in development and on its page until then; approved ones go into `APPROVED_3D`, and the rest get fixed first.
 6. One commit per batch, on a local branch, until you say otherwise.
 
 **Effort, roughly:** the engine and first four lifts took under two hours of my time from start to commit. Expect an hour or two per batch, more for the machines. That's a guess until batch 1 is done; your reviews set the real pace.

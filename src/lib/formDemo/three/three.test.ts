@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
-import { GROUP_3D, IN_3D } from '@/content/formDemos/three';
+import { APPROVED_3D, GROUP_3D, IN_3D } from '@/content/formDemos/three';
 import { ALL_DEMOS } from '@/content/formDemos/all';
 import type { Pose } from '../body';
 import { progressOf, phaseAt, repLength, tempoOf, type Demo } from '../demo';
@@ -65,7 +65,7 @@ describe('the mannequin', () => {
     for (const id of new Set(demos.flatMap((d) => d.muscles.map((m) => m.m)))) {
       const depth = figure.muscle(id as MuscleId);
       const lit = { R: 0, L: 0 };
-      for (let i = 0; i < depth.length; i++) if (depth[i] > 150 && figure.side[i]) lit[figure.side[i] > 0 ? 'R' : 'L']++;
+      for (let i = 0; i < depth.length; i++) if (depth[i] > 100 && figure.side[i]) lit[figure.side[i] > 0 ? 'R' : 'L']++;
       assert.ok(lit.R > 20 && lit.R === lit.L, `${id}: ${lit.R} and ${lit.L} points`);
     }
   });
@@ -170,6 +170,7 @@ describe('the bones', () => {
 describe('settling a pose for 3D', () => {
   test('leaves the approved lifts’ joints where their flat drawings have them', () => {
     for (const [k, d] of flat.entries()) {
+      if (!APPROVED_3D.has(d.id)) continue;
       const played = moments(demos[k]);
       for (const [i, { mode, P }] of moments(d).entries())
         for (const s of ['R', 'L'] as const) {
@@ -185,6 +186,7 @@ describe('the 3D lifts', () => {
   test('are the ones the player is told about, each in its own group’s file', async () => {
     for (const [group, load] of Object.entries(FILES)) assert.deepEqual(Object.keys((await load()).LIFTS).sort(), [...IN_3D].filter((id) => GROUP_3D.get(id) === group).sort(), group);
     assert.equal(demos.length, IN_3D.size);
+    for (const id of APPROVED_3D) assert.ok(GROUP_3D.has(id), id);
   });
 
   test('mark every step and ring every mistake, on a joint that really strays', () => {

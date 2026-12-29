@@ -13,6 +13,8 @@ const TOWER = 84;
 const pulldown: Lift3D = {
   open: { yaw: -34, pitch: 9 },
   grip: { bar: [0, 0, 1] },
+  // (by the hint, the upper arms roll fast as the pull starts)
+  bend: true,
   build(kit, set, start) {
     const g = new Group();
     // the seat, its post and the rollers over the thighs

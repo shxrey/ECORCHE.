@@ -38,9 +38,16 @@ export interface Meeting {
   under: { side: Side; gap: number }[];
   /** the deepest anything goes into the body, by what it's made of: cm, and where (a pad: how far the trunk, head or hips sink in from its top, even right through it) */
   deep: Record<string, { by: number; at: V3 }>;
+  /** how far the body and the equipment go through the floor, cm */
+  floor: { body: number; gear: number };
 }
 
 const v = new Vector3();
+const turn = new Matrix4();
+/** A bar is measured from its own middle line, in stretches this long (cm): a thin one right inside a leg is only its own radius from any skin. */
+const STRETCH = 2;
+/** the thickest round thing measured as a bar (a pad isn't: it gives, and a cuff goes round the ankle) */
+const BAR = 6;
 
 export class Workshop {
   private readonly kit = new LooseKit();
@@ -109,19 +116,27 @@ export class Workshop {
     return best.off < 1.5 && best.turned < 12 ? [] : [best];
   }
 
-  private skin(P: Pose): Pick<Meeting, 'under' | 'deep'> {
+  private skin(P: Pose): Omit<Meeting, 'empty'> {
     const { M, figure, hand } = this;
     skinMatrices(P, this.lift.grip, M);
     const at = figure.geometry.getAttribute('position').array;
     const bones = figure.geometry.getAttribute('skinIndex').array;
     const shares = figure.geometry.getAttribute('skinWeight').array;
+    const facing = figure.geometry.getAttribute('normal').array;
     const deep: Meeting['deep'] = {};
+    const floor = { body: 0, gear: 0 };
+    /** for each bar, the nearest skin to each stretch of its middle line: how far, and whether the line is inside it */
+    const lines = this.pieces.map((p) => {
+      const r = (p.hi[0] - p.lo[0]) / 2;
+      if (!p.round || p.what === 'pad' || r > BAR || p.hi[1] - p.lo[1] < STRETCH) return null;
+      return { r, near: new Float64Array(Math.ceil((p.hi[1] - p.lo[1]) / STRETCH)).fill(1e3), skin: [] as { inside: boolean; at: V3 | null }[] };
+    });
     const under = SIDES.filter((s) => typeof this.lift.grip.open?.[s] === 'object').map((side) => ({ side, gap: Infinity }));
     const middle = SIDES.map((s) => P.arms[s].h);
     for (let i = 0; i < hand.length; i++) {
       const mine = hand[i] ? under.find((u) => u.side === SIDES[hand[i] - 1]) : null;
       // a hand is meant to touch what it holds; anything else is measured at every other point
-      if ((hand[i] && !mine) || (!hand[i] && i & 1)) continue;
+      if (!hand[i] && i & 1) continue;
       let [x, y, z] = [0, 0, 0];
       const [a, b, c] = [at[3 * i], at[3 * i + 1], at[3 * i + 2]];
       for (let q = 0; q < 4; q++) {
@@ -133,9 +148,31 @@ export class Workshop {
         z += w * (M[m + 2] * a + M[m + 6] * b + M[m + 10] * c + M[m + 14]);
       }
       if (mine) mine.gap = Math.min(mine.gap, y);
-      else if (SIDES.some((_, k) => Math.hypot(x - middle[k][0], y - middle[k][1], z - middle[k][2]) < 8)) continue;
-      for (const p of this.pieces) {
+      else floor.body = Math.max(floor.body, -y);
+      const holds = !!hand[i] || SIDES.some((_, k) => Math.hypot(x - middle[k][0], y - middle[k][1], z - middle[k][2]) < 8);
+      for (const [j, p] of this.pieces.entries()) {
+        const line = mine ? null : lines[j];
+        if (holds && !mine && !line) continue;
         const l = v.set(x, y, z).applyMatrix4(p.into).toArray();
+        if (line) {
+          if (Math.hypot(l[0], l[2]) > 14) continue;
+          const own = Math.floor((l[1] - p.lo[1]) / STRETCH);
+          for (let n = Math.max(0, own - 1); n <= Math.min(line.near.length - 1, own + 1); n++) {
+            const up = l[1] - p.lo[1] - (n + 0.5) * STRETCH;
+            const far = Math.hypot(l[0], up, l[2]);
+            if (far >= line.near[n]) continue;
+            line.near[n] = far;
+            // (a stretch with a hand round it is held, not run into)
+            line.skin[n] = { inside: false, at: null };
+            if (holds) continue;
+            // which way the skin faces there, turned as its bones turn it
+            const out = new Vector3();
+            for (let q = 0; q < 4; q++) out.addScaledVector(v.fromArray(facing, 3 * i).transformDirection(turn.fromArray(M, 16 * bones[4 * i + q])), shares[4 * i + q]);
+            out.transformDirection(p.into);
+            line.skin[n] = { inside: out.x * l[0] + out.y * up + out.z * l[2] > 0, at: [x, y, z] };
+          }
+          continue;
+        }
         // how far in from the nearest face; for something round, from its curved side
         const ends = Math.min(l[1] - p.lo[1], p.hi[1] - l[1]);
         const inside = Math.min(l[0] - p.lo[0], p.hi[0] - l[0], l[2] - p.lo[2], p.hi[2] - l[2]);
@@ -150,7 +187,18 @@ export class Workshop {
         } else if (by > (deep[p.what]?.by ?? 0)) deep[p.what] = { by, at: [x, y, z] };
       }
     }
-    return { under, deep };
+    for (const [j, p] of this.pieces.entries()) {
+      const line = lines[j];
+      line?.skin.forEach(({ inside, at }, n) => {
+        const by = line.r + (inside ? line.near[n] : -line.near[n]);
+        if (at && by > (deep[p.what]?.by ?? 0)) deep[p.what] = { by, at };
+      });
+      // the lowest of its corners or, for something round, of its two rims
+      const e = p.mesh.matrixWorld.elements;
+      const r = (p.hi[0] - p.lo[0]) / 2;
+      for (const y of [p.lo[1], p.hi[1]]) floor.gear = Math.max(floor.gear, -(e[13] + e[5] * y - (p.round ? r * Math.hypot(e[1], e[9]) : Math.abs(e[1]) * p.hi[0] + Math.abs(e[9]) * p.hi[2])));
+    }
+    return { under, deep, floor };
   }
 
   /** The part of the lifter nearest a point, to say where something is. */
