@@ -6,18 +6,19 @@ import type { Lift3D } from '../lift';
 import type { Grip } from '../skeleton';
 import { hands } from './parts';
 
-/** What the cable lifts share: weight stacks and columns, what's on the end of the cable, how hands hold it, and foot plates. */
+/** What the cable lifts share: weight stacks and columns, what's on the end of the cable (a rope is in ropes.ts), how hands hold it, and foot plates. */
 
 /* ---------- the weight stack, and a column with a pulley at any height ---------- */
 
+const UP: V3 = [0, 1, 0];
 const STACK = 12;
 const PIN = 5;
 const EACH = 4.3;
 const FULL = 10 + STACK * EACH + 3;
 
 /** A weight stack between two posts, all of it turned to glass when it's in the way. */
-export function tower(kit: Kit, g: Object3D, { x, z = 0, top, wide = 20 }: { x: number; z?: number; top: number; wide?: number }) {
-  const behind = kit.screen(norm([x, 0, z]));
+export function tower(kit: Kit, g: Object3D, { x, z = 0, top, wide = 20, from = [x, 0, z] }: { x: number; z?: number; top: number; wide?: number; from?: V3 }) {
+  const behind = kit.screen(norm(from));
   const [frame, steel, iron] = [kit.frame, kit.steel, kit.iron].map((m) => behind(m, 0.14)) as [Stuff, Stuff, Stuff];
   for (const k of [-1, 1]) {
     kit.beam([x, 0, z + k * wide], [x, top, z + k * wide], 7, 6, frame, g);
@@ -42,12 +43,15 @@ export function tower(kit: Kit, g: Object3D, { x, z = 0, top, wide = 20 }: { x: 
   };
 }
 /** The tower's bulk, for labels to keep off: the stack, then the posts and rods above it. */
-export const bulk = (x: number, top: number, z = 0, wide = 20): NonNullable<Lift3D['solid']> => [
-  ...[14, 26, 38, 50, 62].flatMap((y) => [-10, 10].map((k): [V3, number, number] => [[x, y, z + k], 12, 1.4])),
-  ...Array.from({ length: Math.ceil((top - 79) / 20) }, (_, i) => 80 + 20 * i).flatMap((y) => [-1, 0, 1].map((k): [V3, number, number] => [[x, y, z + k * (wide - 2)], 11, 0.8])),
-];
+export const bulk = (x: number, top: number, z = 0, wide = 20, yaw = 0): NonNullable<Lift3D['solid']> => {
+  const at = (y: number, k: number): V3 => add([x, 0, z], rot([0, y, k], UP, yaw));
+  return [
+    ...[14, 26, 38, 50, 62].flatMap((y) => [-10, 10].map((k): [V3, number, number] => [at(y, k), 12, 1.4])),
+    ...Array.from({ length: Math.ceil((top - 79) / 20) }, (_, i) => 80 + 20 * i).flatMap((y) => [-1, 0, 1].map((k): [V3, number, number] => [at(y, k * (wide - 2)), 11, 0.8])),
+  ];
+};
 
-interface Column {
+export interface Column {
   /** where the tower stands */
   x: number;
   z?: number;
@@ -55,38 +59,45 @@ interface Column {
   /** the pulley's height, and how far it stands out from the tower */
   y: number;
   reach?: number;
+  /** which side of the lifter it stands: 0 in front, 180 behind, 90 on their left */
+  yaw?: number;
 }
 const WHEEL = 4;
 /** How far out from the pulley's middle the cable runs in its groove. */
 const GROOVE = 3.4;
 
-/** Where the cable leaves the pulley for a point: off the top of one above it, from under one below it. */
-function leaves({ x, z = 0, y, reach = 20 }: Column, to: V3): V3 {
-  const c: V3 = [x - reach, y, z];
-  const [dx, dy] = [to[0] - c[0], to[1] - c[1]];
+/** Where the cable leaves the pulley for a point: off the top of one above it, from under one below it. (Worked out as if the column stood in front.) */
+export function leaves({ x, z = 0, y, reach = 20, yaw = 0 }: Column, to: V3): V3 {
+  const near = rot(sub(to, [x, 0, z]), UP, -yaw);
+  const c = [-reach, y];
+  const [dx, dy] = [near[0] - c[0], near[1] - c[1]];
   const far = Math.max(GROOVE + 0.1, Math.hypot(dx, dy));
   const a = Math.atan2(dy, dx) + (dy < 0 ? -1 : 1) * Math.acos(GROOVE / far);
-  return [c[0] + GROOVE * Math.cos(a), c[1] + GROOVE * Math.sin(a), z];
+  return add([x, 0, z], rot([c[0] + GROOVE * Math.cos(a), c[1] + GROOVE * Math.sin(a), 0], UP, yaw));
 }
 
 /** A free-standing column: its stack, and a pulley on an arm that slides up and down a rail. */
-function column(kit: Kit, g: Object3D, spec: Column) {
-  const { x, z = 0, y, top = 214, reach = 20 } = spec;
-  const wide = 17;
-  const { frame, steel, raise } = tower(kit, g, { x, z, top, wide });
-  const rail = x - 11;
-  kit.beam([rail, 3, z], [rail, top, z], 5, 5, frame, g);
-  kit.beam([rail - 2, 3, z], [x, 3, z], 6, 6, frame, g);
-  kit.beam([rail - 2, top, z], [x, top, z], 6, 6, frame, g);
-  kit.box([rail, y, z], [8, 12, 8], 1, frame, g);
-  kit.beam([rail, y, z], [x - reach + 1, y, z], 4, 3, frame, g);
-  kit.pulley([x - reach, y, z], WHEEL, g, steel, frame);
+export function column(kit: Kit, parent: Object3D, spec: Column) {
+  const { x, z = 0, y, top = 214, reach = 20, yaw = 0 } = spec;
+  // made as if it stood in front (its arm toward -x), then turned to its side of the lifter
+  const g = new Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = yaw * DEG;
+  parent.add(g);
+  const { frame, steel, raise } = tower(kit, g, { x: 0, top, wide: 17, from: [x, 0, z] });
+  const rail = -11;
+  kit.beam([rail, 3, 0], [rail, top, 0], 5, 5, frame, g);
+  kit.beam([rail - 2, 3, 0], [0, 3, 0], 6, 6, frame, g);
+  kit.beam([rail - 2, top, 0], [0, top, 0], 6, 6, frame, g);
+  kit.box([rail, y, 0], [8, 12, 8], 1, frame, g);
+  kit.beam([rail, y, 0], [1 - reach, y, 0], 4, 3, frame, g);
+  kit.pulley([-reach, y, 0], WHEEL, g, steel, frame);
   // the cable's way in behind the rail, and up it to the wheel over the stack
   const over = y > FULL ? 1 : -1;
-  kit.rod([x - reach, y + over * GROOVE, z], [rail + 4, y + over * GROOVE, z], 0.42, kit.cable, g, 8);
-  kit.rod([rail + 3.4, y + over * GROOVE, z], [rail + 3.4, top - 4, z], 0.42, kit.cable, g, 8);
+  kit.rod([-reach, y + over * GROOVE, 0], [rail + 4, y + over * GROOVE, 0], 0.42, kit.cable, g, 8);
+  kit.rod([rail + 3.4, y + over * GROOVE, 0], [rail + 3.4, top - 4, 0], 0.42, kit.cable, g, 8);
   const up = kit.cableLine(g);
-  return (by: number) => up(raise(by), [x, top - 3, z]);
+  return (by: number) => up(raise(by), [0, top - 3, 0]);
 }
 
 /* ---------- what's on the end of the cable ---------- */
@@ -96,11 +107,11 @@ export interface Handle {
   make: (kit: Kit, glass?: Material) => Group;
   reach: number;
 }
-const steelOr = (kit: Kit, glass?: Material) => glass ?? kit.steel;
-const rubberOr = (kit: Kit, glass?: Material) => glass ?? kit.rubber;
+export const steelOr = (kit: Kit, glass?: Material) => glass ?? kit.steel;
+export const rubberOr = (kit: Kit, glass?: Material) => glass ?? kit.rubber;
 
 /** the ring a cable clips on to, at `y` */
-function eye(kit: Kit, g: Group, y: number, glass?: Material) {
+export function eye(kit: Kit, g: Group, y: number, glass?: Material) {
   kit.hoop([0, y - 1.3, 0], 1.4, 0.42, steelOr(kit, glass), g);
 }
 
@@ -237,9 +248,10 @@ export function onCable({ column: spec, handle, at = hands, along = () => [0, 0,
       set.add(b);
       return { group: b, update: move(b) };
     },
-    solid: bulk(spec.x, spec.top ?? 214, spec.z, 17),
+    solid: standing(spec),
   } satisfies Partial<Lift3D>;
 }
+export const standing = ({ x, z, top = 214, yaw }: Column) => bulk(x, top, z, 17, yaw);
 
 /** Palms facing each other round handles square to the cable: thumbs up when it's pulled in, back when it's overhead. */
 export const neutral =

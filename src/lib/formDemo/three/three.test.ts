@@ -4,7 +4,7 @@ import { APPROVED_3D, GROUP_3D, IN_3D } from '@/content/formDemos/three';
 import { ALL_DEMOS } from '@/content/formDemos/all';
 import type { Pose } from '../body';
 import { progressOf, phaseAt, repLength, tempoOf, type Demo } from '../demo';
-import { dist, norm, type V3 } from '../math';
+import { add, dist, norm, type V3 } from '../math';
 import type { MuscleId } from '../muscles';
 import { arcAngle, type Lift3D } from './lift';
 import { FILES } from './lifts';
@@ -192,9 +192,14 @@ describe('settling a pose for 3D', () => {
       'cable-pushdown, lean': 18, // it runs the bar into the thighs of a lifter who leans over it: here it stops on them
       'straight-arm-pullover': 18, // the same, at the bottom of the sweep
       'straight-arm-pullover, swing': 23,
+      'face-pull': 18, // it parts the hands wider than a rope is long: here they stay on its ends, and finish beside the ears
+      'overhead-cable-extension, flare': 34, // the same: the elbows flare, the hands stay on the rope
+      'overhead-rope-extension, flare': 34,
     };
     /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */
     const ON_A_PLATE = ['seated-cable-row', 'close-grip-row', 'flexion-row'];
+    /** the whole lifter up on a step, cm: the drawing's foot swings through the floor */
+    const ON_A_STEP: Record<string, number> = { 'cable-glute-kickback': 8 };
     for (const [k, d] of flat.entries()) {
       if (!LIFTS[d.id].hold) continue;
       const played = moments(demos[k]);
@@ -203,7 +208,7 @@ describe('settling a pose for 3D', () => {
           const by = dist(played[i].P.arms[s].h, P.arms[s].h);
           assert.ok(by < (FARTHER[`${d.id}, ${mode}`] ?? FARTHER[d.id] ?? 15), `${d.id}, ${mode}: the ${s} hand is ${by.toFixed(1)} cm from where the drawing has it`);
           const stays = ON_A_PLATE.includes(d.id) ? played[0].P : P;
-          assert.ok(dist(played[i].P.legs[s].ankle, stays.legs[s].ankle) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
+          assert.ok(dist(played[i].P.legs[s].ankle, add(stays.legs[s].ankle, [0, ON_A_STEP[d.id] ?? 0, 0])) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
         }
     }
   });

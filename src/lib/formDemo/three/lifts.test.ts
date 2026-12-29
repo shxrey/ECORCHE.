@@ -62,9 +62,10 @@ describe('every 3D lift’s hands, body and equipment', () => {
     for (const { demo, lift, trial } of all()) {
       const shop = new Workshop(demo, lift, await loadFigure(openHands(lift.grip)));
       for (const { mode, at, P } of moments(demo, 6)) {
-        const { empty, under, deep, floor } = shop.meet(P);
+        const { empty, under, fists, deep, floor } = shop.meet(P);
         for (const e of empty) assert.fail(`${at}: the ${e.side} hand is closed round nothing (the nearest bar is ${e.off.toFixed(1)} cm away, turned ${e.turned.toFixed(0)}°)`);
         for (const u of under) assert.ok(Math.abs(u.gap) < 0.8, `${at}: the ${u.side} palm is ${u.gap.toFixed(1)} cm off what it's on`);
+        for (const f of fists) assert.ok(f.by < hard, `${at}: the ${f.side} fist is ${f.by.toFixed(1)} cm into the ${Workshop.near(P, f.at)}`);
         for (const [what, d] of Object.entries(deep)) {
           const most = what === 'pad' ? soft[mode === 'right' ? 'right' : 'wrong'] : (DEEPER[`${demo.id}, ${mode}`] ?? DEEPER[demo.id] ?? (trial ? hard + 1.2 : hard));
           assert.ok(d.by < most, `${at}: ${what} goes ${d.by.toFixed(1)} cm into the ${Workshop.near(P, d.at)}`);
@@ -255,12 +256,19 @@ function* badges(): Generator<{ where: string; screen: string; spots: Spot[] }> 
       }
     }
 }
+let worked: ReturnType<typeof listed> | null = null;
+const listed = () => [...badges()];
+/** (worked out once, for both tests) */
+const placed = () => (worked ??= listed());
 /** The clear space between two boxes, along each axis. */
 const between = (a: Spot, b: Spot, grown = false) => {
   const box = ({ x, y, w, h, touch: [t, r, btm, l] }: Spot) => (grown ? [x - l, y - t, x + w + r, y + h + btm] : [x, y, x + w, y + h]);
   const [p, q] = [box(a), box(b)];
   return [Math.max(p[0], q[0]) - Math.min(p[2], q[2]), Math.max(p[1], q[1]) - Math.min(p[3], q[3])];
 };
+
+/** How the numbers under the picture call a joint's own angle. */
+const SAME = ['', ' angle', ' bend', ' vs torso', ' curl', ' from straight', ' out to the side'].map((end) => (label: string) => label + end);
 
 describe('every 3D lift’s picture', () => {
   test('keeps the lifter’s head and hands in it (a close-up, the hands), in the right form and in every mistake', () => {
@@ -284,7 +292,7 @@ describe('every 3D lift’s picture', () => {
     for (const { demo, lift } of lifts)
       for (const arc of lift.arcs) {
         // (not every number is a joint's own angle: the RDL's “Hip hinge” is how far the trunk leans, the rows' “Elbows” are in cm)
-        const under = demo.readouts?.find((r) => !r.show && [`${arc.label} angle`, `${arc.label} bend`, `${arc.label} vs torso`].includes(r.label));
+        const under = demo.readouts?.find((r) => !r.show && SAME.some((as) => r.label === as(arc.label)));
         if (!under) continue;
         compared++;
         for (const { at, P } of moments(demo, 12)) {
@@ -292,7 +300,7 @@ describe('every 3D lift’s picture', () => {
           assert.ok(Math.abs(drawn - said) < 1, `${at}: ${arc.label} is ${drawn.toFixed(0)}° on the picture and ${said.toFixed(0)}° under it`);
         }
       }
-    assert.ok(compared >= 35, `only ${compared} compared`);
+    assert.ok(compared >= 45, `only ${compared} compared`);
   });
 
   test('shows the front squat’s face from the front, between the elbows or over them', () => {
@@ -309,7 +317,7 @@ describe('every 3D lift’s picture', () => {
 describe('every 3D lift’s badges, at every set angle and step', () => {
   test('stay in the picture, clear of each other, and never three to a spot', () => {
     let seen = 0;
-    for (const { where, screen, spots } of badges()) {
+    for (const { where, screen, spots } of placed()) {
       const [w, h] = SCREENS[screen as keyof typeof SCREENS];
       seen++;
       for (const s of spots) assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= w && s.y + s.h <= h, `${where}: badge ${s.n} is off the picture`);
@@ -329,7 +337,7 @@ describe('every 3D lift’s badges, at every set angle and step', () => {
   });
 
   test('have touch areas that never overlap, each at least 24 px across', () => {
-    for (const { where, spots } of badges())
+    for (const { where, spots } of placed())
       spots.forEach((a, i) => {
         assert.ok(a.touch.length === 4 && a.touch.every((v) => v >= 0 && v <= 9), `${where}: badge ${a.n}`);
         for (const b of spots.slice(i + 1)) assert.ok(Math.max(...between(a, b, true)) >= 0, `${where}: a tap between ${a.n} and ${b.n} could mean either`);
