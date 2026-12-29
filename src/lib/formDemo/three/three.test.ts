@@ -189,7 +189,12 @@ describe('settling a pose for 3D', () => {
       'ez-preacher-curl, lift': 23, // the drawing tips the elbows down through the pad: here they lift off it, as the words say
       'skull-crusher, flare': 25, // it slides the hands out along the bar: here they keep their grip
       'meadows-row': 24, // it draws the bar's end straight up: here it swings round its pivot, off to the working side
+      'cable-pushdown, lean': 18, // it runs the bar into the thighs of a lifter who leans over it: here it stops on them
+      'straight-arm-pullover': 18, // the same, at the bottom of the sweep
+      'straight-arm-pullover, swing': 23,
     };
+    /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */
+    const ON_A_PLATE = ['seated-cable-row', 'close-grip-row', 'flexion-row'];
     for (const [k, d] of flat.entries()) {
       if (!LIFTS[d.id].hold) continue;
       const played = moments(demos[k]);
@@ -197,7 +202,8 @@ describe('settling a pose for 3D', () => {
         for (const s of ['R', 'L'] as const) {
           const by = dist(played[i].P.arms[s].h, P.arms[s].h);
           assert.ok(by < (FARTHER[`${d.id}, ${mode}`] ?? FARTHER[d.id] ?? 15), `${d.id}, ${mode}: the ${s} hand is ${by.toFixed(1)} cm from where the drawing has it`);
-          assert.ok(dist(played[i].P.legs[s].ankle, P.legs[s].ankle) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
+          const stays = ON_A_PLATE.includes(d.id) ? played[0].P : P;
+          assert.ok(dist(played[i].P.legs[s].ankle, stays.legs[s].ankle) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
         }
     }
   });

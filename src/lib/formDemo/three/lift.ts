@@ -59,8 +59,8 @@ export interface Lift3D {
   one?: Side;
   /** its arms roll by their elbows' bend, not by the pose's hint (see `settler`) */
   bend?: boolean;
-  /** what the hands do that the demo's pose doesn't say: `plant` for hands flat on something */
-  hold?: (P: Pose) => Pose;
+  /** what the hands do that the demo's pose doesn't say: `plant` for hands flat on something (`p`: how far through the lift, 0 the stretch to 1 the finish) */
+  hold?: (P: Pose, now: { p: number; mode: string }) => Pose;
   /** `start` is the lifter in the stretch, where a cable is at its shortest or longest */
   build: (kit: Kit, set: Group, start: Pose) => Equipment;
   /** the bar's ghost, for a mistake that moves it */

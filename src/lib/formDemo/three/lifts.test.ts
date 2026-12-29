@@ -4,9 +4,9 @@ import { ALL_DEMOS } from '@/content/formDemos/all';
 import { IN_3D } from '@/content/formDemos/three';
 import { SIDES, type Pose } from '../body';
 import { phaseAt, progressOf, repLength, tempoOf, type Demo } from '../demo';
-import { across, angleAt, angleBetween, cross, dot, madd, neg, norm, rot, sub, type V3 } from '../math';
+import { across, angleAt, angleBetween, cross, dist, dot, madd, neg, norm, rot, sub, type V3 } from '../math';
 import { Hud } from './hud';
-import type { Lift3D } from './lift';
+import { arcAngle, type Lift3D } from './lift';
 import { loadLift } from './lifts';
 import { loadFigure } from './mannequin';
 import { overlayOf, presetsOf, rigOf } from './plan';
@@ -87,6 +87,29 @@ describe('every 3D lift’s hands, body and equipment', () => {
         for (const k of [0, 1]) assert.ok(Math.abs(bend[k] - was[i].bend[k]) < 1, `${demo.id} ${mode} ${at}: knee at ${bend[k].toFixed(1)}°, ${was[i].bend[k].toFixed(1)}° in the drawing`);
       });
     }
+  });
+
+  test('move without a jump: however fast a pull, every joint speeds up into it', () => {
+    for (const { demo } of lifts)
+      for (const mode of ['right', ...demo.mistakes.map((m) => m.id)]) {
+        const t = tempoOf(demo, mode);
+        const frames = Math.round(repLength(t) * 60);
+        const joints = (i: number): Record<string, V3> => {
+          const ph = phaseAt(((i + frames) / 60) % repLength(t), t);
+          const { hip, neck, head, arms: A, legs: L } = demo.pose(progressOf(ph), mode, ph.k);
+          return { hips: hip, neck, head, 'right elbow': A.R.e, 'left elbow': A.L.e, 'right hand': A.R.h, 'left hand': A.L.h, 'right knee': L.R.knee, 'left knee': L.L.knee };
+        };
+        // (on into the next rep, which starts where this one ends)
+        let [before, was] = [joints(0), joints(1)];
+        for (let i = 2; i <= frames + 2; i++) {
+          const now = joints(i);
+          for (const [what, p] of Object.entries(now)) {
+            const by = dist(sub(p, was[what]), sub(was[what], before[what]));
+            assert.ok(by < 6, `${demo.id}, ${mode}: the ${what} jumps ${by.toFixed(1)} cm at ${(i / 60).toFixed(2)} s`);
+          }
+          [before, was] = [was, now];
+        }
+      }
   });
 
   test('have their feet on the right way up, and arms and legs that don’t spin as they straighten', () => {
@@ -254,6 +277,22 @@ describe('every 3D lift’s picture', () => {
           }
         }
       }
+  });
+
+  test('measures a joint as the number under it does, in the right form and in every mistake', () => {
+    let compared = 0;
+    for (const { demo, lift } of lifts)
+      for (const arc of lift.arcs) {
+        // (not every number is a joint's own angle: the RDL's “Hip hinge” is how far the trunk leans, the rows' “Elbows” are in cm)
+        const under = demo.readouts?.find((r) => !r.show && [`${arc.label} angle`, `${arc.label} bend`, `${arc.label} vs torso`].includes(r.label));
+        if (!under) continue;
+        compared++;
+        for (const { at, P } of moments(demo, 12)) {
+          const [drawn, said] = [arcAngle(arc, P, 'R'), under.value(P)];
+          assert.ok(Math.abs(drawn - said) < 1, `${at}: ${arc.label} is ${drawn.toFixed(0)}° on the picture and ${said.toFixed(0)}° under it`);
+        }
+      }
+    assert.ok(compared >= 35, `only ${compared} compared`);
   });
 
   test('shows the front squat’s face from the front, between the elbows or over them', () => {

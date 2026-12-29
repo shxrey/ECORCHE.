@@ -109,7 +109,8 @@ const sumo: Lift3D = {
   build: sumoBar.build,
   ghost: sumoBar.ghost,
   travel: beside(26),
-  arcs: joints,
+  // (the hip to the middle of a thigh that splays, as the readout under the picture measures it)
+  arcs: [{ ...joints[0], at: (P, s) => [P.neck, P.hip, P.legs[s].knee] }, joints[1]],
   marks: [(P, _l, _h, s) => P.legs[s].ball, 'high', atHip],
   faults: { short: { ...barStrays, view: undefined }, lean: { at: (P) => [P.neck], r: 11, arc: 'hip', view: SIDE } },
   plumb: { x: 5, top: 120 },
