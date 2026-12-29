@@ -94,7 +94,7 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   expect(errors).toEqual([]);
 });
 
-test('a lift whose 3D is still in review plays in 3D in this build', async ({ page }) => {
+test('a lift with one handle on a cable plays in 3D, and rings its mistake', async ({ page }) => {
   test.slow(); // drawn in software here
   await allowSoftwareGL(page);
   await openPage(page, '/train#pullA');

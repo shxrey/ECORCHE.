@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 4 are approved. Batch 5 (19 lifts: cable handles) is built and waiting for review; batches 6 to 11 aren't started.** No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 are approved (82 lifts), and the author asked for them to go up as one draft pull request, to try on a phone before merging. Batches 6 to 11 aren't started.** No merge, and no batch 6, until the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 63 approved in 3D, 19 more built and in review, **114 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 82 approved in 3D, **114 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -264,7 +264,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 5
 
-**Built 29 Dec 2026, waiting for review.**
+**Built and approved on 29 Dec 2026.**
 
 **Cable, one handle** (9): **`bayesian-curl`**, `single-arm-cable-curl`, `single-arm-cable-row`, **`cable-lateral-raise`**†, **`crossbody-lateral-raise`**, `cable-kickback`, **`crossbody-cable-extension`**, `cable-woodchop`, `pallof-press`
 
