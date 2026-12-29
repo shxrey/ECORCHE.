@@ -237,8 +237,10 @@ describe('the 3D lifts', () => {
         );
         assert.ok(strays > 2, `${d.id} ${m.id}: the ringed joint moves only ${strays.toFixed(1)} cm`);
       }
+      // halfway through the rep, or at its start for the woodchop, whose chest turns through straight ahead on the way
+      const at = d.id === 'cable-woodchop' ? 0 : 0.5;
       for (const a of lift.arcs) {
-        const v = arcAngle(a, d.pose(0.5, 'right', 'ecc'), 'R');
+        const v = arcAngle(a, d.pose(at, 'right', 'ecc'), 'R');
         assert.ok(v > 5 && v < 180, `${d.id} ${a.id}: ${v}°`);
       }
     }

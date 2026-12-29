@@ -61,19 +61,28 @@ export interface Column {
   reach?: number;
   /** which side of the lifter it stands: 0 in front, 180 behind, 90 on their left */
   yaw?: number;
+  /** its pulley turns to face whatever its cable runs to, about the upright through the wheel's middle */
+  swivel?: boolean;
 }
 const WHEEL = 4;
 /** How far out from the pulley's middle the cable runs in its groove. */
 const GROOVE = 3.4;
 
-/** Where the cable leaves the pulley for a point: off the top of one above it, from under one below it. (Worked out as if the column stood in front.) */
-export function leaves({ x, z = 0, y, reach = 20, yaw = 0 }: Column, to: V3): V3 {
-  const near = rot(sub(to, [x, 0, z]), UP, -yaw);
-  const c = [-reach, y];
-  const [dx, dy] = [near[0] - c[0], near[1] - c[1]];
+/** Which way a column's pulley faces, as a column's yaw. */
+const facing = ({ x, z = 0, reach = 20, yaw = 0, swivel }: Column, to: V3): number => {
+  if (!swivel) return yaw;
+  const [dx, , dz] = sub(to, add([x, 0, z], rot([-reach, 0, 0], UP, yaw)));
+  return Math.atan2(dz, -dx) / DEG;
+};
+/** Where the cable leaves the pulley for a point: off the top of one above it, from under one below it. (Worked out as if the pulley's arm pointed back at the lifter.) */
+export function leaves(c: Column, to: V3): V3 {
+  const { x, z = 0, y, reach = 20, yaw = 0 } = c;
+  const hub = add([x, 0, z], rot([-reach, y, 0], UP, yaw));
+  const face = facing(c, to);
+  const [dx, dy] = rot(sub(to, hub), UP, -face);
   const far = Math.max(GROOVE + 0.1, Math.hypot(dx, dy));
   const a = Math.atan2(dy, dx) + (dy < 0 ? -1 : 1) * Math.acos(GROOVE / far);
-  return add([x, 0, z], rot([c[0] + GROOVE * Math.cos(a), c[1] + GROOVE * Math.sin(a), 0], UP, yaw));
+  return add(hub, rot([GROOVE * Math.cos(a), GROOVE * Math.sin(a), 0], UP, face));
 }
 
 /** A free-standing column: its stack, and a pulley on an arm that slides up and down a rail. */
@@ -91,13 +100,18 @@ export function column(kit: Kit, parent: Object3D, spec: Column) {
   kit.beam([rail - 2, top, 0], [0, top, 0], 6, 6, frame, g);
   kit.box([rail, y, 0], [8, 12, 8], 1, frame, g);
   kit.beam([rail, y, 0], [1 - reach, y, 0], 4, 3, frame, g);
-  kit.pulley([-reach, y, 0], WHEEL, g, steel, frame);
+  const wheel = kit.pulley([-reach, y, 0], WHEEL, g, steel, frame);
+  if (spec.swivel) wheel.userData.moves = true;
   // the cable's way in behind the rail, and up it to the wheel over the stack
   const over = y > FULL ? 1 : -1;
   kit.rod([-reach, y + over * GROOVE, 0], [rail + 4, y + over * GROOVE, 0], 0.42, kit.cable, g, 8);
   kit.rod([rail + 3.4, y + over * GROOVE, 0], [rail + 3.4, top - 4, 0], 0.42, kit.cable, g, 8);
   const up = kit.cableLine(g);
-  return (by: number) => up(raise(by), [0, top - 3, 0]);
+  /** lifts the plates so many cm, and turns the pulley to where its cable goes */
+  return (by: number, to?: V3) => {
+    up(raise(by), [0, top - 3, 0]);
+    if (to && spec.swivel) wheel.rotation.y = (facing(spec, to) - yaw) * DEG;
+  };
 }
 
 /* ---------- what's on the end of the cable ---------- */

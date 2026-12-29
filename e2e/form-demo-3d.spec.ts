@@ -80,7 +80,8 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   await expect
     .poll(async () => {
       const [a, b] = await rings.evaluateAll((all) => all.map((c) => ['cx', 'cy', 'r'].map((k) => Number(c.getAttribute(k)))));
-      return Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2];
+      // (as it turns, the far knee's ring hides behind the body for a moment)
+      return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2] : -1;
     })
     .toBeGreaterThan(0);
 
@@ -96,14 +97,14 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
 test('a lift whose 3D is still in review plays in 3D in this build', async ({ page }) => {
   test.slow(); // drawn in software here
   await allowSoftwareGL(page);
-  await openPage(page, '/train#pushA');
-  await expand(page, 'push-a8');
-  await card(page, 'push-a8').getByRole('button', { name: 'Form & science' }).click();
+  await openPage(page, '/train#pullA');
+  await expand(page, 'pull-a7');
+  await card(page, 'pull-a7').getByRole('button', { name: 'Form & science' }).click();
   const stage = player(page).locator('.fd3-stage');
   await expect(stage).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  await expect(stage.locator('.fd3-angle').first()).toContainText('0° → 64°');
-  await player(page).getByRole('radio', { name: 'Not rounding' }).click();
-  await expect(stage.locator('.fd3-angle').first()).toContainText('Spine');
+  await expect(stage.locator('.fd3-angle').first()).toContainText('178° → 49°');
+  await player(page).getByRole('radio', { name: 'No stretch' }).click();
+  await expect(stage.locator('.fd3-angle').first()).toContainText('Elbow');
   await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');
 });
 
