@@ -1,8 +1,8 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). **Plan only:** nothing here is built. No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batch 0 is built and waiting for review; batches 1 to 11 aren't started.** No push, pull request or merge until the author says so.
 
-The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", which is what this plan builds on. The phone's model and frame rate were left blank in that message, so they still need recording here: **phone: ____, ____ fps**.
+The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**.
 
 ## In short
 
@@ -31,6 +31,8 @@ The order puts the program's own lifts early: 33 of its 37 demos are still flat,
 
 ## Batch 0: groundwork
 
+**Built 29 Dec 2026, waiting for review.** What it left for the later batches is in "Found in batch 0" below; how it works is in `docs/form-demos.md` (Live 3D). As planned:
+
 No new lifts. It makes the other batches quick and keeps phones fast.
 
 1. **Load each group on its own.** All four definitions sit in the one 3D download today, at 0.9 KB (barbell lifts) to 2.8 KB (the pulldown) each, minified. 192 more would add roughly 240 KB to its 734 KB. Split by group, opening a lift downloads only its own group.
@@ -46,11 +48,29 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 6. **Automatic checks for every 3D lift:** hands meet the handle, equipment doesn't pass through the body, and badges don't bunch.
 7. **A review page per batch,** with each lift's 3D beside its approved flat drawing.
 
+## Found in batch 0
+
+**For the author to decide**
+
+- **`front-squat` (batch 1):** in the demo's own pose the elbows meet in the middle and hide the face from the front. It needs a wider elbow position in 3D.
+- **`wide-pulldown` (approved):** the upper arm rolls quickly as the pull starts, up to 17° in one frame. `bend: true` brings that down to 5°, but it changes an approved lift, so it's off.
+- **`cable-glute-kickback` (live as a flat drawing):** its pulley is behind the lifter (`CK_PULLEY` in `libraryLegs3.ts`), so the cable would help the kick. It belongs in front.
+
+**Changed in an approved lift:** the bench press's bench is 4 cm lower. The 3D body is thicker than the flat one, so the head and back sat 6.6 cm inside the pad. Expect the same on other benches and pads: set their height by the check, not by the drawing.
+
+**To fix in their own batches**
+
+- *Arms that spin* (`bend: true` usually settles it). Upper arm: `single-arm-pulldown`, `cable-upright-row`, `cable-woodchop`, `low-to-high-cable-fly`, `prone-y-raise`, `overhead-cable-curl`. Palm: `landmine-press`, `single-arm-pulldown`, `incline-dumbbell-fly`, `prone-y-raise`, `dumbbell-fly`, `arnold-press`, `cable-front-raise`, `crossbody-cable-extension`. (`zottman-curl` turns the palm on purpose.)
+- *Ankles bent further than a real one* (about 62°): `seated-cable-row`, `flexion-row`, `close-grip-row`, `single-leg-press`, `pendulum-squat`.
+- *Limbs that pass through each other in the demo's own pose:* `reverse-cable-crossover`, `glute-ham-raise`, `back-extension`, `front-squat`, `reverse-nordic` (about 8 cm), `standing-cable-crunch`, `cable-y-raise` (2 to 4 cm). A forearm touches the head in `dumbbell-side-bend`, the crunches with a cable, `overhead-cable-extension` and `overhead-rope-extension`.
+
+**Measuring speed:** on 29 Dec 2026 Playwright's own Chromium stalled for about half a second at a time on the laptop's Intel graphics, with the approved build too. Chrome itself (`channel: 'chrome'`) and the NVIDIA card didn't. Compare with the previous build before believing a low number.
+
 ## Badges that bunch up
 
-**In the four prototypes** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
+**In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
 
-| Where | Badges | Gaps | Planned fix |
+| Where | Badges | Gaps | Fix (done in batch 0) |
 |---|---|---|---|
 | Squat, Front, at "Bottom" | 2 Down, 3 Bottom, 4 Up | 5, 7 and 10 px | Move 3 and 4 to the two ends of the bar path; 2 stays at the hip |
 | Romanian deadlift, opening view, at "Set up" | 2 Hips back, 3 Bottom, 4 Stand | 9 and 13 px | Move 3 and 4 to the two ends of the bar path; 2 stays at the hip |
@@ -192,7 +212,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 1. Build the equipment, then the lifts.
 2. Automatic checks: lint, types, unit tests, `verify:legacy`, the browser tests, offline, plus the new checks from batch 0.
 3. Look at every lift: opening view and its other views, one mistake, phone and desktop, dark and light.
-4. Speed: at 4× slowdown while turning, at least 55 fps for every new lift, compared side by side with the previous build. The main 3D download stays near 215 KB Brotli.
+4. Speed: at 4× slowdown while turning, at least 55 fps for every new lift, compared side by side with the previous build. The main 3D download stays near 220 KB Brotli (215 before batch 0).
 5. You review the batch's page on your phone. Approved lifts go on the 3D list (`IN_3D`); the rest get fixed first.
 6. One commit per batch, on a local branch, until you say otherwise.
 
@@ -201,11 +221,11 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 ## Risks
 
 - **Machines are the slow part.** The pulldown took 118 lines, the barbell lifts 31 to 49. So expect batches 8 and 9 (34 machines) to take the longest.
-- **Speed is only measured on a slowed-down laptop so far.** Get a real phone's number before batch 1, ideally from an older, cheaper one too.
+- **One phone so far.** It was smooth, but its frame rate isn't written down. Get a number, ideally from an older, cheaper phone too.
 - **Mixed looks.** While this runs, one workout can show both 3D and flat demos.
 - **A flat demo changes later.** Its 3D version follows the movement by itself, but its badges and equipment need another look.
 
 ## Yours to decide
 
-1. **Order.** Recommended: as above. If you'd rather follow the library than the program, dumbbells (47) and cables (45) cover the most lifts.
+1. **Order.** Settled on 29 Dec 2026: as above.
 2. **When it goes live.** Recommended: merge the four lifts and batch 0 first, then one pull request per approved batch. The alternative is to wait until all 37 program demos are in 3D. Batch 9 gets to 36, so pull `hanging-leg-raise` forward from batch 11.

@@ -1,0 +1,16 @@
+import { GROUP_3D, type LiftGroup } from '@/content/formDemos/three';
+import type { Lift3D } from '../lift';
+
+/** Where each group of lifts is. Opening one loads its own group's file and no other's. */
+export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift3D> }>> = {
+  barbell: () => import('./barbell'),
+  'barbell-bench': () => import('./barbellBench'),
+  'cable-station': () => import('./cableStation'),
+};
+
+export async function loadLift(id: string): Promise<Lift3D> {
+  const group = GROUP_3D.get(id);
+  const lift = group && (await FILES[group]()).LIFTS[id];
+  if (!lift) throw new Error(`no 3D set for ${id}`);
+  return lift;
+}

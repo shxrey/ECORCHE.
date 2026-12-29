@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Demo } from '@/lib/formDemo/demo';
-import type { Preset, Stage } from '@/lib/formDemo/three/stage';
+import type { Preset } from '@/lib/formDemo/three/plan';
+import type { Stage } from '@/lib/formDemo/three/stage';
 import '@/styles/form-demo-3d.css';
 
 /**
@@ -31,7 +32,7 @@ export function FormDemoStage3D({
   onFail: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const [presets, setPresets] = useState<Preset[]>([]);
+  const [presets, setPresets] = useState<Pick<Preset, 'id' | 'label'>[]>([]);
   const [view, setView] = useState<string | null>('reset');
   const [held, setHeld] = useState(false);
   const [touched, setTouched] = useState(false);

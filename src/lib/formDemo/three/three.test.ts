@@ -1,24 +1,31 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
-import { IN_3D } from '@/content/formDemos/three';
+import { GROUP_3D, IN_3D } from '@/content/formDemos/three';
 import { ALL_DEMOS } from '@/content/formDemos/all';
 import type { Pose } from '../body';
 import { progressOf, phaseAt, repLength, tempoOf, type Demo } from '../demo';
 import { dist, norm, type V3 } from '../math';
 import type { MuscleId } from '../muscles';
-import { arcAngle, LIFTS } from './lifts';
+import { arcAngle, type Lift3D } from './lift';
+import { FILES } from './lifts';
 import { loadFigure } from './mannequin';
 import { FIGURE } from './mannequin.data';
 import { inflate, STEP, unpackMesh } from './mesh';
 import { pack } from '../../../../scripts/mannequin/pack';
+import { inTheRound } from './settle';
 import { BONE_COUNT, restBones, restPose, sideBone, skinMatrices, trunkBone } from './skeleton';
 
 /** The 3D form demos: the mannequin's packed skin, the bones that move it, and what each lift pins to it. */
 
-const demos = ALL_DEMOS.filter((d) => IN_3D.has(d.id));
+const flat = ALL_DEMOS.filter((d) => IN_3D.has(d.id));
+/** as the 3D plays them */
+let demos: Demo[] = [];
+const LIFTS: Record<string, Lift3D> = {};
 let figure: Awaited<ReturnType<typeof loadFigure>>;
 before(async () => {
   figure = await loadFigure();
+  for (const load of Object.values(FILES)) Object.assign(LIFTS, (await load()).LIFTS);
+  demos = flat.map((d) => inTheRound(d, LIFTS[d.id]));
 });
 
 /** Every moment worth looking at: 9 through the rep, in every mode. */
@@ -61,6 +68,30 @@ describe('the mannequin', () => {
       for (let i = 0; i < depth.length; i++) if (depth[i] > 150 && figure.side[i]) lit[figure.side[i] > 0 ? 'R' : 'L']++;
       assert.ok(lit.R > 20 && lit.R === lit.L, `${id}: ${lit.R} and ${lit.L} points`);
     }
+  });
+});
+
+describe('an open hand', () => {
+  test('takes the place of one fist: sound weights, nothing left of the fist, the other side as it was', async () => {
+    const open = await loadFigure(['L']);
+    const n = open.geometry.getAttribute('position').count;
+    const weights = open.geometry.getAttribute('skinWeight').array;
+    const bones = open.geometry.getAttribute('skinIndex').array;
+    for (let i = 0; i < n; i++) {
+      assert.equal(weights[4 * i] + weights[4 * i + 1] + weights[4 * i + 2] + weights[4 * i + 3], 255);
+      for (let k = 0; k < 4; k++) assert.ok(bones[4 * i + k] < BONE_COUNT);
+    }
+    const [was, now] = [figure, open].map((f) => {
+      const used = new Set(f.geometry.getIndex()!.array);
+      const at = f.geometry.getAttribute('position');
+      const { w, h } = restPose().arms.R;
+      const near = (k: 1 | -1) => [...used].filter((i) => f.side[i] === k && dist([at.getX(i), at.getY(i), k * at.getZ(i)], h) < dist(w, h));
+      return { used, right: near(1), left: near(-1) };
+    });
+    assert.ok(Math.max(...now.used) < n);
+    assert.deepEqual(now.right, was.right);
+    const own = figure.geometry.getAttribute('position').count;
+    assert.ok(now.left.length > 500 && now.left.every((i) => i >= own), 'the left hand is all the open one’s points');
   });
 });
 
@@ -136,9 +167,23 @@ describe('the bones', () => {
   });
 });
 
+describe('settling a pose for 3D', () => {
+  test('leaves the approved lifts’ joints where their flat drawings have them', () => {
+    for (const [k, d] of flat.entries()) {
+      const played = moments(demos[k]);
+      for (const [i, { mode, P }] of moments(d).entries())
+        for (const s of ['R', 'L'] as const) {
+          const [A, L] = [played[i].P.arms[s], played[i].P.legs[s]];
+          for (const j of ['s', 'e', 'w', 'h'] as const) assert.ok(dist(A[j], P.arms[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} arm, ${j}`);
+          for (const j of ['hip', 'knee', 'ankle', 'heel', 'ball', 'toe'] as const) assert.ok(dist(L[j], P.legs[s][j]) < 1e-6, `${d.id}, ${mode}: ${s} leg, ${j}`);
+        }
+    }
+  });
+});
+
 describe('the 3D lifts', () => {
-  test('are the ones the player is told about', () => {
-    assert.deepEqual(new Set(Object.keys(LIFTS)), IN_3D);
+  test('are the ones the player is told about, each in its own group’s file', async () => {
+    for (const [group, load] of Object.entries(FILES)) assert.deepEqual(Object.keys((await load()).LIFTS).sort(), [...IN_3D].filter((id) => GROUP_3D.get(id) === group).sort(), group);
     assert.equal(demos.length, IN_3D.size);
   });
 

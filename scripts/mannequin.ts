@@ -3,6 +3,7 @@
  * src/lib/formDemo/three/mannequin.data.ts, so phones only unpack it:
  *
  *   npx tsx scripts/mannequin.ts [--fast]
+ *   npx tsx scripts/mannequin.ts --hand     the open right hand (three/hand.data.ts) for lifts that let go
  *
  * scripts/mannequin/anatomy.ts describes the figure as bone, muscle and
  * tendon; here that becomes one seamless skin (surface nets, then simplified
@@ -17,20 +18,24 @@ import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { BODY } from '../src/lib/formDemo/body';
 import { clamp, dist, dot, norm, sstep, sub, type V3 } from '../src/lib/formDemo/math';
-import { BONE_COUNT, sideBone, trunkBone, type SideBone } from '../src/lib/formDemo/three/skeleton';
-import { figure, MUSCLE_PARTS, REST } from './mannequin/anatomy';
+import { BONE_COUNT, KNUCKLES, sideBone, trunkBone, type SideBone } from '../src/lib/formDemo/three/skeleton';
+import { figure, Hd, MUSCLE_PARTS, openHand, REST } from './mannequin/anatomy';
+import { WRIST_CUT } from '../src/lib/formDemo/three/mannequin';
+import { inflate, unpackMesh } from '../src/lib/formDemo/three/mesh';
 import { pack } from './mannequin/pack';
 import { field, type Prim } from './mannequin/sdf';
 
 const FAST = process.argv.includes('--fast');
-const STEP = FAST ? 0.8 : 0.5;
+const HAND = process.argv.includes('--hand');
+const STEP = HAND ? 0.3 : FAST ? 0.8 : 0.5;
 /** triangles kept in the half figure */
-const KEEP = 17000;
+const KEEP = HAND ? 2700 : 17000;
 const BLOCK = 4;
 
-const prims = figure();
-const lo: V3 = [-22, -0.6, 0];
-const hi: V3 = [40, 179, 72];
+const prims = HAND ? openHand() : figure();
+const middle = REST.arms.R.h;
+const lo: V3 = HAND ? [middle[0] - 16, middle[1] - 18, 0] : [-22, -0.6, 0];
+const hi: V3 = HAND ? [middle[0] + 16, middle[1] + 14, middle[2] + 18] : [40, 179, 72];
 // the first layer of cells straddles the middle, so its points land exactly on z = 0
 const n = [Math.ceil((hi[0] - lo[0]) / STEP), Math.ceil((hi[1] - lo[1]) / STEP), Math.ceil((hi[2] - lo[2]) / STEP) + 1];
 const at = (i: number, j: number, k: number): V3 => [lo[0] + i * STEP, lo[1] + j * STEP, (k - 0.5) * STEP];
@@ -159,7 +164,58 @@ function largest(ix: number[], count: number): number[] {
   return out;
 }
 tri = largest(tri, pos.length / 3);
+const alongArm = (q: number) => dot(sub([pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]], REST.arms.R.e), norm(sub(REST.arms.R.w, REST.arms.R.e)));
+/** the hand's open end, where it goes into the forearm's skin */
+const rim = new Set<number>();
+if (HAND) {
+  tri = tri.filter((_, i) => [0, 1, 2].every((k) => alongArm(tri[i - (i % 3) + k]) > WRIST_CUT - 0.8));
+  const sides = new Set<string>();
+  for (let i = 0; i < tri.length; i++) sides.add(`${tri[i]},${tri[i - (i % 3) + ((i + 1) % 3)]}`);
+  for (const e of sides) {
+    const [a, b] = e.split(',');
+    if (!sides.has(`${b},${a}`)) rim.add(+a).add(+b);
+  }
+}
 console.log(`skin: ${pos.length / 3} points, ${tri.length / 3} triangles`);
+
+/** How far p is down the line from a toward b. */
+const along = (p: V3, a: V3, b: V3) => dot(sub(p, a), norm(sub(b, a)));
+
+/** The nearest place on the figure's skin round the forearm (from the last time the figure was made), and the bones that carry it. */
+async function sleeve() {
+  const { FIGURE } = await import('../src/lib/formDemo/three/mannequin.data');
+  const F = unpackMesh(FIGURE, await inflate(FIGURE));
+  const spot = (v: number): V3 => [F.at[3 * v], F.at[3 * v + 1], F.at[3 * v + 2]];
+  const near: number[] = [];
+  for (let t = 0; t < F.index.length; t += 3) {
+    const l = along(spot(F.index[t]), REST.arms.R.e, REST.arms.R.w);
+    if (l > WRIST_CUT - 6 && l < WRIST_CUT + 9 && dist(spot(F.index[t]), REST.arms.R.h) < 26) near.push(t);
+  }
+  return (p: V3) => {
+    let best = 1e9;
+    let at = p;
+    let from: [number, number][] = [];
+    for (const t of near) {
+      const v = [0, 1, 2].map((k) => F.index[t + k]);
+      const [a, b, c] = v.map(spot);
+      // walk to the nearest point of the triangle by halving toward its corners' pull
+      let u: V3 = [1 / 3, 1 / 3, 1 / 3];
+      const point = (w: V3): V3 => [0, 1, 2].map((k) => a[k] * w[0] + b[k] * w[1] + c[k] * w[2]) as unknown as V3;
+      if (dist(point(u), p) > best + 3) continue;
+      for (let step = 0.5; step > 0.004; step /= 2)
+        for (let again = 0; again < 3; again++)
+          for (const k of [0, 1, 2]) {
+            const w = u.map((x, j) => x * (1 - step) + (j === k ? step : 0)) as unknown as V3;
+            if (dist(point(w), p) < dist(point(u), p)) u = w;
+          }
+      const d = dist(point(u), p);
+      if (d < best) [best, at, from] = [d, point(u), v.map((x, k) => [x, u[k]])];
+    }
+    const weights = new Float64Array(BONE_COUNT);
+    for (const [v, share] of from) for (let k = 0; k < 4; k++) weights[F.bones[4 * v + k]] += (share * F.shares[4 * v + k]) / 255;
+    return { at, weights };
+  };
+}
 
 async function main() {
   await MeshoptSimplifier.ready;
@@ -169,7 +225,7 @@ async function main() {
   const count = pos.length / 3;
   const N = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) N.set(grad([pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]], 0.3), i * 3);
-  const lock = Uint8Array.from({ length: count }, (_, i) => (pos[3 * i + 2] === 0 ? 1 : 0));
+  const lock = Uint8Array.from({ length: count }, (_, i) => (pos[3 * i + 2] === 0 || rim.has(i) ? 1 : 0));
   // the face and hands keep more of their detail than the thighs and back
   const [ix, err] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(tri), V, 3, N, 3, [0.55, 0.55, 0.55], lock, KEEP * 3, 0.02, []);
   console.log(`simplified to ${ix.length / 3} triangles (error ${err.toFixed(5)})`);
@@ -203,6 +259,19 @@ async function main() {
     return clamp(1 - 1.55 * (shut / all) * (1 - 0.6 * sstep(top - 2, top + 3, p[1])), 0, 1);
   });
   console.timeEnd('shade');
+
+  const fitted = new Map<number, { own: number; w: Float64Array }>();
+  if (HAND) {
+    // its cut end lies just under the figure's own skin, and moves with it
+    const skinAt = await sleeve();
+    P.forEach((p, i) => {
+      const own = 1 - sstep(WRIST_CUT + 1.5, WRIST_CUT + 4.5, along(p, REST.arms.R.e, REST.arms.R.w));
+      if (own <= 0) return;
+      const { at: q, weights: w } = skinAt(p);
+      fitted.set(i, { own, w });
+      P[i] = [0, 1, 2].map((k) => p[k] + (q[k] - nrm[i][k] * 0.05 - p[k]) * own) as unknown as V3;
+    });
+  }
 
   /* ---------- which bones carry each point ---------- */
   console.time('skin');
@@ -239,7 +308,6 @@ async function main() {
     });
   const RA = REST.arms.R;
   const RL = REST.legs.R;
-  const along = (p: V3, a: V3, b: V3) => dot(sub(p, a), norm(sub(b, a)));
   /** Shares out a point between bones set along a line at the given places. */
   const spread = (c: number, knots: [number, number][]): [number, number][] => {
     if (c <= knots[0][0]) return [[knots[0][1], 1]];
@@ -262,7 +330,17 @@ async function main() {
     return s < 0 ? l1 + Math.min(s, dot(sub(p, b), u) * 0.5 + s * 0.5) : l1 + Math.max(s, dot(sub(p, b), v) * 0.5 + s * 0.5);
   };
   const B = (b: SideBone) => sideBone(b, 'R');
+  /** The open hand: the wrist, then the fingers from their knuckles (the thumb goes with the palm). */
+  const handBones = (p: V3): [number, number][] => {
+    const o = Hd(0, 0, 0);
+    const d = dot(sub(p, o), sub(Hd(1, 0, 0), o));
+    const t = dot(sub(p, o), sub(Hd(0, 0, 1), o));
+    const palm = spread(along(p, RA.e, RA.w), [[7, B('fore1')], [15.5, B('fore2')], [21.6, B('wrist')], [22, B('wrist')], [29, B('hand')]]);
+    if (d < 0 || (t > 4.9 && d < 3.6)) return palm;
+    return spread(d, [[KNUCKLES[0][0] - 1.1, B('hand')], [KNUCKLES[0][0] + 0.9, B('finger1')], [KNUCKLES[1][0] - 0.8, B('finger1')], [KNUCKLES[1][0] + 0.8, B('finger2')]]);
+  };
   const armBones = (p: V3): [number, number][] => {
+    if (HAND) return handBones(p);
     const c = chain(p, RA.s, RA.e, RA.w, BODY.upperArm);
     const w = along(p, RA.e, RA.w);
     if (c > BODY.upperArm + 9)
@@ -309,13 +387,14 @@ async function main() {
     if (l > 0.004) for (const [b, v] of legBones(p)) w[b] += v * l;
     return w;
   });
-  for (let r = 0; r < 4; r++)
+  for (let r = 0; r < (HAND ? 1 : 4); r++)
     weights = weights.map((w, i) => {
       const o = Float64Array.from(w);
       for (const j of link[i]) for (let b = 0; b < BONE_COUNT; b++) o[b] += weights[j][b] * 0.7;
       const s = o.reduce((x, y) => x + y, 0);
       return o.map((v) => v / s);
     });
+  for (const [i, { own, w }] of fitted) weights[i] = weights[i].map((v, b) => v + (w[b] - v) * own);
   const bones = new Uint8Array(P.length * 4);
   const share = new Uint8Array(P.length * 4);
   weights.forEach((w, i) => {
@@ -338,11 +417,11 @@ async function main() {
   /* ---------- how far inside each muscle each point is ---------- */
   console.time('muscles');
   const depth: Record<string, Uint8Array> = {};
-  for (const m of Object.keys(MUSCLE_PARTS)) depth[m] = new Uint8Array(P.length);
+  for (const m of HAND ? [] : Object.keys(MUSCLE_PARTS)) depth[m] = new Uint8Array(P.length);
   P.forEach((p, i) => {
     const set = relevant(p, 1.6).filter((q) => !q.cut);
     const ds = set.map((q) => q.d(p[0], p[1], p[2]));
-    for (const [m, tags] of Object.entries(MUSCLE_PARTS)) {
+    for (const [m, tags] of Object.entries(HAND ? {} : MUSCLE_PARTS)) {
       let own = 9;
       let other = 9;
       set.forEach((q, j) => {
@@ -363,9 +442,9 @@ async function main() {
   const text = `/* Made by scripts/mannequin.ts from scripts/mannequin/anatomy.ts. Don't edit: change the anatomy and run it again. */
 import type { PackedMesh } from './mesh';
 
-export const FIGURE: PackedMesh = ${JSON.stringify(data)};
+export const ${HAND ? 'HAND' : 'FIGURE'}: PackedMesh = ${JSON.stringify(data)};
 `;
-  writeFileSync('src/lib/formDemo/three/mannequin.data.ts', text);
+  writeFileSync(`src/lib/formDemo/three/${HAND ? 'hand' : 'mannequin'}.data.ts`, text);
   console.log(`${data.points} points, ${data.triangles} triangles in the half; file ${(text.length / 1024).toFixed(0)} KB, gzip ${(gzipSync(text).length / 1024).toFixed(0)} KB, brotli ${(brotliCompressSync(text).length / 1024).toFixed(0)} KB`);
 }
 main();

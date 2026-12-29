@@ -1,15 +1,18 @@
 import { PCFShadowMap } from 'three';
 import type { Pose } from '../body';
 import { phaseAt, progressOf, repLength, tempoOf, type Demo, type PhaseKind } from '../demo';
-import { DEG, dist, type V3 } from '../math';
-import type { Cam } from '../draw';
+import { dist } from '../math';
 import { Kit } from './gear';
-import { Hud, type HudInfo } from './hud';
+import { Hud } from './hud';
 import { Lifter } from './lifter';
-import { arcAngle, LIFTS, type Equipment } from './lifts';
-import { loadFigure, type Figure } from './mannequin';
+import type { Equipment, Lift3D } from './lift';
+import { loadLift } from './lifts';
+import { loadFigure, warmFigure, type Figure } from './mannequin';
 import { readPalette } from './palette';
-import { handle, Rig } from './rig';
+import { HOME, overlayOf, presetsOf, rigOf, type Preset } from './plan';
+import { handle, type Rig } from './rig';
+import { inTheRound } from './settle';
+import { openHands } from './skeleton';
 import { Studio } from './studio';
 
 /**
@@ -18,11 +21,6 @@ import { Studio } from './studio';
  * the time and says what to show; this draws it, only when something changed,
  * and never while it's off the screen.
  */
-
-export interface Preset {
-  id: string;
-  label: string;
-}
 
 export interface StageState {
   /** seconds into the rep */
@@ -44,7 +42,6 @@ export interface StageEvents {
 }
 
 const GLOW: Record<PhaseKind, number> = { conc: 1, ecc: 0.8, pause: 0.7, top: 0.55 };
-const HOME = 'reset';
 
 /** How hard the muscles push at a moment, easing from one phase's level to the next. */
 function effortAt(t: number, demo: Demo, mode: string): number {
@@ -57,38 +54,8 @@ function effortAt(t: number, demo: Demo, mode: string): number {
   return GLOW[tempo[before][0]] + (GLOW[ph.k] - GLOW[tempo[before][0]]) * u * u * (3 - 2 * u);
 }
 
-/** The camera angle of one of the demo's own views. */
-function angleOf(cam: Cam): { yaw: number; pitch: number } {
-  const pitch = Math.asin(Math.max(-1, Math.min(1, cam.D[1]))) / DEG;
-  // straight down has no bearing of its own: the bottom of the picture is where the viewer stands
-  const from = Math.abs(cam.D[1]) > 0.95 ? [-cam.U[0], -cam.U[2]] : [cam.D[0], cam.D[2]];
-  return { yaw: Math.atan2(from[0], from[1]) / DEG, pitch: Math.min(pitch, 86) };
-}
-
-/** Points round the lifter's joints through the rep: what the camera keeps in the picture. */
-function outline(poses: Pose[]): V3[] {
-  const at: V3[] = [];
-  const round = (p: V3, by: number) => {
-    for (const k of [-by, by]) at.push([p[0] + k, p[1], p[2]], [p[0], Math.max(0, p[1] + k), p[2]], [p[0], p[1], p[2] + k]);
-  };
-  for (const P of poses) {
-    round(P.head, 13);
-    round(P.hip, 14);
-    for (const s of ['R', 'L'] as const) {
-      round(P.arms[s].h, 6);
-      round(P.arms[s].e, 6);
-      round(P.legs[s].knee, 8);
-      round(P.legs[s].ball, 9);
-      round(P.legs[s].heel, 5);
-    }
-  }
-  return at;
-}
-
-const SHORT: Record<string, string> = { 'From above': 'Top' };
-
 export class Stage {
-  readonly presets: (Preset & { yaw: number; pitch: number })[];
+  readonly presets: Preset[];
   private readonly canvas: HTMLCanvasElement;
   private readonly studio: Studio;
   private readonly kit = new Kit();
@@ -97,7 +64,6 @@ export class Stage {
   private readonly hud: Hud;
   private readonly gear: Equipment;
   private readonly ghost;
-  private readonly lift;
   private readonly undo: (() => void)[] = [];
   private state: StageState = { t: 0, mode: 'right', lit: -1, playing: false };
   private raf = 0;
@@ -117,9 +83,11 @@ export class Stage {
   frames = 0;
 
   /** Sets one up, unless it's no longer wanted by the time the mannequin is ready. Fails when the browser can't draw it (no WebGL 2, or only a slow software one). */
-  static async open(host: HTMLElement, demo: Demo, on: StageEvents, wanted: () => boolean): Promise<Stage | null> {
-    const figure = await loadFigure();
-    return wanted() ? new Stage(host, demo, on, figure) : null;
+  static async open(host: HTMLElement, demo: Demo, on: StageEvents, wanted: () => boolean, lift?: Lift3D): Promise<Stage | null> {
+    warmFigure();
+    lift ??= await loadLift(demo.id);
+    const figure = await loadFigure(openHands(lift.grip));
+    return wanted() ? new Stage(host, inTheRound(demo, lift), on, figure, lift) : null;
   }
 
   private constructor(
@@ -127,10 +95,8 @@ export class Stage {
     private readonly demo: Demo,
     private readonly on: StageEvents,
     figure: Figure,
+    private readonly lift: Lift3D,
   ) {
-    const lift = LIFTS[demo.id];
-    if (!lift) throw new Error(`no 3D set for ${demo.id}`);
-    this.lift = lift;
     this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'fd3-canvas';
@@ -151,7 +117,6 @@ export class Stage {
     this.studio.renderer.shadowMap.type = PCFShadowMap;
     this.lifter = new Lifter(this.studio.set, figure, demo.muscles);
     const low = demo.pose(0, 'right', 'pause');
-    const high = demo.pose(1, 'right', 'top');
     this.gear = lift.build(this.kit, this.studio.set, low);
     this.ghost = lift.ghost?.(this.kit, this.studio.set, this.lifter.glass);
     if (this.ghost) {
@@ -162,14 +127,10 @@ export class Stage {
       });
     }
 
-    this.presets = [
-      ...demo.views.map((v) => ({ id: v.id, label: SHORT[v.label] ?? v.label, ...angleOf(v.cam) })),
-      ...(lift.more ?? []),
-      { id: HOME, label: 'Reset', ...lift.open },
-    ];
-    this.rig = new Rig([...outline([low, demo.pose(0.5, 'right', 'ecc'), high]), ...(lift.frame ?? [])], lift.wide ?? [], { ...lift.open, zoom: 1 });
+    this.presets = presetsOf(demo, lift);
+    this.rig = rigOf(demo, lift);
     this.studio.cover(this.rig.middle, this.rig.radius * 1.12);
-    this.hud = new Hud(host, lift, this.overlayInfo(low, high), on.onStep);
+    this.hud = new Hud(host, lift, overlayOf(demo, lift), on.onStep);
 
     host.prepend(this.canvas);
     this.paint();
@@ -196,30 +157,6 @@ export class Stage {
       this.redraw();
     };
     this.studio.renderer.compileAsync(this.studio.scene, this.rig.camera).then(start, start);
-  }
-
-  private overlayInfo(low: Pose, high: Pose): HudInfo {
-    const { demo, lift } = this;
-    const N = 10;
-    const way = (mode: string): V3[][] =>
-      (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), 'R')));
-    const same = (a: V3[], b: V3[], by: number) => a.every((p) => b.some((q) => dist(p, q) < by));
-    const down = way('right');
-    // most bars come back the way they went: one line then, two when they don't
-    const path = same(down[1], down[0], 2) ? [down[0]] : down;
-    return {
-      steps: demo.steps,
-      ranges: lift.arcs.map((a) => [arcAngle(a, low, 'R'), arcAngle(a, high, 'R')]),
-      path,
-      mistakes: Object.fromEntries(
-        demo.mistakes.map((m) => {
-          const w = way(m.id).slice(0, path.length);
-          return [m.id, { label: m.label, path: w.every((l, i) => same(l, path[i], 2.2)) && w.every((l, i) => same(path[i], l, 2.2)) ? null : w }];
-        }),
-      ),
-      low,
-      high,
-    };
   }
 
   private listen() {
