@@ -39,6 +39,29 @@ const GROUPS = {
     'rope-pushdown',
   ],
   'cable-cuff': ['cable-hip-abduction', 'cable-glute-kickback', 'cable-leg-curl'],
+  'cable-single': [
+    'bayesian-curl',
+    'single-arm-cable-curl',
+    'single-arm-cable-row',
+    'cable-lateral-raise',
+    'crossbody-lateral-raise',
+    'cable-kickback',
+    'crossbody-cable-extension',
+    'cable-woodchop',
+    'pallof-press',
+  ],
+  'cable-pair': [
+    'cable-crossover',
+    'high-to-low-cable-fly',
+    'low-to-high-cable-fly',
+    'incline-cable-fly',
+    'cable-chest-press',
+    'cable-incline-press',
+    'cable-y-raise',
+    'reverse-cable-crossover',
+    'cable-shrug',
+    'overhead-cable-curl',
+  ],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
@@ -60,6 +83,8 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['cable-station'],
   ...GROUPS['cable-rows'],
   ...GROUPS['cable-bar'],
+  ...GROUPS['cable-rope'],
+  ...GROUPS['cable-cuff'],
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

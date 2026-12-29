@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 3 are approved. Batch 4 (13 lifts: ropes and ankle cuffs) is built and waiting for review; batches 5 to 11 aren't started.** No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 4 are approved. Batch 5 (19 lifts: cable handles) is built and waiting for review; batches 6 to 11 aren't started.** No push, pull request or merge until the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 50 approved in 3D, 13 more built and in review, **133 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 63 approved in 3D, 19 more built and in review, **114 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -157,6 +157,26 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - The check for things going into the body missed a whole fist inside a thigh, because it only measured the equipment. It now measures the fists too, in every lift.
 - A cable group's file loads all of `cables.ts` with it, so put equipment only one group uses in that group's own file.
 
+## Found in batch 5
+
+**In flat drawings that are live now** (none changed; added to [flat-demo-bugs.md](flat-demo-bugs.md)): three flyes, the leg press and the cable incline press mark their own right form in red (as `flexion-row` does), the low-to-high fly's elbows bend the wrong way, the Pallof press grips along its cable, and the reverse crossover's forearms pass through each other. The red ones came from checking all 196 demos for it.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `cable-crossover`, `incline-cable-fly` and `reverse-cable-crossover`: the hands are 0.8 cm further from the shoulders, so the elbows read 138°, not 134°, and the number no longer calls the right form a mistake.
+- `reverse-cable-crossover`: one crossed arm is 5 cm higher and the other 5 cm lower, so they pass. Its pulleys are 48 cm further forward, or the cables would run through the chest. It opens from behind, where the rear delts show.
+- `bayesian-curl`: the working hand is 5 cm further out, clear of the thigh. At the start "Elbow bend" reads 178° (172°) and "Upper arm" 23° behind (26°).
+- `pallof-press`: the hands start up to 6 cm further forward, off the chest, so "Elbow angle" goes from 50° to 169° (41° to 161°). The handle stands upright, one fist over the other.
+- `low-to-high-cable-fly`: the elbows point back while the hands are behind the hips. The hands don't move.
+- `cable-y-raise`: one wrist crosses 1.4 cm in front of the other.
+
+**For later batches**
+
+- `lifts/handles.ts` puts a handle on a cable in each hand (`handles`) or one long handle in both (`sharedHandle`). Say which way the thumb points; the wrist tips up to 20° and the handle's strap takes up the rest. The strap never comes nearer than 27° to the forearm.
+- A free-standing column's pulley can turn to face the hand (`swivel` in `lifts/cables.ts`).
+- `arcs` can measure more than a joint: the woodchop's is the chest's turn from straight ahead, as its number is. That's the pattern for the side bend and the lean-away raise in batch 7.
+- Choose the thumb's direction by the forearm: between palm up and palm down is natural, and past that the wrist looks broken even when nothing collides.
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -230,7 +250,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 4
 
-**Built 29 Dec 2026, waiting for review.**
+**Built and approved on 29 Dec 2026.**
 
 **Cable, rope** (10): **`cable-crunch`**†, `oblique-cable-crunch`, `standing-cable-crunch`†, `rope-hammer-curl`, `cable-front-raise`, `cable-pull-through`, `face-pull`†, **`overhead-cable-extension`**†, **`overhead-rope-extension`**†, `rope-pushdown`
 
@@ -243,6 +263,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Watch: The path follows the ankle, not the hands.
 
 ### Batch 5
+
+**Built 29 Dec 2026, waiting for review.**
 
 **Cable, one handle** (9): **`bayesian-curl`**, `single-arm-cable-curl`, `single-arm-cable-row`, **`cable-lateral-raise`**†, **`crossbody-lateral-raise`**, `cable-kickback`, **`crossbody-cable-extension`**, `cable-woodchop`, `pallof-press`
 

@@ -15,6 +15,8 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'cable-bar': () => import('./cableBar'),
   'cable-rope': () => import('./cableRope'),
   'cable-cuff': () => import('./cableCuff'),
+  'cable-single': () => import('./cableSingle'),
+  'cable-pair': () => import('./cablePair'),
 };
 
 export async function loadLift(id: string): Promise<Lift3D> {
