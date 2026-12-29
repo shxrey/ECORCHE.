@@ -96,12 +96,12 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
 test('a lift whose 3D is still in review plays in 3D in this build', async ({ page }) => {
   test.slow(); // drawn in software here
   await allowSoftwareGL(page);
-  await openPage(page, '/train#pullA');
-  await expand(page, 'pull-a8');
-  await card(page, 'pull-a8').getByRole('button', { name: 'Form & science' }).click();
+  await openPage(page, '/train#pushA');
+  await expand(page, 'push-a7');
+  await card(page, 'push-a7').getByRole('button', { name: 'Form & science' }).click();
   const stage = player(page).locator('.fd3-stage');
   await expect(stage).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  await expect(stage.locator('.fd3-angle').first()).toContainText('178° → 55°');
+  await expect(stage.locator('.fd3-angle').first()).toContainText('65° → 178°');
   await player(page).getByRole('radio', { name: 'Short reps' }).click();
   await expect(stage.locator('.fd3-angle').first()).toContainText('Elbow');
   await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');

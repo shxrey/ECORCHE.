@@ -110,7 +110,7 @@ export function inTheRound(demo: Demo, lift: Pick<Lift3D, 'bend' | 'hold'>): Dem
     ...demo,
     pose: (p, mode, phase) => {
       const P = settle(demo.pose(p, mode, phase));
-      const Q = hold(P);
+      const Q = hold(P, { p, mode });
       return lift.bend ? { ...Q, arms: { R: kept(Q.arms.R, P.arms.R), L: kept(Q.arms.L, P.arms.L) } } : Q;
     },
   };

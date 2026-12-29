@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 and 1 are approved. Batch 2 (17 lifts: benches, landmine, EZ bar) is built and waiting for review; batches 3 to 11 aren't started.** No push, pull request or merge until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0, 1 and 2 are approved. Batch 3 (13 lifts: the seated cable station and bars on a cable) is built and waiting for review; batches 4 to 11 aren't started.** No push, pull request or merge until the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 20 approved in 3D, 17 more built and in review, **159 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 37 approved in 3D, 13 more built and in review, **146 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -93,7 +93,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ## Found in batch 2
 
-**For the author to decide**
+**Decided by the author on 29 Dec 2026: both stay as they are on the live site for now, and the 3D stays as built**
 
 - **`landmine-t-bar-row` (live as a flat drawing):** during "Back rounding" its torso number says "about 45°: good" at 62 to 74°, because the hint (`libraryBatch4Rows.ts`) only has a lower limit. The 3D uses the same words, so it says so too.
 - **`ez-preacher-curl` (live as a flat drawing):** in "Elbows lifting" the flat drawing tips the elbows down through its pad, though its words say they lift off it. In 3D they lift.
@@ -111,6 +111,28 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Pads: the check measures the trunk, hips and head only. Look at arms and legs against a pad by eye, as was done for the preacher pad and the decline's rollers.
 - An angle on the picture must be measured as the readout below it is (the hip thrust's differed by 10° until its arc used the neck, hip and knee, as its readout does).
 - Speed depends on what else the laptop is doing: Batch 1's saved page fell from 81–101 to 45–52 fps while another program was busy. Measure a new lift in turns with an approved one, not on its own.
+
+## Found in batch 3
+
+**Fixed in an approved lift, as the author asked:** `sumo-deadlift`'s hip read 159° on the picture and 149° under it. The picture measured the hip square to the pelvis, the number under it straight to a thigh that splays. Now both say 149°, and `lifts.test.ts` compares every such pair in every lift ("measures a joint as the number under it does").
+
+**For the author to decide** (all in flat drawings that are live now; none changed)
+
+- **`straight-arm-pullover`, "Hinging to pull":** the lifter jumps from one frame to the next, 26 cm at the hands as each pull starts, and 21 cm at the neck as it ends: the drawing gives the pull and the return different trunk angles (`pulldowns.ts`). In 3D the hinge builds up through the pull and comes back on the way up. A new test looks for jumps in every 3D lift.
+- **The three rows in `rows.ts`, their numbers:** `flexion-row`'s right form is marked "rocking" in red at its own stretch (22° forward, and the limit is 20°), and its elbows read "-1 cm in front" at the squeeze. In `seated-cable-row` and `close-grip-row`, "Rocking" ends at exactly 20° back, so the number says "chest tall". The 3D uses the same words and says the same.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `seated-cable-row`, `close-grip-row`, `flexion-row`: the flat drawing presses the feet on an upright plate, the ankles bent far past what they can do and the heels 3 cm under the floor. In 3D the feet are 13 cm higher on a sloping plate (`braced`), with the knees bent just as much. The pulley is about 25 cm further out and 18 cm higher, so the cable runs "low and straight" as the steps say.
+- `wide-grip-cable-row`: the feet are on a sloping plate too, not flat on the floor.
+- `straight-arm-pullover` and `cable-pushdown`: the bar stops on the front of the thighs; the flat drawings run it into them. So "Arms vs torso" ends at 22°, not 7°, and its "at the thighs" doesn't show.
+- `wide-grip-cable-row`, `cable-curl`: the bar stays 4 to 5 cm further off the body at one end of the rep.
+- Every free-standing column is full height, with its weight stack. The flat drawings show a short post for the low pulleys.
+
+**For later batches**
+
+- `lifts/cables.ts` has the column with a pulley at any height (`onCable`), handles, and grips by where the thumbs point (`holding`). A rope and a cuff go on the same column.
+- A flat hand that hangs and then swings up has to say which way its palm faces, or it turns over on the way: `holding` does it for every lift that uses it.
 
 ## Badges that bunch up
 
@@ -152,7 +174,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 2
 
-**Built 29 Dec 2026, waiting for review.**
+**Built and approved on 29 Dec 2026.**
 
 **Barbell with a bench** (9): `close-grip-bench-press`, `decline-barbell-press`, `incline-barbell-press`, `jm-press`, `seated-barbell-press`, `seal-row`, `barbell-hip-thrust`, **`wrist-curl`**, **`reverse-wrist-curl`**
 
@@ -170,6 +192,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Watch: The hands sit at an angle on the bends.
 
 ### Batch 3
+
+**Built 29 Dec 2026, waiting for review.**
 
 **Cable, seated station** (6): **`close-grip-pulldown`**, `single-arm-pulldown`†, **`seated-cable-row`**, **`close-grip-row`**, **`flexion-row`**, `wide-grip-cable-row`
 

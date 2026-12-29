@@ -23,7 +23,9 @@ const GROUPS = {
   'barbell-braced': ['seal-row', 'barbell-hip-thrust', 'wrist-curl', 'reverse-wrist-curl'],
   landmine: ['landmine-t-bar-row', 'meadows-row', 'landmine-press'],
   'ez-bar': ['ez-bar-curl', 'reverse-ez-bar-curl', 'ez-preacher-curl', 'ez-bar-french-press', 'skull-crusher'],
-  'cable-station': ['wide-pulldown'],
+  'cable-station': ['wide-pulldown', 'close-grip-pulldown', 'single-arm-pulldown'],
+  'cable-rows': ['seated-cable-row', 'close-grip-row', 'flexion-row', 'wide-grip-cable-row'],
+  'cable-bar': ['cable-curl', 'cable-preacher-curl', 'straight-arm-pullover', 'cable-pushdown', 'pushdown-v-bar', 'reverse-grip-pushdown', 'cable-upright-row'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
@@ -38,7 +40,10 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['barbell-squats'],
   ...GROUPS['barbell-hinges'],
   ...GROUPS['barbell-upper'],
-  'bench-press',
+  ...GROUPS['barbell-bench'],
+  ...GROUPS['barbell-braced'],
+  ...GROUPS.landmine,
+  ...GROUPS['ez-bar'],
   'wide-pulldown',
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
