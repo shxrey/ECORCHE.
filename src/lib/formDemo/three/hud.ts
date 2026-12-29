@@ -1,6 +1,6 @@
 import type { Pose, Side } from '../body';
 import { add, angleAt, cross, dist, dot, madd, mix3, mul, norm, sstep, sub, type V3 } from '../math';
-import type { Lift3D } from './lifts';
+import type { Lift3D } from './lift';
 import type { Rig } from './rig';
 
 /**
@@ -88,6 +88,9 @@ interface Tag {
   /** its transform as written */
   to?: string;
   line?: SVGLineElement;
+  /** how far a badge's touch area reaches past it, as its element was last told, and whether it's shrunk to a dot */
+  touch?: string;
+  dot?: boolean;
   /** a label that looks for room round its point: how far off it starts, which way it leans, and what's in its way besides the lifter */
   seek?: { off: number; dx: number; dy: number; pick: number; round?: Disc[] };
 }
@@ -119,6 +122,10 @@ function body(P: Pose): [V3, number, number][] {
   }
   return out;
 }
+
+/** How far past a badge a finger may land, px, where there's room; and how close is crowded. */
+const TOUCH = 9;
+const CROWD = 14;
 
 const WAYS = 16;
 const RINGS = 4;
@@ -459,6 +466,39 @@ export class Hud {
     }
 
     this.place(glide, `${f.mode}|${f.lit}|${f.wrong.length}`);
+    if (words && !bad) this.space(f.lit);
+  }
+
+  /**
+   * Keeps badges that end up close together apart to the eye and the finger.
+   * Each one's touch area stops half-way to its neighbours'. Where three or
+   * more crowd one spot, only the lit one keeps its number and the others
+   * shrink to dots (they keep their places, so nothing jumps).
+   */
+  private space(lit: number) {
+    const b = this.badges;
+    /** the clear space between two, along each axis (below 0 where they overlap) */
+    const gap = (a: Tag, c: Tag): XY => [Math.abs(a.px - c.px) - (a.w + c.w) / 2, Math.abs(a.py - c.py) - (a.h + c.h) / 2];
+    const crowds = b.map((_, i) => i);
+    b.forEach((a, i) => {
+      const reach = [TOUCH, TOUCH, TOUCH, TOUCH]; // top, right, bottom, left
+      b.forEach((c, j) => {
+        if (i === j) return;
+        const [x, y] = gap(a, c);
+        const [k, by] = x > y ? [c.px > a.px ? 1 : 3, x] : [c.py > a.py ? 2 : 0, y];
+        reach[k] = Math.min(reach[k], Math.max(0, Math.floor(by / 2)));
+        // (once they're dots they stay so until there's clearly room again)
+        if (j < i || Math.hypot(Math.max(0, x), Math.max(0, y)) >= CROWD + (a.dot || c.dot ? 6 : 0)) return;
+        const [from, to] = [crowds[j], crowds[i]];
+        crowds.forEach((g, n) => g === from && (crowds[n] = to));
+      });
+      const touch = reach.map((r) => `${-r}px`).join(' ');
+      if (touch !== a.touch) a.el.style.setProperty('--touch', (a.touch = touch));
+    });
+    b.forEach((a, i) => {
+      const dot = i !== lit && crowds.filter((g) => g === crowds[i]).length > 2;
+      if (dot !== !!a.dot) a.el.classList.toggle('dot', (a.dot = dot));
+    });
   }
 
   /** Tries places round a label's point and takes the clearest: off the body, off the other labels, in the picture, and near. */

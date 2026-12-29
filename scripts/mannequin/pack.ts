@@ -197,6 +197,6 @@ export function pack(s: Skin, text: (bytes: Uint8Array) => string) {
   return {
     figure: { points: count, triangles: codes.length, far: far.length, min: min.map((v) => +v.toFixed(4)), muscles, size: all.length, bytes: text(small) },
     order,
-    sizes: { walk: sizes[0] + sizes[1] + sizes[2], positions: sizes.slice(3, 9).reduce((a, b) => a + b), normals: sizes[9] + sizes[10], crease: sizes[11], bones: sizes.slice(12, 16).reduce((a, b) => a + b), shares: sizes[16] + sizes[17] + sizes[18], muscles: sizes.slice(19).reduce((a, b) => a + b), all: small.length },
+    sizes: { walk: sizes[0] + sizes[1] + sizes[2], positions: sizes.slice(3, 9).reduce((a, b) => a + b), normals: sizes[9] + sizes[10], crease: sizes[11], bones: sizes.slice(12, 16).reduce((a, b) => a + b), shares: sizes[16] + sizes[17] + sizes[18], muscles: sizes.slice(19).reduce((a, b) => a + b, 0), all: small.length },
   };
 }

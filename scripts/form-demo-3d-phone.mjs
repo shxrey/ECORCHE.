@@ -1,20 +1,27 @@
 /**
- * Opens the 3D form demos' proof page to phones on the same Wi-Fi:
+ * Opens a batch's 3D review page to phones on the same Wi-Fi:
  *
- *   node scripts/form-demo-3d-phone.mjs [port]
+ *   node scripts/form-demo-3d-phone.mjs [batch-0] [port]
+ *
+ * Without a name it's the newest batch.
  *
  * It shares that one file and nothing else, until you stop it (Ctrl+C). Make
  * the file first with `npx tsx scripts/form-demo-3d-preview.ts`.
  */
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-const page = fileURLToPath(new URL('../build/3d-prototype-proof/index.html', import.meta.url));
-const port = Number(process.argv[2] ?? 3300);
-if (!existsSync(page)) {
-  console.error('No proof page yet: run  npx tsx scripts/form-demo-3d-preview.ts');
+const home = fileURLToPath(new URL('../build/3d-rollout/', import.meta.url));
+const asked = process.argv.slice(2);
+const port = Number(asked.find((a) => /^\d+$/.test(a)) ?? 3300);
+const number = (name) => Number(name.match(/\d+/)?.[0] ?? -1);
+const made = existsSync(home) ? readdirSync(home).filter((d) => /^batch-\d+$/.test(d) && existsSync(`${home}${d}/index.html`)) : [];
+const batch = asked.find((a) => !/^\d+$/.test(a)) ?? made.sort((a, b) => number(b) - number(a))[0];
+const page = `${home}${batch}/index.html`;
+if (!made.includes(batch)) {
+  console.error(`No review page${batch ? ` for ${batch}` : ''} yet: run  npx tsx scripts/form-demo-3d-preview.ts${batch ? ` ${batch}` : ''}`);
   process.exit(1);
 }
 

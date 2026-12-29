@@ -1,18 +1,29 @@
 /**
- * Packs the live 3D form demos into one HTML file to open and try, with the
- * site's real player and styles (scripts/form-demo-3d/page.tsx is the page).
+ * Packs a batch of the live 3D form demos into one HTML file to review, with
+ * the site's real player and styles (scripts/form-demo-3d/page.tsx is the
+ * page, batches.ts says what's in each batch).
  *
- *   npx tsx scripts/form-demo-3d-preview.ts [out.html]
+ *   npx tsx scripts/form-demo-3d-preview.ts [batch-0] [out.html]
+ *
+ * Without a name it's the newest batch. It lands in build/3d-rollout/<batch>/,
+ * and takes two things from there if they exist: before-and-after pictures
+ * (shots/<name>.png, .jpg or .webp) and the check results (checks.json, a list
+ * of { what, result }).
  *
  * The site's fonts come from the last `npm run build`; without one, the
  * page uses the fallbacks.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join, parse } from 'node:path';
 import { build } from 'esbuild';
+import { BATCHES } from './form-demo-3d/batches';
 
 const root = join(__dirname, '..');
-const out = process.argv[2] ?? join(root, 'build/3d-prototype-proof/index.html');
+const [, , a, b] = process.argv;
+const batch = a && !a.endsWith('.html') ? BATCHES.find((x) => x.id === a) : BATCHES[BATCHES.length - 1];
+if (!batch) throw new Error(`no batch called ${a}: there's ${BATCHES.map((x) => x.id).join(', ')}`);
+const home = join(root, 'build/3d-rollout', batch.id);
+const out = [a, b].find((x) => x?.endsWith('.html')) ?? join(home, 'index.html');
 const read = (f: string) => readFileSync(join(root, f), 'utf8');
 
 /** next/font's own files, as the build named them, put into the page. */
@@ -43,7 +54,16 @@ function fonts(): string {
   return `${rules.join('\n')}\n:root{${[...families].map(([k, v]) => `${k}:${v}`).join(';')}}`;
 }
 
+/** The batch's pictures, put into the page. */
+function shots(): Record<string, string> {
+  const dir = join(home, 'shots');
+  if (!existsSync(dir)) return {};
+  const files = readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/.test(f));
+  return Object.fromEntries(files.map((f) => [parse(f).name, `data:image/${extname(f).slice(1).replace('jpg', 'jpeg')};base64,${readFileSync(join(dir, f)).toString('base64')}`]));
+}
+
 async function main() {
+  const checks = join(home, 'checks.json');
   const js = await build({
     entryPoints: [join(__dirname, 'form-demo-3d/page.tsx')],
     bundle: true,
@@ -54,7 +74,8 @@ async function main() {
     target: 'es2022',
     jsx: 'automatic',
     tsconfig: join(root, 'tsconfig.json'),
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', BATCH: JSON.stringify(batch!.id) },
+    banner: { js: `var SHOTS=${JSON.stringify(shots())},CHECKS=${existsSync(checks) ? JSON.stringify(JSON.parse(readFileSync(checks, 'utf8'))) : '[]'};` },
   });
   const script = js.outputFiles.find((f) => f.path.endsWith('.js'))!.text;
   const styles = [

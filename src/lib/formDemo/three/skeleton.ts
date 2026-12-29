@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { arms, footAngles, leg, pose, STAND_HIP, trunk, type Frame, type Pose, type Side } from '../body';
+import { arms, footAngles, leg, pose, SIDES, STAND_HIP, trunk, type Frame, type Pose, type Side } from '../body';
 import { across, cross, len, madd, neg, norm, sub, type V3 } from '../math';
 
 /**
@@ -32,6 +32,9 @@ export const SIDE_BONES = [
   'shin',
   'foot',
   'toe',
+  // an open hand's four fingers, from the knuckles and from their middle joints
+  'finger1',
+  'finger2',
 ] as const;
 export type SideBone = (typeof SIDE_BONES)[number];
 export type TrunkBone = (typeof TRUNK_BONES)[number];
@@ -56,11 +59,36 @@ export function restPose(): Pose {
   return pose(t, arms(t, spec(1), spec(-1)), { R: foot('R', 1), L: foot('L', -1) });
 }
 
-/** How a lift holds its weight: the line of the bar through both hands. */
+/** How a lift's hands hold. */
 export interface Grip {
-  /** the bar's direction, so the fists close round it even when the forearms come in at an angle */
-  bar?: V3;
+  /**
+   * The line the fists close round, even when the forearms come in at an
+   * angle: one bar through both, or each hand's own handle. Left out, each
+   * closes round the line across its palm (`fistLine`).
+   */
+  bar?: V3 | ((P: Pose, s: Side) => V3);
+  /** hands that hold nothing: open and at rest, flat on something with the fingers this way (see `plant`), or still a fist (the bar is in the elbows) */
+  open?: Partial<Record<Side, 'loose' | 'fist' | { fingers: V3 }>>;
 }
+
+/** The sides whose hands are open. */
+export const openHands = (grip: Grip): Side[] => SIDES.filter((s) => (grip.open?.[s] ?? 'fist') !== 'fist');
+
+/** The line across a hand's palm, which a handle lies along. */
+export const fistLine = (P: Pose, s: Side): V3 => {
+  const A = P.arms[s];
+  return norm(cross(A.palm, norm(sub(A.w, A.h))));
+};
+/** The line a hand closes round in this grip. */
+export const heldLine = (P: Pose, s: Side, grip: Grip): V3 => (typeof grip.bar === 'function' ? grip.bar(P, s) : (grip.bar ?? fistLine(P, s)));
+
+/** Where an open hand's fingers bend, from the middle of the hand: toward the tips, and out of the palm. */
+export const KNUCKLES = [
+  [2.2, 1.8],
+  [5.9, 2.1],
+] as const;
+/** How far a hand at rest curls at each, degrees. */
+const CURL = [24, 38];
 
 interface Bone {
   p: Vector3;
@@ -170,12 +198,23 @@ function place(P: Pose, grip: Grip, rest: RestRel | null): Bone[] {
     /* the hand, closed round the bar */
     const hd = norm(sub(A.h, A.w));
     let handQ: Quaternion;
-    if (grip.bar) {
+    const open = grip.open?.[s];
+    const bar = open ? null : typeof grip.bar === 'function' ? grip.bar(P, s) : grip.bar;
+    if (bar) {
       const z0 = cross(across(A.palm, hd), neg(hd));
-      const b = z0[0] * grip.bar[0] + z0[1] * grip.bar[1] + z0[2] * grip.bar[2] < 0 ? neg(grip.bar) : grip.bar;
+      const b = z0[0] * bar[0] + z0[1] * bar[1] + z0[2] * bar[2] < 0 ? neg(bar) : bar;
       const y = norm(across(neg(hd), b));
       handQ = basis(cross(y, b), y);
     } else handQ = basis(A.palm, neg(hd));
+    let knuckle = new Vector3();
+    let fingers = handQ;
+    KNUCKLES.forEach(([d, n], i) => {
+      const [d0, n0] = i ? KNUCKLES[i - 1] : [0, 0];
+      const from = i ? knuckle : vec(A.h);
+      knuckle = new Vector3(n - n0, d0 - d, 0).applyQuaternion(fingers).add(from);
+      if (open === 'loose') fingers = fingers.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (CURL[i] * Math.PI) / 180));
+      out[id(i ? 'finger2' : 'finger1')] = { p: knuckle, q: fingers };
+    });
     const palmX = (() => {
       const v = new Vector3(1, 0, 0).applyQuaternion(handQ);
       return [v.x, v.y, v.z] as V3;

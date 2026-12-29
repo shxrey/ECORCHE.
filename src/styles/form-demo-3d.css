@@ -88,13 +88,16 @@
   background: var(--ink); color: var(--bg); box-shadow: 0 0 0 2px var(--fd3-halo); cursor: pointer; pointer-events: auto;
   font: 700 12px/1 var(--font-mono); touch-action: manipulation;
 }
-/* a finger-sized target round a small badge */
-.fd3-badge::before { content: ''; position: absolute; inset: -9px; border-radius: 22px; }
+/* a finger-sized target round a small badge, short of its neighbours' (hud.ts) */
+.fd3-badge::before { content: ''; position: absolute; inset: var(--touch, -9px); border-radius: 22px; }
 .fd3-badge-n { width: 24px; text-align: center; }
 .fd3-badge-t { display: none; padding-right: 10px; font: 700 11.5px/1 var(--font-body); white-space: nowrap; }
 .fd3-badge.on { background: var(--accent-bright); }
 :root[data-theme='light'] .fd3-badge.on { background: var(--accent); }
 .fd3-badge.on .fd3-badge-t { display: inline; }
+/* three in one spot: only the lit one keeps its number */
+.fd3-badge.dot { background: transparent; box-shadow: none; }
+.fd3-badge.dot .fd3-badge-n { width: 10px; height: 10px; margin: 0 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--fd3-halo); font-size: 0; }
 .fd3-badge:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
 
 .fd3-ring-line { fill: none; stroke: var(--danger); stroke-width: 2.4; }

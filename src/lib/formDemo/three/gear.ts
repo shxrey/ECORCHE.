@@ -24,7 +24,7 @@ import {
   type IUniform,
   type Object3D,
 } from 'three';
-import type { V3 } from '../math';
+import { across, cross, DEG, norm, type V3 } from '../math';
 import type { Palette } from './palette';
 
 /**
@@ -68,7 +68,7 @@ const MADE = {
   rubber: [0, 0.85, 0],
   cable: [0.8, 0.45, 0],
 } as const;
-const NAMES = Object.keys(MADE) as (keyof typeof MADE)[];
+export const NAMES = Object.keys(MADE) as (keyof typeof MADE)[];
 
 /** A box with rounded edges. */
 function roundedBox(w: number, h: number, d: number, r: number, seg = 3): BufferGeometry {
@@ -123,6 +123,24 @@ function brushed(): DataTexture {
   t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
+}
+
+const X = new Vector3();
+const U = new Vector3();
+const Z = new Vector3();
+const turned = new Matrix4();
+/**
+ * Sets a thing down at a point with its own z along a line, and its y as near
+ * `up` as that allows: a bar along the line through the hands, a handle along
+ * a fist's own.
+ */
+export function lay(o: Object3D, at: V3, along: V3, up: V3 = [0, 1, 0]): void {
+  const z = norm(along);
+  let y = across(up, z);
+  if (Math.hypot(...y) < 0.05) y = across([1, 0, 0], z);
+  y = norm(y);
+  o.position.set(...at);
+  o.quaternion.setFromRotationMatrix(turned.makeBasis(X.set(...cross(y, z)), U.set(...y), Z.set(...z)));
 }
 
 const stuff = (name: keyof typeof MADE): Stuff => ({ id: NAMES.indexOf(name), screen: null, least: 1 });
@@ -320,8 +338,8 @@ export class Kit {
     return o;
   }
 
-  /** A stitched pad: the middle of its top at `top`, l long (x), w wide (z), t thick. */
-  padAt(top: V3, l: number, w: number, t: number, parent: Object3D): Group {
+  /** A stitched pad: the middle of its top at `top`, l long (x), w wide (z), t thick; tipped so many degrees, its far end (+x) up. */
+  padAt(top: V3, l: number, w: number, t: number, parent: Object3D, tip = 0): Group {
     const g = new Group();
     this.mesh(this.keep(roundedBox(l, t, w, Math.min(2.6, t * 0.42), 4)), this.pad, g);
     // the base board
@@ -355,7 +373,9 @@ export class Kit {
       b.rotation.x = Math.PI / 2;
       b.position.set(s * (inX + 0.62), t / 2 - 0.16, 0);
     }
-    g.position.set(top[0], top[1] - t / 2, top[2]);
+    const a = tip * DEG;
+    g.rotation.z = a;
+    g.position.set(top[0] + (Math.sin(a) * t) / 2, top[1] - (Math.cos(a) * t) / 2, top[2]);
     parent.add(g);
     return g;
   }
@@ -376,10 +396,15 @@ export class Kit {
       [r * 0.985, h * 0.82],
       [r, h * 0.56],
     ];
-    const pts = [...half.map(([x, y]) => new Vector2(x, -y)), ...half.reverse().map(([x, y]) => new Vector2(x, y))];
+    return this.turnedShape(half, 72);
+  }
+
+  /** Something turned on a lathe, the same both ways up: half its cross-section (from the hole out), from its middle. */
+  private turnedShape(half: [number, number][], round: number): BufferGeometry {
+    const pts = [...half.map(([x, y]) => new Vector2(x, -y)), ...[...half].reverse().map(([x, y]) => new Vector2(x, y))];
     // every corner twice, so the bevels stay crisp
     const crisp = pts.flatMap((p, i) => (i && i < pts.length - 1 ? [p, p.clone()] : [p]));
-    const g = new LatheGeometry(crisp, 72);
+    const g = new LatheGeometry(crisp, round);
     g.computeVertexNormals();
     return this.keep(g);
   }
@@ -429,9 +454,98 @@ export class Kit {
     return g;
   }
 
-  /** A cable that can be re-strung every frame. */
-  cableLine(parent: Object3D, r = 0.42): (a: V3, b: V3) => void {
-    const o = this.mesh(this.keep(new CylinderGeometry(r, r, 1, 8, 1)), this.cable, parent);
+  /** A dumbbell lying along z about the middle of its handle: bevelled round heads, half the length `half`. */
+  dumbbell(o: { half?: number; r?: number; ghost?: Material } = {}): Group {
+    const { half = 14, r = 7.5, ghost } = o;
+    const g = new Group();
+    const thick = Math.min(7, half - 6.2);
+    this.rod([0, 0, 2 - half], [0, 0, half - 2], 1.45, ghost ?? this.steel, g, 20);
+    if (!ghost) {
+      // the grip swells in the middle, and the collars stop the hand short of the heads
+      for (const k of [-1, 1]) this.rod([0, 0, k * (half - thick - 0.9)], [0, 0, k * (half - thick + 0.2)], 2.3, this.steel, g, 20);
+      const swell = this.ball([0, 0, 0], 1.75, this.steel, g);
+      swell.scale.z = 2.6;
+    }
+    const h = thick / 2;
+    const lip = Math.min(1.5, h * 0.5);
+    const head = ghost
+      ? this.keep(new CylinderGeometry(r, r, thick, 28, 1, true))
+      : this.turnedShape(
+          [
+            [0.4, h * 0.86],
+            [r * 0.52, h * 0.86],
+            [r * 0.6, h],
+            [r - lip, h],
+            [r - lip * 0.25, h - lip * 0.35],
+            [r, h - lip],
+          ],
+          40,
+        );
+    for (const k of [-1, 1]) {
+      const p = this.mesh(head, ghost ?? this.iron, g);
+      p.rotation.x = Math.PI / 2;
+      p.position.z = k * (half - h);
+      if (ghost) continue;
+      const ring = this.mesh(this.keep(new TorusGeometry(r * 0.57, 0.14, 6, 40)), this.ironEdge, g, false);
+      ring.position.z = k * (half - 0.05);
+    }
+    this.weld(g);
+    return g;
+  }
+
+  /** A D-handle: its grip along z where the hand is, its strap meeting the cable `reach` up its y. */
+  dHandle(o: { half?: number; reach?: number; ghost?: Material } = {}): Group {
+    const { half = 6.4, reach = 13, ghost } = o;
+    const g = new Group();
+    const steel = ghost ?? this.steel;
+    this.rod([0, 0, -half], [0, 0, half], 1.55, ghost ?? this.rubber, g, 20);
+    for (const k of [-1, 1]) {
+      this.rod([0, 0, k * half], [0, 0, k * (half + 1.1)], 1.9, steel, g, 20);
+      this.rod([0, 0.4, k * (half + 0.6)], [0, reach - 2, k * 1.1], 0.55, steel, g, 10);
+    }
+    const eye = this.mesh(this.keep(new TorusGeometry(1.5, 0.42, 8, 24)), steel, g, false);
+    eye.position.y = reach - 0.9;
+    this.weld(g);
+    return g;
+  }
+
+  /** The end of a triceps rope in one hand: a strand along z with its knob past the little finger (−z). */
+  ropeEnd(ghost?: Material): Group {
+    const g = new Group();
+    this.rod([0, 0, -5.4], [0, 0, 6], 1.5, ghost ?? this.rubber, g, 16);
+    this.ball([0, 0, -6.4], 2.35, ghost ?? this.rubber, g).scale.z = 1.15;
+    this.weld(g);
+    return g;
+  }
+
+  /** A strap round a limb that lies along z. */
+  cuff(r: number, w = 6): Group {
+    const g = new Group();
+    const band = this.mesh(this.keep(new CylinderGeometry(r, r, w, 28, 1, true)), this.pad, g);
+    band.rotation.x = Math.PI / 2;
+    for (const k of [-1, 1]) {
+      const hem = this.mesh(this.keep(new TorusGeometry(r, 0.32, 6, 28)), this.stitch, g, false);
+      hem.position.z = (k * w) / 2;
+    }
+    const ring = this.mesh(this.keep(new TorusGeometry(1.5, 0.36, 8, 20)), this.steel, g, false);
+    ring.position.y = -r - 1.2;
+    ring.rotation.y = Math.PI / 2;
+    this.weld(g);
+    return g;
+  }
+
+  /** One weight plate, its hole along z. */
+  plate(r = 22.5, t = 4.6): Group {
+    const g = new Group();
+    this.mesh(this.plateShape(r, t), this.iron, g).rotation.x = Math.PI / 2;
+    for (const k of [-1, 1]) this.mesh(this.keep(new TorusGeometry(r * 0.9, 0.16, 6, 72)), this.ironEdge, g, false).position.z = k * (t / 2 + 0.02);
+    this.weld(g);
+    return g;
+  }
+
+  /** A cable (or a rope's strand, or a chain) that can be re-strung every frame. */
+  cableLine(parent: Object3D, r = 0.42, of: Stuff = this.cable): (a: V3, b: V3) => void {
+    const o = this.mesh(this.keep(new CylinderGeometry(r, r, 1, r > 1 ? 14 : 8, 1)), of, parent);
     o.userData.moves = true;
     const A = new Vector3();
     const B = new Vector3();

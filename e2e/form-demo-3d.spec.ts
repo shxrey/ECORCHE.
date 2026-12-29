@@ -109,18 +109,30 @@ test('without WebGL the flat drawing plays instead', async ({ page }) => {
   await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · dashed = right form');
 });
 
-test('the 3D code loads only when a 3D demo opens', async ({ page }) => {
+/** How many of the site's own files loaded so far have something in them. */
+const loadedWith = (page: Page, what: string) =>
+  page.evaluate(async (mark) => {
+    const files = performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\/_next\/static\/.*\.(js|css)/.test(n));
+    const held = await Promise.all([...new Set(files)].map(async (f) => (await (await fetch(f)).text()).includes(mark)));
+    return held.filter(Boolean).length;
+  }, what);
+
+test('the 3D code loads only when a 3D demo opens, and then only its own group of lifts', async ({ page }) => {
+  test.slow(); // drawn in software here
   await allowSoftwareGL(page);
-  const three = () =>
-    page.evaluate(async () => {
-      const files = performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\/_next\/static\/.*\.(js|css)/.test(n));
-      const held = await Promise.all([...new Set(files)].map(async (f) => ((await (await fetch(f)).text()).includes('fd3-') ? 1 : 0)));
-      return held.reduce<number>((a, b) => a + b, 0);
-    });
   await openPage(page, '/train#legsA');
   await expand(page, 'legs-a2');
-  expect(await three()).toBe(0);
+  expect(await loadedWith(page, 'fd3-')).toBe(0);
   await card(page, 'legs-a2').getByRole('button', { name: 'Form & science' }).click();
   await expect(player(page).locator('.fd3-stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  expect(await three()).toBeGreaterThan(0);
+  expect(await loadedWith(page, 'fd3-')).toBeGreaterThan(0);
+  // the squat has no pads: only the bench's and the pulldown's files build one
+  expect(await loadedWith(page, '.padAt(')).toBe(0);
+
+  await page.goto('about:blank'); // (or it's only a move to another day)
+  await openPage(page, '/train#pushA');
+  await expand(page, 'push-a2');
+  await card(page, 'push-a2').getByRole('button', { name: 'Form & science' }).click();
+  await expect(player(page).locator('.fd3-stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  expect(await loadedWith(page, '.padAt(')).toBe(1);
 });

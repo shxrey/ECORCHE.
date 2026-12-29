@@ -64,6 +64,8 @@ export const Hd = (d: number, n: number, t: number): V3 => madd(madd(madd(A.h, H
 /** the head: forward, up and out from its middle */
 const Hh = (f: number, u: number, r: number): V3 => add(REST.head, [f, u, r]);
 
+/** on the arm from end to end */
+const AA: { g: ['a', 'a'] } = { g: ['a', 'a'] };
 const st = (p: V3, w: number, h: number, n?: V3): Station => ({ p, w, h, n });
 const X: V3 = [1, 0, 0];
 const Y: V3 = [0, 1, 0];
@@ -275,7 +277,6 @@ function right(): Prim[] {
   );
 
   /* ---------- upper arm ---------- */
-  const AA: { g: ['a', 'a'] } = { g: ['a', 'a'] };
   put(
     loft(null, [st(U(-1, 0, 0), 4.4, 4.6), st(U(6, 0, 0), 4, 4.3), st(U(16, 0, 0), 3.7, 4), st(U(25, -0.1, 0), 3.6, 3.5), st(U(30, -0.2, 0), 3.8, 3.1)], UA.a, { ...AA, k: 2.5, cap: 0.7 }),
     loft('tricepsLong', [st(U(1.5, -2.4, -1.9), 1.4, 1.4), st(U(9, -2.9, -1.6), 2.2, 2.3), st(U(16, -2.7, -1.3), 2.1, 2), st(U(24, -2.2, -0.6), 1.2, 1)], dirOf(UA, -0.85, -0.5), { k: 0.6, g: ['a', 'a'] }),
@@ -296,15 +297,7 @@ function right(): Prim[] {
   );
 
   /* ---------- forearm ---------- */
-  put(
-    loft(null, [st(F(-1, 0, 0), 3.8, 3.1), st(F(6, 0, 0), 3.8, 3.2), st(F(14, 0, 0), 3.1, 2.6), st(F(21, 0, 0), 2.7, 2), st(F(FL, 0, 0), 2.8, 1.9)], FA.a, { ...AA, k: 1.6, cap: 0.7 }),
-    loft('brachioradialis', [st(U(25, 0.6, 2.7), 1.1, 1), st(F(2, 1, 3), 1.7, 1.6), st(F(8, 0.8, 2.7), 1.7, 1.6), st(F(16, 0.4, 2.3), 0.9, 0.9), st(F(22, 0.2, 2.2), 0.5, 0.5)], FA.l, { ...AA, k: 0.6 }),
-    loft('flexors', [st(F(0.5, 0.2, -2.7), 1.3, 1.2), st(F(6, 1.4, -1.6), 2.4, 1.9), st(F(12, 1.4, -0.8), 1.9, 1.4), st(F(20, 1.1, -0.2), 1, 0.7)], fDir(6, 0.8, -0.5), { ...AA, k: 0.6 }),
-    loft('flexors', [st(F(1, -0.6, -2.9), 1.1, 1), st(F(8, -0.2, -2.6), 1.6, 1.3), st(F(17, 0, -2), 0.8, 0.7)], fDir(8, 0, -1), { ...AA, k: 0.6 }),
-    loft('extensors', [st(F(0.5, -0.8, 2.7), 1.2, 1.1), st(F(6, -1.5, 1.4), 2.2, 1.7), st(F(12, -1.4, 0.6), 1.7, 1.2), st(F(20, -1.1, 0.2), 1, 0.6)], fDir(6, -0.85, 0.5), { ...AA, k: 0.6 }),
-    // the wrist's bone
-    ellipsoid(null, F(FL - 1.4, -1.3, -1.9), axes(FA.ax, FA.a), [1.1, 0.8, 0.8], { ...AA, k: 0.8 }),
-  );
+  put(...forearm());
 
   /* ---------- the hand, closed round a bar 3 cm thick ---------- */
   put(
@@ -327,7 +320,53 @@ function right(): Prim[] {
     // knuckle
     put(ellipsoid(null, round(-62, 2.75, t), axes(HD, HN), [1.05, 1, 0.95], { ...AA, k: 0.5 }));
   }
+  // the thumb
   put(loft(null, [st(Hd(-3.2, 0.1, 3.6), 1.25, 1.2), st(Hd(-1.6, 2.2, 4.1), 1.05, 1.05), st(Hd(0.9, 3.5, 3.4), 0.95, 0.9), st(Hd(3, 3.5, 2), 0.85, 0.75)], HT, { ...AA, k: 0.4 }));
+  return p;
+}
+
+/** The forearm and the wrist's bone. */
+function forearm(): Prim[] {
+  return [
+    loft(null, [st(F(-1, 0, 0), 3.8, 3.1), st(F(6, 0, 0), 3.8, 3.2), st(F(14, 0, 0), 3.1, 2.6), st(F(21, 0, 0), 2.7, 2), st(F(FL, 0, 0), 2.8, 1.9)], FA.a, { ...AA, k: 1.6, cap: 0.7 }),
+    loft('brachioradialis', [st(U(25, 0.6, 2.7), 1.1, 1), st(F(2, 1, 3), 1.7, 1.6), st(F(8, 0.8, 2.7), 1.7, 1.6), st(F(16, 0.4, 2.3), 0.9, 0.9), st(F(22, 0.2, 2.2), 0.5, 0.5)], FA.l, { ...AA, k: 0.6 }),
+    loft('flexors', [st(F(0.5, 0.2, -2.7), 1.3, 1.2), st(F(6, 1.4, -1.6), 2.4, 1.9), st(F(12, 1.4, -0.8), 1.9, 1.4), st(F(20, 1.1, -0.2), 1, 0.7)], fDir(6, 0.8, -0.5), { ...AA, k: 0.6 }),
+    loft('flexors', [st(F(1, -0.6, -2.9), 1.1, 1), st(F(8, -0.2, -2.6), 1.6, 1.3), st(F(17, 0, -2), 0.8, 0.7)], fDir(8, 0, -1), { ...AA, k: 0.6 }),
+    loft('extensors', [st(F(0.5, -0.8, 2.7), 1.2, 1.1), st(F(6, -1.5, 1.4), 2.2, 1.7), st(F(12, -1.4, 0.6), 1.7, 1.2), st(F(20, -1.1, 0.2), 1, 0.6)], fDir(6, -0.85, 0.5), { ...AA, k: 0.6 }),
+    // the wrist's bone
+    ellipsoid(null, F(FL - 1.4, -1.3, -1.9), axes(FA.ax, FA.a), [1.1, 0.8, 0.8], { ...AA, k: 0.8 }),
+  ];
+}
+
+/**
+ * The right hand open, flat enough to stand on: its palm and fingers lie in
+ * one plane, 3.1 cm out from the wrist's own line. Fitted to the same wrist as
+ * the fist it takes the place of.
+ */
+export function openHand(): Prim[] {
+  const p: Prim[] = [
+    ...forearm(),
+    // the palm, and its two heels
+    loft(null, [st(Hd(-7.4, 0, 0), 2.7, 1.8), st(Hd(-4.6, 1, 0), 3.3, 1.6), st(Hd(-1.4, 1.65, 0), 3.9, 1.35), st(Hd(1.9, 1.95, 0), 4.05, 1.05)], HN, { ...AA, k: 1, cap: 0.7 }),
+    loft(null, [st(Hd(-6, 1.1, 1.5), 1.4, 1.2), st(Hd(-4, 1.8, 2.7), 1.5, 1.3), st(Hd(-1.9, 2, 3.4), 1.1, 1)], HN, { ...AA, k: 0.9 }),
+    loft(null, [st(Hd(-6, 1.2, -1.7), 1.3, 1.2), st(Hd(-3.4, 1.8, -2.7), 1.3, 1.25), st(Hd(-0.6, 2, -3.2), 1, 1)], HN, { ...AA, k: 0.9 }),
+  ];
+  // four fingers: where each leaves the hand (toward the tip, toward the thumb), how long, how far it fans out, how thick
+  for (const [d, t, l, fan, r] of [
+    [2.1, 3, 7.4, 6, 0.88],
+    [2.5, 1, 8.2, 1.5, 0.91],
+    [2.1, -1, 7.5, -3, 0.88],
+    [1.2, -2.85, 6, -9, 0.78],
+  ] as const) {
+    const a = (fan * Math.PI) / 180;
+    const on = (x: number, n: number): V3 => Hd(d + x * Math.cos(a), n, t + x * Math.sin(a));
+    p.push(
+      loft(null, [st(on(-1.6, 1.75), r * 1.04, r), st(on(l * 0.24, 2.1), r, r * 0.95), st(on(l * 0.47, 2.15), r * 1.02, r * 0.95), st(on(l * 0.74, 2.24), r * 0.9, r * 0.84), st(on(l - 0.7, 2.34), r * 0.8, r * 0.7)], HN, { ...AA, k: 0.35 }),
+      // knuckle
+      ellipsoid(null, on(-0.5, 1.35), axes(HD, HN), [1.05, 0.8, 0.85], { ...AA, k: 0.5 }),
+    );
+  }
+  p.push(loft(null, [st(Hd(-4.6, 1.5, 2.9), 1.35, 1.2), st(Hd(-2.1, 1.95, 4.6), 1.18, 1.08), st(Hd(0.3, 2.1, 5.6), 0.98, 0.92), st(Hd(2.6, 2.2, 5.9), 0.82, 0.72)], HN, { ...AA, k: 0.5 }));
   return p;
 }
 

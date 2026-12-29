@@ -12,12 +12,14 @@ import {
   ShaderMaterial,
   SkinnedMesh,
   Skeleton,
+  Vector2,
   Vector3,
   type BufferGeometry,
   type Group,
   type IUniform,
 } from 'three';
-import type { Pose } from '../body';
+import type { Pose, Side } from '../body';
+import { angleBetween, neg, sstep, sub } from '../math';
 import type { MuscleUse } from '../muscles';
 import type { Figure } from './mannequin';
 import { BONE_COUNT, restBones, restPose, skinMatrices, type Grip } from './skeleton';
@@ -65,6 +67,7 @@ const GLSL_LIT = /* glsl */ `
   varying float vCrease;
   varying float vFace;
   varying float vCheek;
+  varying float vFlank;
   uniform float uFace;
   // inside a muscle (0.5 is its edge): a clean edge at any zoom, brighter toward its belly
   float inside(float v) {
@@ -72,6 +75,20 @@ const GLSL_LIT = /* glsl */ `
     return smoothstep(0.53 - w, 0.53 + w, v) * mix(0.66, 1.0, smoothstep(0.5, 0.86, v));
   }
 `;
+
+/**
+ * With an arm overhead the skin from the ribs to the upper arm is drawn out in
+ * a broad, nearly flat sheet, which seen edge-on would catch the rim light all
+ * over. This is how much of a point is in that sheet (in the resting body),
+ * by how far its arm is up.
+ */
+const GLSL_FLANK = (() => {
+  const { waist, shoulder } = restPose();
+  const [low, high, out] = [waist[1], shoulder.R[1], shoulder.R[2]];
+  return `vFlank = (position.z > 0.0 ? uUp.x : uUp.y) * smoothstep(${n1(low - 8)}, ${n1(low + 6)}, position.y) * (1.0 - smoothstep(${n1(high - 5)}, ${n1(high + 1)}, position.y)) * smoothstep(${n1(out - 11)}, ${n1(out - 6)}, abs(position.z)) * (1.0 - smoothstep(${n1(out + 8)}, ${n1(out + 15)}, abs(position.z))) * smoothstep(0.2, 0.6, abs(normal.z));`;
+})();
+/** Straight up is 180°: past this, the skin at the ribs starts to stretch out flat; by this, it has. */
+const UP = [135, 165] as const;
 
 export class Lifter {
   readonly solid: SkinnedMesh;
@@ -116,6 +133,7 @@ export class Lifter {
       uRimPower: { value: 1 },
       uGlow: { value: 1 },
       uFace: { value: 0.02 },
+      uUp: { value: new Vector2() },
     };
     const m = new MeshStandardMaterial({ color: '#141713', roughness: 0.5, metalness: 0.12 });
     m.onBeforeCompile = (sh) => {
@@ -131,9 +149,12 @@ export class Lifter {
           varying vec4 vLitB;
           varying float vCrease;
           varying float vFace;
-          varying float vCheek;`,
+          varying float vCheek;
+          varying float vFlank;
+          uniform vec2 uUp;`,
         )
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLitA = litA; vLitB = litB; vCrease = crease; vFace = smoothstep(${n1(restPose().neckTop[1] - 3)}, ${n1(restPose().neckTop[1] + 4)}, position.y) * smoothstep(-0.5, 0.4, normal.x);`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLitA = litA; vLitB = litB; vCrease = crease; vFace = smoothstep(${n1(restPose().neckTop[1] - 3)}, ${n1(restPose().neckTop[1] + 4)}, position.y) * smoothstep(-0.5, 0.4, normal.x);
+${GLSL_FLANK}`)
         // the parts of the face in front of its outline, while it looks your way
         .replace(
           '#include <project_vertex>',
@@ -184,7 +205,7 @@ export class Lifter {
             from *= (1.0 - 0.7 * vFace * down) * (1.0 - 0.85 * vCheek);
             float soft = 1.0 - edge;
             outgoingLight += uFace * vFace * soft * sqrt(soft);
-            outgoingLight += mix(uRim, tone * 1.1 + uRim * 0.12, min(1.0, work * 1.3)) * line * line * from * uRimPower * open;
+            outgoingLight += mix(uRim * (1.0 - 0.86 * vFlank), tone * 1.1 + uRim * 0.12, min(1.0, work * 1.3)) * line * line * from * uRimPower * open;
           }
           #include <opaque_fragment>`,
         );
@@ -344,6 +365,8 @@ export class Lifter {
   /** Poses the lifter; `effort` (0–1) is how hard the muscles push at this moment. */
   pose(P: Pose, grip: Grip, effort: number) {
     this.bones.pose3d(P, grip);
+    const up = (s: Side) => sstep(...UP, angleBetween(sub(P.arms[s].e, P.arms[s].s), neg(P.thorax.u)));
+    (this.uniforms.uUp.value as Vector2).set(up('R'), up('L'));
     const w = this.uniforms.uWork.value as number[];
     this.muscles.slice(0, LIT).forEach((mu, i) => (w[i] = Math.min(1, (0.3 + 0.7 * mu.act) * effort)));
   }
