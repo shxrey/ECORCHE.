@@ -1,0 +1,92 @@
+/**
+ * The demos that play in live 3D, by the equipment they share. Each group's
+ * file in src/lib/formDemo/three/lifts/ holds its lifts' equipment and
+ * landmarks, and loads only when one of them opens. Every other demo, and
+ * these too where a browser can't draw 3D, plays as the flat drawing.
+ *
+ * Kept apart from those files so knowing it doesn't load any 3D code.
+ */
+const GROUPS = {
+  'barbell-squats': ['back-squat', 'front-squat', 'zercher-squat', 'safety-bar-squat'],
+  'barbell-hinges': [
+    'barbell-rdl',
+    'snatch-grip-rdl',
+    'stiff-leg-deadlift',
+    'conventional-deadlift',
+    'sumo-deadlift',
+    'rack-pull',
+    'good-morning',
+    'barbell-glute-bridge',
+  ],
+  'barbell-upper': ['barbell-curl', 'drag-curl', 'barbell-row', 'pendlay-row', 'barbell-shrug', 'barbell-overhead-press'],
+  'barbell-bench': ['bench-press', 'close-grip-bench-press', 'jm-press', 'decline-barbell-press', 'incline-barbell-press', 'seated-barbell-press'],
+  'barbell-braced': ['seal-row', 'barbell-hip-thrust', 'wrist-curl', 'reverse-wrist-curl'],
+  landmine: ['landmine-t-bar-row', 'meadows-row', 'landmine-press'],
+  'ez-bar': ['ez-bar-curl', 'reverse-ez-bar-curl', 'ez-preacher-curl', 'ez-bar-french-press', 'skull-crusher'],
+  'cable-station': ['wide-pulldown', 'close-grip-pulldown', 'single-arm-pulldown'],
+  'cable-rows': ['seated-cable-row', 'close-grip-row', 'flexion-row', 'wide-grip-cable-row'],
+  'cable-bar': ['cable-curl', 'cable-preacher-curl', 'straight-arm-pullover', 'cable-pushdown', 'pushdown-v-bar', 'reverse-grip-pushdown', 'cable-upright-row'],
+  'cable-rope': [
+    'cable-crunch',
+    'oblique-cable-crunch',
+    'standing-cable-crunch',
+    'rope-hammer-curl',
+    'cable-front-raise',
+    'cable-pull-through',
+    'face-pull',
+    'overhead-cable-extension',
+    'overhead-rope-extension',
+    'rope-pushdown',
+  ],
+  'cable-cuff': ['cable-hip-abduction', 'cable-glute-kickback', 'cable-leg-curl'],
+  'cable-single': [
+    'bayesian-curl',
+    'single-arm-cable-curl',
+    'single-arm-cable-row',
+    'cable-lateral-raise',
+    'crossbody-lateral-raise',
+    'cable-kickback',
+    'crossbody-cable-extension',
+    'cable-woodchop',
+    'pallof-press',
+  ],
+  'cable-pair': [
+    'cable-crossover',
+    'high-to-low-cable-fly',
+    'low-to-high-cable-fly',
+    'incline-cable-fly',
+    'cable-chest-press',
+    'cable-incline-press',
+    'cable-y-raise',
+    'reverse-cable-crossover',
+    'cable-shrug',
+    'overhead-cable-curl',
+  ],
+} as const;
+
+export type LiftGroup = keyof typeof GROUPS;
+export const GROUP_3D: ReadonlyMap<string, LiftGroup> = new Map(Object.entries(GROUPS).flatMap(([group, ids]) => ids.map((id) => [id, group as LiftGroup] as const)));
+
+/**
+ * The lifts whose 3D the author has approved. The others are built and wait
+ * for review: like a draft demo, their 3D shows in development, in the e2e
+ * build and on the review page, and the live site keeps the flat drawing.
+ */
+export const APPROVED_3D: ReadonlySet<string> = new Set([
+  ...GROUPS['barbell-squats'],
+  ...GROUPS['barbell-hinges'],
+  ...GROUPS['barbell-upper'],
+  ...GROUPS['barbell-bench'],
+  ...GROUPS['barbell-braced'],
+  ...GROUPS.landmine,
+  ...GROUPS['ez-bar'],
+  ...GROUPS['cable-station'],
+  ...GROUPS['cable-rows'],
+  ...GROUPS['cable-bar'],
+  ...GROUPS['cable-rope'],
+  ...GROUPS['cable-cuff'],
+  ...GROUPS['cable-single'],
+  ...GROUPS['cable-pair'],
+]);
+const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
+export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

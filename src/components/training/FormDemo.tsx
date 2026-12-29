@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { BOXES } from '@/content/formDemos/boxes';
-import { measure, phaseAt, renderView, repLength, startOf, stepDuring, tempoOf, type Demo, type PhaseAt, type Tempo } from '@/lib/formDemo/demo';
+import { IN_3D } from '@/content/formDemos/three';
+import { measure, phaseAt, progressOf, renderView, repLength, startOf, stepDuring, tempoOf, type Demo, type PhaseAt, type Tempo } from '@/lib/formDemo/demo';
+import type { Stage } from '@/lib/formDemo/three/stage';
+import { FormDemoStage3D } from './FormDemoStage3D';
 
 /**
  * The form demo player (U2 in the redesign review), at the top of "Form &
@@ -14,6 +17,10 @@ import { measure, phaseAt, renderView, repLength, startOf, stepDuring, tempoOf, 
  *
  * Each frame is drawn straight into the SVGs (not through React), so playing
  * doesn't re-render the panel 60 times a second.
+ *
+ * The demos in `IN_3D` (src/content/formDemos/three.ts) play on a live 3D
+ * stage instead (FormDemoStage3D), with everything else here the same; where
+ * the browser can't draw 3D, they fall back to the SVGs.
  */
 
 const PLAY = 'M7 4.5v15l12.5-7.5z';
@@ -26,6 +33,11 @@ function tempoName(t: Tempo): string {
   return pause >= 1 ? `${get('ecc')}-${pause}-X` : `${get('ecc')} s down, brief touch`;
 }
 
+/** Writes only what changed: this runs every frame, and the same words written again would still cost a layout. */
+const say = (el: Element, text: string) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+
 export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }) {
   // measured ahead (scripts/form-demo-boxes.ts), so a phone doesn't redo it on every open
   const boxes = useMemo(() => BOXES[demo.id] ?? measure(demo), [demo]);
@@ -33,8 +45,12 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
   const [playing, setPlaying] = useState(false);
   const [slow, setSlow] = useState(false);
   const [step, setStep] = useState(-1);
+  const [solid, setSolid] = useState(() => IN_3D.has(demo.id) && typeof WebGL2RenderingContext !== 'undefined');
+  const stage = useRef<Stage | null>(null);
   const time = useRef(startOf(tempoOf(demo, 'right'), 'pause') + 0.01);
   const still = useRef(false);
+  /** when the words were last written, and in which phase */
+  const wrote = useRef({ at: 0, phase: -1 });
   const views = useRef<(SVGGElement | null)[]>([]);
   const phaseName = useRef<HTMLSpanElement>(null);
   const phaseCount = useRef<HTMLSpanElement>(null);
@@ -63,15 +79,28 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     const t = time.current;
     const ph = phaseAt(t, tempo);
     const lit = playing || step < 0 ? stepDuring(demo, ph.k) : step;
+    const frac = ph.at / ph.total;
     let pose = null;
-    for (let vi = 0; vi < demo.views.length; vi++) {
-      const f = renderView(demo, vi, t, mode, { step: lit, allMarkers: !playing, still: still.current });
-      const g = views.current[vi];
-      if (g) g.innerHTML = f.svg;
-      if (vi === 0) pose = f.pose;
+    if (solid) {
+      stage.current?.show({ t, mode, lit, playing });
+      if (head.current) head.current.style.transform = `translateX(${(frac * 100).toFixed(2)}%)`;
+      // the picture and the playhead move every frame; words and numbers a dozen times a second, which is all
+      // anyone can read and leaves a phone's processor to the 3D
+      const now = performance.now();
+      if (playing && ph.i === wrote.current.phase && now - wrote.current.at < 85) return;
+      wrote.current = { at: now, phase: ph.i };
+      // (as the 3D has it, so the numbers here and in the picture agree)
+      pose = (stage.current?.demo ?? demo).pose(progressOf(ph), mode, ph.k);
+    } else {
+      for (let vi = 0; vi < demo.views.length; vi++) {
+        const f = renderView(demo, vi, t, mode, { step: lit, allMarkers: !playing, still: still.current });
+        const g = views.current[vi];
+        if (g) g.innerHTML = f.svg;
+        if (vi === 0) pose = f.pose;
+      }
     }
     // the phase and its count
-    if (phaseName.current) phaseName.current.textContent = nameOf(ph);
+    if (phaseName.current) say(phaseName.current, nameOf(ph));
     const pc = phaseCount.current;
     if (pc) {
       let text = '';
@@ -86,13 +115,12 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       } else if (ph.k === 'pause') text = ph.d >= 1 ? `${ph.d} s stretch` : 'brief';
       else if (ph.k === 'top' && words.top) text = `${ph.d} s`;
       else text = 'fast';
-      pc.textContent = text;
+      say(pc, text);
       pc.classList.toggle('big', big);
       pc.classList.toggle('bad', bad);
     }
     // the timeline
-    const frac = ph.at / ph.total;
-    if (head.current) head.current.style.left = `${(frac * 100).toFixed(2)}%`;
+    if (head.current && !solid) head.current.style.left = `${(frac * 100).toFixed(2)}%`;
     const sc = scrub.current;
     if (sc) {
       if (document.activeElement !== sc) sc.value = String(Math.round(frac * 1000));
@@ -108,11 +136,11 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
         const v = r.value(pose!);
         const val = row.querySelector('.v');
         const hint = row.querySelector('.h');
-        if (val) val.textContent = r.show ? r.show(v) : `${Math.round(v)}°`;
+        if (val) say(val, r.show ? r.show(v) : `${Math.round(v)}°`);
         if (hint) {
           const h = r.hint?.(v, mode) ?? '';
           const o = typeof h === 'string' ? { text: h, bad: false } : h;
-          hint.textContent = o.text;
+          say(hint, o.text);
           hint.classList.toggle('bad', !!o.bad);
         }
       });
@@ -120,11 +148,12 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     // the lit step
     if (stepList.current) {
       Array.from(stepList.current.querySelectorAll('button')).forEach((b, i) => {
+        if ((i === lit) === b.hasAttribute('aria-current')) return;
         if (i === lit) b.setAttribute('aria-current', 'step');
         else b.removeAttribute('aria-current');
       });
     }
-  }, [demo, mode, playing, step, tempo, mistake, words, nameOf]);
+  }, [demo, mode, playing, step, tempo, mistake, words, nameOf, solid]);
 
   useEffect(() => {
     draw();
@@ -146,6 +175,12 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     return () => cancelAnimationFrame(raf);
   }, [playing, slow, draw]);
 
+  const pickStep = (i: number) => {
+    setPlaying(false);
+    setStep(i);
+    time.current = demo.steps[i].at;
+    draw();
+  };
   const total = repLength(tempo);
   const modes = [{ id: 'right', label: 'Right form' }, ...demo.mistakes.map((m) => ({ id: m.id, label: m.label }))];
   const pickMode = (id: string) => {
@@ -164,28 +199,32 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     k === 'ecc' ? `${words.ecc} ${d} s` : k === 'pause' ? `${words.pause ?? 'Hold'} ${d} s` : k === 'conc' ? words.conc : words.top && d >= 0.5 ? `${words.top} ${d} s` : '';
 
   return (
-    <div className="fd-player">
+    <div className="fd-player" data-solid={solid || undefined}>
       <div className="fd-top">
         <div className="fd-eyebrow">How to do it</div>
         <div className={mistake ? 'fd-status bad' : 'fd-status'}>
-          {mistake ? 'Mistake shown · dashed = right form' : `${tempoName(rightTempo).includes('-') ? 'Tempo ' : ''}${tempoName(rightTempo)} · ${slow ? 'half speed' : 'real speed'}`}
+          {mistake ? `Mistake shown · ${solid ? 'see-through' : 'dashed'} = right form` : `${tempoName(rightTempo).includes('-') ? 'Tempo ' : ''}${tempoName(rightTempo)} · ${slow ? 'half speed' : 'real speed'}`}
         </div>
       </div>
 
-      <div className="fd-stage" data-views={demo.views.length} style={{ gridTemplateColumns: boxes.map((b) => `${(b[2] / b[3]).toFixed(3)}fr`).join(' ') }}>
-        {demo.views.map((v, vi) => (
-          <figure className="fd-view" key={v.id}>
-            <svg viewBox={boxes[vi].join(' ')} className={v.crop ? 'crop' : undefined} role="img" aria-label={`${v.label} view of the lifter`}>
-              <g
-                ref={(el) => {
-                  views.current[vi] = el;
-                }}
-              />
-            </svg>
-            <figcaption>{v.label}</figcaption>
-          </figure>
-        ))}
-      </div>
+      {solid ? (
+        <FormDemoStage3D demo={demo} stage={stage} onStep={pickStep} onReady={draw} onFail={() => setSolid(false)} />
+      ) : (
+        <div className="fd-stage" data-views={demo.views.length} style={{ gridTemplateColumns: boxes.map((b) => `${(b[2] / b[3]).toFixed(3)}fr`).join(' ') }}>
+          {demo.views.map((v, vi) => (
+            <figure className="fd-view" key={v.id}>
+              <svg viewBox={boxes[vi].join(' ')} className={v.crop ? 'crop' : undefined} role="img" aria-label={`${v.label} view of the lifter`}>
+                <g
+                  ref={(el) => {
+                    views.current[vi] = el;
+                  }}
+                />
+              </svg>
+              <figcaption>{v.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
 
       <div className="fd-ctrl">
         <button
@@ -237,7 +276,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
             draw();
           }}
         />
-        <div className="fd-tl-head" ref={head} />
+        <div className="fd-tl-head" ref={head} key={solid ? 'rail' : 'line'} />
       </div>
 
       {demo.readouts?.length ? (
@@ -295,7 +334,9 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
                 <p>{mistake.fix}</p>
               </div>
             </div>
-            <p className="fd-legend">Red marks the problem. The dashed outline is the right form, moving at the right tempo.</p>
+            <p className="fd-legend">
+              Red marks the problem. The {solid ? 'see-through figure' : 'dashed outline'} is the right form, moving at the right tempo.
+            </p>
           </div>
         ) : (
           <ol className="fd-steps" ref={stepList}>
@@ -303,12 +344,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
               <li key={s.title}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setStep(i);
-                    time.current = s.at;
-                    draw();
-                  }}
+                  onClick={() => pickStep(i)}
                 >
                   <span className="fd-num">{i + 1}</span>
                   <span>
