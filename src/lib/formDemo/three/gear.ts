@@ -6,6 +6,7 @@ import {
   Color,
   CylinderGeometry,
   DataTexture,
+  DynamicDrawUsage,
   Group,
   LatheGeometry,
   LinearFilter,
@@ -24,7 +25,7 @@ import {
   type IUniform,
   type Object3D,
 } from 'three';
-import { across, cross, DEG, norm, type V3 } from '../math';
+import { across, add, cross, DEG, madd, mul, norm, sub, type V3 } from '../math';
 import type { Palette } from './palette';
 
 /**
@@ -38,6 +39,8 @@ import type { Palette } from './palette';
  */
 
 const Y = new Vector3(0, 1, 0);
+/** sides to a soft strand */
+const ROUND = 10;
 
 /** Something that turns see-through when it stands between the viewer and the lifter. */
 interface Screen {
@@ -573,6 +576,52 @@ export class Kit {
       o.position.copy(A).add(B).multiplyScalar(0.5);
       o.scale.set(1, Math.max(0.01, A.distanceTo(B)), 1);
       o.quaternion.setFromUnitVectors(Y, B.sub(A).normalize());
+    };
+  }
+
+  /** Soft strands (a rope's) that bend through points which move every frame, all drawn as one piece: gives each strand's points, the same number every time. */
+  strands(parent: Object3D, count: number, r: number, of: Stuff | Material): (paths: V3[][]) => void {
+    let mesh: Mesh | null = null;
+    const start = (points: number) => {
+      const g = this.keep(new BufferGeometry());
+      const n = count * points * ROUND;
+      g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage));
+      g.setAttribute('uv', new BufferAttribute(new Float32Array(n * 2), 2));
+      const index: number[] = [];
+      for (let k = 0; k < count; k++)
+        for (let i = 0; i < points - 1; i++)
+          for (let j = 0; j < ROUND; j++) {
+            const at = (a: number, b: number) => (k * points + a) * ROUND + (b % ROUND);
+            index.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+          }
+      g.setIndex(index);
+      const o = this.mesh(g, of, parent);
+      o.userData.moves = true;
+      o.frustumCulled = false; // its shape moves, not its place
+      return o;
+    };
+    return (paths) => {
+      mesh ??= start(paths[0].length);
+      const [pos, nrm] = ['position', 'normal'].map((a) => mesh!.geometry.getAttribute(a) as BufferAttribute);
+      let v = 0;
+      for (const path of paths) {
+        // a direction square to the strand, carried along it so it never twists
+        let side: V3 = [0, 0, 1];
+        path.forEach((p, i) => {
+          const along = norm(sub(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)]));
+          side = across(side, along);
+          side = norm(Math.hypot(...side) < 0.05 ? across([1, 0, 0], along) : side);
+          const other = cross(along, side);
+          for (let j = 0; j < ROUND; j++, v++) {
+            const a = (2 * Math.PI * j) / ROUND;
+            const out = add(mul(side, Math.cos(a)), mul(other, Math.sin(a)));
+            nrm.setXYZ(v, ...out);
+            pos.setXYZ(v, ...madd(p, out, r));
+          }
+        });
+      }
+      pos.needsUpdate = nrm.needsUpdate = true;
     };
   }
 

@@ -24,7 +24,7 @@ const along = (l: number[], t: number) => {
 const TOUCH = 1.5;
 
 /** The front of the legs at a height: the farthest forward either reaches there. */
-function legsAt(P: Pose, y: number): number {
+function legsAt(P: Pose, y: number, touch = TOUCH): number {
   let x = -Infinity;
   for (const s of SIDES) {
     const L = P.legs[s];
@@ -34,7 +34,7 @@ function legsAt(P: Pose, y: number): number {
     ] as const)
       for (let i = 0; i <= 14; i++) {
         const c = mix3(a, b, i / 14);
-        const by = along(r, i / 14) + TOUCH;
+        const by = along(r, i / 14) + touch;
         const h = Math.abs(y - c[1]);
         if (h < by) x = Math.max(x, c[0] + Math.sqrt(by * by - h * h));
       }
@@ -43,7 +43,7 @@ function legsAt(P: Pose, y: number): number {
 }
 
 /** How far a point has to move out along the trunk's front to be on it, and which way that is. */
-export function offTrunk(P: Pose, b: V3): V3 {
+export function offTrunk(P: Pose, b: V3, touch = TOUCH): V3 {
   for (const [from, F, long, r] of [
     [P.waist, P.thorax, BODY.thorax, CHEST],
     [P.base, P.lumbar, BODY.lumbar, LOIN],
@@ -51,7 +51,7 @@ export function offTrunk(P: Pose, b: V3): V3 {
   ] as const) {
     const t = dot(sub(b, from), F.u) / long;
     if (t < 0 || t > 1) continue;
-    return madd([0, 0, 0], F.f, Math.max(0, along(r, t) + TOUCH - dot(sub(b, from), F.f)));
+    return madd([0, 0, 0], F.f, Math.max(0, along(r, t) + touch - dot(sub(b, from), F.f)));
   }
   return [0, 0, 0];
 }
@@ -59,16 +59,17 @@ export function offTrunk(P: Pose, b: V3): V3 {
 /**
  * A bar in straight arms (`hang`) keeps its distance from the shoulders as
  * it's moved, so the elbows stay as they were. `low` is as far down as it
- * goes: its plates' own radius, on the floor.
+ * goes: its plates' own radius, on the floor. `touch` is half its thickness:
+ * with a rope there's no bar, and it's the fists that have to clear.
  */
-export function clear(P: Pose, { hang = false, low = 0 } = {}): Pose {
+export function clear(P: Pose, { hang = false, low = 0, touch = TOUCH } = {}): Pose {
   const from = hands(P);
   const S = P.shoulder.R;
   const reach = Math.hypot(from[0] - S[0], from[1] - S[1]);
   let b = from;
   for (let i = 0; i < 4; i++) {
-    b = add(b, offTrunk(P, b));
-    b = [Math.max(b[0], legsAt(P, b[1])), b[1], 0];
+    b = add(b, offTrunk(P, b, touch));
+    b = [Math.max(b[0], legsAt(P, b[1], touch)), b[1], 0];
     const dx = b[0] - S[0];
     if (hang && b[0] !== from[0] && Math.abs(dx) < reach) b = [b[0], S[1] - Math.sqrt(reach * reach - dx * dx), 0];
   }

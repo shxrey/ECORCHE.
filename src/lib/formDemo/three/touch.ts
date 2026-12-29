@@ -1,9 +1,9 @@
-import { Group, Matrix4, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import type { Pose, Side } from '../body';
 import type { Demo } from '../demo';
 import { SIDES } from '../body';
 import { add, angleBetween, mix3, sub, type V3 } from '../math';
-import { Kit, NAMES } from './gear';
+import { Kit, NAMES, type Stuff } from './gear';
 import type { Lift3D } from './lift';
 import type { Figure } from './mannequin';
 import { BONE_COUNT, heldLine, sideBone, skinMatrices, TRUNK_BONES } from './skeleton';
@@ -17,6 +17,11 @@ import { BONE_COUNT, heldLine, sideBone, skinMatrices, TRUNK_BONES } from './ske
 /** Equipment left in its separate pieces, so each can be measured. */
 class LooseKit extends Kit {
   override weld() {}
+  /** (a bending strand as a row of straight bars) */
+  override strands(parent: Object3D, count: number, r: number, of: Stuff) {
+    const bars: ReturnType<Kit['cableLine']>[][] = Array.from({ length: count }, () => []);
+    return (paths: V3[][]) => paths.forEach((path, k) => path.slice(1).forEach((p, i) => (bars[k][i] ??= this.cableLine(parent, r, of))(path[i], p)));
+  }
 }
 
 /** One piece, in its own axes: a round bar or plate along `along`, or a box. */
@@ -36,6 +41,8 @@ export interface Meeting {
   empty: { side: Side; off: number; turned: number }[];
   /** open hands meant to be on something: the gap under the palm, cm (below 0, it's sunk in) */
   under: { side: Side; gap: number }[];
+  /** how far each fist goes into the rest of the body, cm (below 0, it's clear of it), and where */
+  fists: { side: Side; by: number; at: V3 }[];
   /** the deepest anything goes into the body, by what it's made of: cm, and where (a pad: how far the trunk, head or hips sink in from its top, even right through it) */
   deep: Record<string, { by: number; at: V3 }>;
   /** how far the body and the equipment go through the floor, cm */
@@ -48,6 +55,8 @@ const turn = new Matrix4();
 const STRETCH = 2;
 /** the thickest round thing measured as a bar (a pad isn't: it gives, and a cuff goes round the ankle) */
 const BAR = 6;
+/** From the middle of a fist to its skin, on its thinner sides, cm. */
+const FIST = 3.6;
 
 export class Workshop {
   private readonly kit = new LooseKit();
@@ -56,6 +65,8 @@ export class Workshop {
   private readonly update: (P: Pose) => void;
   private readonly M = new Float32Array(16 * BONE_COUNT);
   private readonly hand: Uint8Array;
+  /** whose arm each point belongs to, from the shoulder down: 1 right, 2 left */
+  private readonly arm: Uint8Array;
   /** points of the head, trunk and hips: what lies or sits on a pad */
   private readonly trunk: Uint8Array;
 
@@ -80,11 +91,13 @@ export class Workshop {
     // whose hand each point of the skin belongs to: 1 right, 2 left, with the wrist
     const bones = figure.geometry.getAttribute('skinIndex').array;
     const shares = figure.geometry.getAttribute('skinWeight').array;
-    this.hand = Uint8Array.from({ length: figure.side.length }, (_, i) => {
-      for (const [k, s] of SIDES.entries())
-        for (let q = 0; q < 4; q++) if (shares[4 * i + q] > 25 && (['hand', 'finger1', 'finger2', 'wrist'] as const).some((b) => sideBone(b, s) === bones[4 * i + q])) return k + 1;
-      return 0;
-    });
+    const whose = (...names: Parameters<typeof sideBone>[0][]) =>
+      Uint8Array.from({ length: figure.side.length }, (_, i) => {
+        for (const [k, s] of SIDES.entries()) for (let q = 0; q < 4; q++) if (shares[4 * i + q] > 25 && names.some((b) => sideBone(b, s) === bones[4 * i + q])) return k + 1;
+        return 0;
+      });
+    this.hand = whose('hand', 'finger1', 'finger2', 'wrist');
+    this.arm = whose('hand', 'finger1', 'finger2', 'wrist', 'upper1', 'upper2', 'elbow', 'fore1', 'fore2');
     const core = new Set([...TRUNK_BONES.map((_, i) => i), ...SIDES.flatMap((s) => [sideBone('clav', s), sideBone('hip1', s)])]);
     this.trunk = Uint8Array.from({ length: figure.side.length }, (_, i) => [0, 1, 2, 3].reduce((n, q) => n + (core.has(bones[4 * i + q]) ? shares[4 * i + q] : 0), 0) > 200 ? 1 : 0);
   }
@@ -133,6 +146,7 @@ export class Workshop {
     });
     const under = SIDES.filter((s) => typeof this.lift.grip.open?.[s] === 'object').map((side) => ({ side, gap: Infinity }));
     const middle = SIDES.map((s) => P.arms[s].h);
+    const fists = SIDES.map((side, k) => ({ side, k, near: Infinity, by: -Infinity, at: middle[k] })).filter(({ side }) => !this.lift.grip.open?.[side]);
     for (let i = 0; i < hand.length; i++) {
       const mine = hand[i] ? under.find((u) => u.side === SIDES[hand[i] - 1]) : null;
       // a hand is meant to touch what it holds; anything else is measured at every other point
@@ -149,6 +163,15 @@ export class Workshop {
       }
       if (mine) mine.gap = Math.min(mine.gap, y);
       else floor.body = Math.max(floor.body, -y);
+      for (const f of fists) {
+        if (this.arm[i] === f.k + 1) continue;
+        const to: V3 = [middle[f.k][0] - x, middle[f.k][1] - y, middle[f.k][2] - z];
+        const far = Math.hypot(...to);
+        if (far >= f.near) continue;
+        const out = new Vector3();
+        for (let q = 0; q < 4; q++) out.addScaledVector(v.fromArray(facing, 3 * i).transformDirection(turn.fromArray(M, 16 * bones[4 * i + q])), shares[4 * i + q]);
+        Object.assign(f, { near: far, by: FIST + (out.x * to[0] + out.y * to[1] + out.z * to[2] < 0 ? far : -far), at: [x, y, z] });
+      }
       const holds = !!hand[i] || SIDES.some((_, k) => Math.hypot(x - middle[k][0], y - middle[k][1], z - middle[k][2]) < 8);
       for (const [j, p] of this.pieces.entries()) {
         const line = mine ? null : lines[j];
@@ -198,7 +221,7 @@ export class Workshop {
       const r = (p.hi[0] - p.lo[0]) / 2;
       for (const y of [p.lo[1], p.hi[1]]) floor.gear = Math.max(floor.gear, -(e[13] + e[5] * y - (p.round ? r * Math.hypot(e[1], e[9]) : Math.abs(e[1]) * p.hi[0] + Math.abs(e[9]) * p.hi[2])));
     }
-    return { under, deep, floor };
+    return { under, fists, deep, floor };
   }
 
   /** The part of the lifter nearest a point, to say where something is. */
