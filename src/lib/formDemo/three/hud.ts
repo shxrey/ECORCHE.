@@ -297,7 +297,8 @@ export class Hud {
     const bad = f.mode !== 'right';
     // the side of the lifter that's nearer, with some give so it doesn't flicker when they face you
     const z = rig.toViewer.z;
-    if (Math.abs(z) > 0.1) this.near = z > 0 ? 'R' : 'L';
+    if (lift.one) this.near = lift.one;
+    else if (Math.abs(z) > 0.1) this.near = z > 0 ? 'R' : 'L';
     const s = this.near;
     const [cx, cy] = this.at(rig, mix3(f.pose.hip, f.pose.neck, 0.5));
 

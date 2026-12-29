@@ -49,13 +49,8 @@ const moments = (d: Demo, n: number): { mode: string; at: string; P: Pose }[] =>
  */
 const hard = 2;
 const soft = { right: 4, wrong: 7 };
-/** where it may be deeper: flesh gives way round a bar in the crook of the elbows, and two lifts approved before bars were measured this closely */
-const DEEPER: Record<string, number> = {
-  'zercher-squat': 3.4,
-  'wide-pulldown': 3.5, // into the upper chest, at the bottom of the pull
-  'barbell-rdl, squat': 5, // through the knees and thighs, in two of its mistakes
-  'barbell-rdl, drift': 9.5,
-};
+/** where it may be deeper: flesh gives way round a bar in the crook of the elbows */
+const DEEPER: Record<string, number> = { 'zercher-squat': 3.4 };
 /** how far anything may be under the floor, cm (toes press in a little) */
 const sunk = 1;
 
@@ -245,7 +240,7 @@ const between = (a: Spot, b: Spot, grown = false) => {
 };
 
 describe('every 3D lift’s picture', () => {
-  test('keeps the lifter’s head and hands in it, in the right form and in every mistake', () => {
+  test('keeps the lifter’s head and hands in it (a close-up, the hands), in the right form and in every mistake', () => {
     for (const { demo, lift } of lifts)
       for (const [screen, [w, h]] of Object.entries(SCREENS)) {
         const rig = rigOf(demo, lift);
@@ -253,7 +248,7 @@ describe('every 3D lift’s picture', () => {
         for (const { mode, at, P } of moments(demo, 8)) {
           rig.go({ ...lift.open, ...lift.faults[mode]?.view }, true);
           rig.aim();
-          for (const [what, p] of Object.entries({ head: madd(P.head, P.headF.u, 11), 'right hand': P.arms.R.h, 'left hand': P.arms.L.h })) {
+          for (const [what, p] of Object.entries({ ...(!lift.fit && { head: madd(P.head, P.headF.u, 11) }), 'right hand': P.arms.R.h, 'left hand': P.arms.L.h })) {
             const [x, y] = rig.see(p);
             assert.ok(x > 0 && y > 0 && x < w && y < h, `${at}, ${screen}: the ${what} is off the picture (${x.toFixed(0)}, ${y.toFixed(0)} of ${w}×${h})`);
           }

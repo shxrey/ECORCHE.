@@ -55,6 +55,8 @@ export interface Lift3D {
   /** angles besides the demo's own views */
   more?: PresetSpec[];
   grip: Grip;
+  /** the side that works, when only one does: what's measured, marked and drawn stays on it wherever it's seen from */
+  one?: Side;
   /** its arms roll by their elbows' bend, not by the pose's hint (see `settler`) */
   bend?: boolean;
   /** what the hands do that the demo's pose doesn't say: `plant` for hands flat on something */
@@ -73,6 +75,8 @@ export interface Lift3D {
   solid?: [V3, number, number][];
   /** a guide line that belongs to the lift (over the middle of the foot) */
   plumb?: { x: number; top: number };
+  /** what the picture is fitted to instead of the whole lifter, for a lift seen close up */
+  fit?: V3[];
   /** what else has to fit in the picture besides the lifter */
   frame?: V3[];
   /** and what's nice to have in it, on a screen wide enough (a bar's plates) */

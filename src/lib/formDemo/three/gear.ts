@@ -411,22 +411,23 @@ export class Kit {
 
   /**
    * A loaded barbell lying along z about its own middle. Each end's plates
-   * are a screen: seen from that side they turn to glass. A `camber` drops
-   * its ends below the middle (a safety bar's), so many cm.
+   * are a screen: seen from that side they turn to glass. A bar that isn't
+   * straight has `bends`: how far out each is, and how high (cm), from the
+   * middle to where it runs level into the plates.
    */
-  barbell(o: { half: number; sleeve: number; plates: [number, number, number][]; camber?: number; ghost?: Material }): Group {
+  barbell(o: { half: number; sleeve: number; plates: [number, number, number][]; bends?: [number, number][]; ghost?: Material }): Group {
     const g = new Group();
     const steel = o.ghost ?? this.steel;
-    const drop = o.camber ?? 0;
-    // (a cambered bar's middle runs out past the shoulders before it bends down)
-    const mid = drop ? 33 : o.sleeve;
-    this.rod([0, 0, -mid], [0, 0, mid], 1.4, steel, g, 24).castShadow = !o.ghost;
-    for (const k of drop ? [-1, 1] : []) {
-      this.ball([0, 0, k * mid], 1.4, steel, g);
-      this.rod([0, 0, k * mid], [0, -drop, k * (mid + 6)], 1.4, steel, g, 24);
-      this.ball([0, -drop, k * (mid + 6)], 1.4, steel, g);
-      this.rod([0, -drop, k * (mid + 6)], [0, -drop, k * o.sleeve], 1.4, steel, g, 24);
-    }
+    const bends = o.bends ?? [];
+    const [mid, up] = bends[0] ?? [o.sleeve, 0];
+    const level = bends[bends.length - 1]?.[1] ?? 0;
+    this.rod([0, up, -mid], [0, up, mid], 1.4, steel, g, 24).castShadow = !o.ghost;
+    for (const k of [-1, 1])
+      bends.forEach(([z, y], i) => {
+        const [z1, y1] = bends[i + 1] ?? [o.sleeve, level];
+        this.ball([0, y, k * z], 1.4, steel, g);
+        this.rod([0, y, k * z], [0, y1, k * z1], 1.4, steel, g, 24);
+      });
     const shapes = new Map<string, BufferGeometry>();
     for (const k of [-1, 1] as const) {
       const side = new Group();
@@ -457,7 +458,7 @@ export class Kit {
         const clip = this.rod([0, 0, k * (last[0] + last[2] / 2 + 0.3)], [0, 0, k * (last[0] + last[2] / 2 + 2.6)], 3.3, edge, side, 28);
         clip.castShadow = false;
       }
-      side.position.y = -drop;
+      side.position.y = level;
       g.add(side);
     }
     this.weld(g);
@@ -544,11 +545,18 @@ export class Kit {
     return g;
   }
 
+  /** A ring lying round the z axis. */
+  hoop(at: V3, r: number, thick: number, of: Stuff | Material, parent: Object3D): Mesh {
+    const o = this.mesh(this.keep(new TorusGeometry(r, thick, 10, 72)), of, parent, false);
+    o.position.set(...at);
+    return o;
+  }
+
   /** One weight plate, its hole along z. */
-  plate(r = 22.5, t = 4.6): Group {
+  plate(r = 22.5, t = 4.6, iron: Stuff = this.iron, edge: Stuff = this.ironEdge): Group {
     const g = new Group();
-    this.mesh(this.plateShape(r, t), this.iron, g).rotation.x = Math.PI / 2;
-    for (const k of [-1, 1]) this.mesh(this.keep(new TorusGeometry(r * 0.9, 0.16, 6, 72)), this.ironEdge, g, false).position.z = k * (t / 2 + 0.02);
+    this.mesh(this.plateShape(r, t), iron, g).rotation.x = Math.PI / 2;
+    for (const k of [-1, 1]) this.mesh(this.keep(new TorusGeometry(r * 0.9, 0.16, 6, 72)), edge, g, false).position.z = k * (t / 2 + 0.02);
     this.weld(g);
     return g;
   }

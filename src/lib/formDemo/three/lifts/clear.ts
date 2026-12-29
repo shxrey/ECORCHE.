@@ -43,7 +43,7 @@ function legsAt(P: Pose, y: number): number {
 }
 
 /** How far a point has to move out along the trunk's front to be on it, and which way that is. */
-function offTrunk(P: Pose, b: V3): V3 {
+export function offTrunk(P: Pose, b: V3): V3 {
   for (const [from, F, long, r] of [
     [P.waist, P.thorax, BODY.thorax, CHEST],
     [P.base, P.lumbar, BODY.lumbar, LOIN],

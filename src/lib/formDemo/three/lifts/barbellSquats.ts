@@ -140,7 +140,16 @@ const OVER: V3[] = [
 const HOLD: V3 = [35.5, -6, 14];
 const handleLine = norm(sub(HOLD, OVER[4]));
 const safetyBar = bar(
-  { half: 92, sleeve: 66, plates: [[73, 22.5, 4.6]], camber: 6 },
+  // (its middle runs out past the shoulders before it bends down)
+  {
+    half: 92,
+    sleeve: 66,
+    plates: [[73, 22.5, 4.6]],
+    bends: [
+      [33, 0],
+      [39, -6],
+    ],
+  },
   {
     at: yoke,
     along: (P) => P.thorax.r,

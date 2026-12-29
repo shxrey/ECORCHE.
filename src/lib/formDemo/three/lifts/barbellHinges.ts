@@ -32,6 +32,7 @@ const rdl: Lift3D = {
   open: { yaw: 25, pitch: 9 },
   more: [FRONT],
   grip: { bar: [0, 0, 1] },
+  hold: onLegs,
   build: oneEach.build,
   ghost: oneEach.ghost,
   travel: (P, s) => [hands(P)[0], hands(P)[1], P.arms[s].h[2] * 1.45],
