@@ -309,7 +309,7 @@ export class Hud {
     // it's drawn out past the near hand, clear of the body; seen from the front or behind, it comes in over the middle of the foot
     const ahead = lift.plumb ? sstep(0.5, 0.86, Math.abs(eye.x)) : 0;
     const side = (s === 'R' ? 1 : -1) * (1 - ahead);
-    const flip = (p: V3): V3 => [p[0], p[1], Math.abs(p[2]) * side];
+    const flip = (p: V3): V3 => (lift.across ? p : [p[0], p[1], Math.abs(p[2]) * side]);
     const drawn = `${rig.moves}|${s}|${f.mode}`;
     if (drawn !== this.drawn || ahead > 0.4) {
       this.drawn = drawn;

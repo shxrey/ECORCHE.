@@ -117,3 +117,22 @@ export function uprights(kit: Kit, g: Object3D, x: number, hook: number, z = 57)
   }
   kit.beam([x, 3, -z - 5], [x, 3, z + 5], 6, 6, kit.frame, g);
 }
+
+/** A block to stand on, its top at `at`: a step, or a box to step up on. */
+export function step(kit: Kit, g: Object3D, [x, y, z]: V3, long: number, wide: number) {
+  kit.box([x, y / 2, z], [long, y, wide], 1.2, kit.frame, g);
+  kit.box([x, y - 0.3, z], [long - 3, 0.8, wide - 3], 0.3, kit.rubber, g);
+}
+
+/** An upright to hold, its foot reaching away along x and z. */
+export function post(kit: Kit, g: Object3D, [x, top, z]: V3, [dx, dz]: [number, number]) {
+  kit.rod([x, 3, z], [x, top, z], 1.9, kit.steel, g);
+  kit.ball([x, top, z], 2.5, kit.rubber, g);
+  const [ex, ez] = [x + dx, z + dz];
+  kit.beam([x, 3, z], [ex, 3, ez], 6, 5, kit.frame, g);
+  // the cross-piece at the far end
+  const l = Math.hypot(dx, dz);
+  const [cx, cz] = [(-dz / l) * 23, (dx / l) * 23];
+  kit.beam([ex - cx, 3, ez - cz], [ex + cx, 3, ez + cz], 6, 5, kit.frame, g);
+  kit.box([x, 2.6, z], [9, 5.2, 9], 0.8, kit.rubber, g);
+}

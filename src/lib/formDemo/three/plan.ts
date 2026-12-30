@@ -62,11 +62,13 @@ export function overlayOf(demo: Demo, lift: Lift3D): HudInfo {
   const high = demo.pose(1, 'right', 'top');
   const N = 10;
   const way = (mode: string): V3[][] =>
-    (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), 'R')));
+    lift.turns
+      ? [Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(1 - i / N, mode, 'conc'), 'R'))]
+      : (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), 'R')));
   const same = (a: V3[], b: V3[], by: number) => a.every((p) => b.some((q) => dist(p, q) < by));
   const down = way('right');
   // most bars come back the way they went: one line then, two when they don't
-  const path = same(down[1], down[0], 2) ? [down[0]] : down;
+  const path = lift.turns || same(down[1], down[0], 2) ? [down[0]] : down;
   return {
     steps: demo.steps,
     ranges: lift.arcs.map((a) => [arcAngle(a, low, 'R'), arcAngle(a, high, 'R')]),

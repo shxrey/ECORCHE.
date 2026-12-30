@@ -198,6 +198,9 @@ describe('settling a pose for 3D', () => {
       'dumbbell-overhead-extension, flare': 54, // it lets go of the dumbbell: here both palms stay under its plate
       'hammer-preacher-curl, lift': 19, // the elbows go down through the pad, as on the EZ bar
       'arnold-press, arch': 18, // it tips the lifter back through the bench: here the shoulders stay on it
+      'goblet-squat': 17, // the 3D chest is deeper, and the palms go under the plate
+      'dumbbell-side-bend, both': 34, // it hangs the second dumbbell inside the hips: here it's beside them
+      'suitcase-carry, away': 18, // the same, with the only one
       'dumbbell-row, flare': 23, // it folds the elbow shut, the dumbbell in the shoulder: here it hangs under the elbow
     };
     /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */

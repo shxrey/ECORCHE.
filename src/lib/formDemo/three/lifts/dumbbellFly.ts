@@ -1,9 +1,9 @@
 import { arm as armTo, type Pose, type Side } from '../../body';
-import { add, angleAt, clamp, madd, neg, norm, rot, solve, sub, type V3 } from '../../math';
-import { lay, type Kit } from '../gear';
+import { add, angleAt, clamp, neg, norm, rot, solve, sub, type V3 } from '../../math';
 import type { Lift3D } from '../lift';
 import { flatBench, incline, upright } from './benches';
 import { headUp } from './clear';
+import { APART, cupped, type Stands } from './cup';
 import { dumbbells, eachElbow, eachHand, elbows, FRONT, on, room, SIDE, travel } from './dumbbells';
 import { atBack, atElbow, hands, lowBack } from './parts';
 
@@ -69,16 +69,10 @@ const lying: Lift3D = {
 /* ---------- one dumbbell, both palms under its top plate ---------- */
 
 const ONE = { half: 13.5, r: 8 };
-/** from the middle of the dumbbell to the inner face of its top plate, from that to the middle of a hand, and each hand out from the handle, cm */
-const PLATE = ONE.half - 7;
-const FLAT = 4.5;
-const APART = 5.4;
 /** as straight as the elbows measure to a hand that's bent back, degrees */
 const MOST = 163;
 const Z: V3 = [0, 0, 1];
 
-/** Which way the dumbbell stands: up through the plate that's in the hands. */
-type Stands = (P: Pose) => V3;
 /**
  * The drawings hold a single dumbbell with two fists beside it. In the round
  * the palms are flat under its top plate, either side of the handle, the
@@ -111,20 +105,8 @@ const under = (stands: Stands, pole: (P: Pose, s: Side) => V3, least = 0) => (P:
   return { ...P, arms: { R: arm('R'), L: arm('L') } };
 };
 const single = (stands: Stands, bench: Parameters<typeof on>[0]): Pick<Lift3D, 'build' | 'ghost' | 'grip'> => {
-  const place = (d: ReturnType<Kit['dumbbell']>) => (P: Pose) => lay(d, madd(hands(P), stands(P), FLAT - PLATE), stands(P));
-  return {
-    grip: { open: { R: 'flat', L: 'flat' } },
-    build: on(bench, (kit, set) => {
-      const d = kit.dumbbell(ONE);
-      set.add(d);
-      return { update: place(d) };
-    }),
-    ghost(kit, set, ghost) {
-      const group = kit.dumbbell({ ...ONE, ghost });
-      set.add(group);
-      return { group, update: place(group) };
-    },
-  };
+  const held = cupped(ONE, stands);
+  return { ...held, build: on(bench, held.build) };
 };
 
 /** The arms' own line, from between the shoulders to the hands. */
@@ -154,7 +136,7 @@ const pullover: Lift3D = {
 };
 
 /** upright, its foot swung out behind the back as it comes down */
-const behind: Stands = (P) => rot([0, 1, 0], Z, -16);
+const behind: Stands = () => rot([0, 1, 0], Z, -16);
 const overhead: Lift3D = {
   ...single(behind, (kit, g) => upright(kit, g, -86, -36)),
   hold: (P, { mode }) => under(behind, (_P, s) => (mode === 'flare' ? [0.3, 0.3, s === 'R' ? 1 : -1] : [1, 0.6, s === 'R' ? 0.3 : -0.3]))(P),

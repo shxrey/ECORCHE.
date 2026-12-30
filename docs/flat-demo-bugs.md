@@ -1,6 +1,6 @@
 # Flat demos: bugs to fix later
 
-Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 and 6, after that decision.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
+Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 to 7, after that decision.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
 
 | Demo | What's wrong | Where | In 3D |
 |---|---|---|---|
@@ -29,3 +29,8 @@ Mistakes in the flat (2D) form demos that are live now, found while building the
 | `concentration-curl` | The elbow stops about 6 cm short of the thigh it's meant to press against. | `libraryArms3.ts` | It rests on the thigh |
 | `bulgarian-split-squat` | The back foot touches the bench only at the ankle; step 1 says to rest the top of the foot on it. | `libraryLegs.ts` | It lies on the bench |
 | `hammer-preacher-curl` | In "Elbows lifting" the elbows sink through the pad, as in `ez-preacher-curl`. | `curls.ts` | They lift off |
+| `goblet-squat` | The dumbbell is drawn inside the chest, and into the thighs at the bottom. | `libraryLegs3.ts` | It stands in front of the chest, on both palms |
+| `single-leg-calf-raise` | The step is under the heel and the toes hang off its front, so the heel sinks into it while the label says "heel well below the step". | `libraryLower.ts` | The step is under the ball of the foot |
+| `single-leg-rdl` | The free foot's toes go 4 cm under the floor as the lifter stands up. | `libraryBatch9Hinges.ts` | The foot tips up and clears it |
+| `dumbbell-side-bend` | In "A dumbbell in each hand" the second dumbbell swings into the hips. | `libraryBatch9Core.ts` | It hangs beside them |
+| `suitcase-carry` | In "Leaning away" the dumbbell hangs inside the thigh. | `libraryBatch9Carries.ts` | The arm swings clear |

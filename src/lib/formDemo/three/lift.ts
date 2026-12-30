@@ -57,6 +57,10 @@ export interface Lift3D {
   grip: Grip;
   /** the side that works, when only one does: what's measured, marked and drawn stays on it wherever it's seen from */
   one?: Side;
+  /** its path crosses the body's middle, or runs down the other side, and is drawn just where it goes (else it's kept on the near side) */
+  across?: boolean;
+  /** the arms take turns, the right one first: its path is its own rep, not the wait while the other works */
+  turns?: boolean;
   /** its arms roll by their elbows' bend, not by the pose's hint (see `settler`) */
   bend?: boolean;
   /** what the hands do that the demo's pose doesn't say: `plant` for hands flat on something (`p`: how far through the lift, 0 the stretch to 1 the finish) */

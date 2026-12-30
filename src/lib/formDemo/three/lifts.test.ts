@@ -301,6 +301,14 @@ describe('every 3D lift’s picture', () => {
       }
   });
 
+  /** approved with the line mirrored where it crosses the middle: they change only with the author's yes */
+  const MIRRORED = ['cable-hip-abduction', 'crossbody-lateral-raise', 'crossbody-cable-extension', 'cable-woodchop', 'pallof-press', 'cable-y-raise', 'reverse-cable-crossover'];
+  test('draws a weight’s path where it goes, past the middle of the body too', () => {
+    for (const { demo, lift } of lifts)
+      if (!lift.across && !MIRRORED.includes(demo.id))
+        for (const { at, P } of moments(demo, 24)) assert.ok(lift.travel(P, 'R')[2] > -0.5, `${at}: the path crosses the middle, so the lift needs \`across\``);
+  });
+
   test('measures a joint as the number under it does, in the right form and in every mistake', () => {
     let compared = 0;
     for (const { demo, lift } of lifts)
