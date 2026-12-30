@@ -1,4 +1,4 @@
-import type { Pose } from '../body';
+import type { Pose, Side } from '../body';
 import type { Demo } from '../demo';
 import type { Cam } from '../draw';
 import { DEG, dist, type V3 } from '../math';
@@ -61,22 +61,29 @@ export function overlayOf(demo: Demo, lift: Lift3D): HudInfo {
   const low = demo.pose(0, 'right', 'pause');
   const high = demo.pose(1, 'right', 'top');
   const N = 10;
-  const way = (mode: string): V3[][] =>
-    (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), 'R')));
+  const way = (mode: string, s: Side): V3[][] =>
+    lift.turns
+      ? [Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(1 - i / N, mode, 'conc'), s))]
+      : (['ecc', 'conc'] as const).map((k) => Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(k === 'ecc' ? 1 - i / N : i / N, mode, k), s)));
   const same = (a: V3[], b: V3[], by: number) => a.every((p) => b.some((q) => dist(p, q) < by));
-  const down = way('right');
+  const down = way('right', 'R');
   // most bars come back the way they went: one line then, two when they don't
-  const path = same(down[1], down[0], 2) ? [down[0]] : down;
+  const lines = lift.turns || same(down[1], down[0], 2) ? 1 : 2;
+  const pathsOf = (s: Side) => {
+    const path = way('right', s).slice(0, lines);
+    const wrong = (mode: string) => {
+      const w = way(mode, s).slice(0, lines);
+      return w.every((l, i) => same(l, path[i], 2.2)) && w.every((l, i) => same(path[i], l, 2.2)) ? null : w;
+    };
+    return { path, wrong: Object.fromEntries(demo.mistakes.map((m) => [m.id, wrong(m.id)])) };
+  };
+  const { path, wrong } = pathsOf('R');
   return {
     steps: demo.steps,
     ranges: lift.arcs.map((a) => [arcAngle(a, low, 'R'), arcAngle(a, high, 'R')]),
     path,
-    mistakes: Object.fromEntries(
-      demo.mistakes.map((m) => {
-        const w = way(m.id).slice(0, path.length);
-        return [m.id, { label: m.label, path: w.every((l, i) => same(l, path[i], 2.2)) && w.every((l, i) => same(path[i], l, 2.2)) ? null : w }];
-      }),
-    ),
+    mistakes: Object.fromEntries(demo.mistakes.map((m) => [m.id, { label: m.label, path: wrong[m.id] }])),
+    ...(lift.across && !lift.one && { left: pathsOf('L') }),
     low,
     high,
   };

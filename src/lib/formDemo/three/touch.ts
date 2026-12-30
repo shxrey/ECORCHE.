@@ -39,7 +39,7 @@ interface Piece {
 export interface Meeting {
   /** the closed hands that aren't round anything: how far the nearest bar is from the middle of the fist (cm), and from its line (degrees) */
   empty: { side: Side; off: number; turned: number }[];
-  /** open hands meant to be on something: the gap under the palm, cm (below 0, it's sunk in) */
+  /** open hands meant to be on something, or under the plate of what they carry: the gap at the palm, cm (below 0, it's sunk in) */
   under: { side: Side; gap: number }[];
   /** how far each fist goes into the rest of the body, cm (below 0, it's clear of it), and where */
   fists: { side: Side; by: number; at: V3 }[];
@@ -144,7 +144,8 @@ export class Workshop {
       if (!p.round || p.what === 'pad' || r > BAR || p.hi[1] - p.lo[1] < STRETCH) return null;
       return { r, near: new Float64Array(Math.ceil((p.hi[1] - p.lo[1]) / STRETCH)).fill(1e3), skin: [] as { inside: boolean; at: V3 | null }[] };
     });
-    const under = SIDES.filter((s) => typeof this.lift.grip.open?.[s] === 'object').map((side) => ({ side, gap: Infinity }));
+    const { open } = this.lift.grip;
+    const under = SIDES.filter((s) => typeof open?.[s] === 'object' || open?.[s] === 'flat').map((side) => ({ side, plate: open?.[side] === 'flat', gap: Infinity }));
     const middle = SIDES.map((s) => P.arms[s].h);
     const fists = SIDES.map((side, k) => ({ side, k, near: Infinity, by: -Infinity, at: middle[k] })).filter(({ side }) => !this.lift.grip.open?.[side]);
     for (let i = 0; i < hand.length; i++) {
@@ -161,7 +162,7 @@ export class Workshop {
         y += w * (M[m + 1] * a + M[m + 5] * b + M[m + 9] * c + M[m + 13]);
         z += w * (M[m + 2] * a + M[m + 6] * b + M[m + 10] * c + M[m + 14]);
       }
-      if (mine) mine.gap = Math.min(mine.gap, y);
+      if (mine) mine.gap = mine.plate ? mine.gap : Math.min(mine.gap, y);
       else floor.body = Math.max(floor.body, -y);
       for (const f of fists) {
         if (this.arm[i] === f.k + 1) continue;
@@ -174,7 +175,7 @@ export class Workshop {
       }
       const holds = !!hand[i] || SIDES.some((_, k) => Math.hypot(x - middle[k][0], y - middle[k][1], z - middle[k][2]) < 8);
       for (const [j, p] of this.pieces.entries()) {
-        const line = mine ? null : lines[j];
+        const line = mine && !mine.plate ? null : lines[j];
         if (holds && !mine && !line) continue;
         const l = v.set(x, y, z).applyMatrix4(p.into).toArray();
         if (line) {
@@ -204,7 +205,10 @@ export class Workshop {
           : p.what === 'pad' && this.trunk[i] && inside > 1 && l[1] > p.lo[1] - 8
             ? p.hi[1] - l[1]
             : Math.min(ends, inside);
-        if (mine) {
+        if (mine?.plate) {
+          // off the face of a weight's plate
+          if (p.round && p.what === 'iron' && Math.hypot(l[0], l[2]) < p.hi[0]) mine.gap = Math.min(mine.gap, -ends);
+        } else if (mine) {
           // over the top of a pad: how high
           if (!p.round && l[0] > p.lo[0] && l[0] < p.hi[0] && l[2] > p.lo[2] && l[2] < p.hi[2] && l[1] > p.hi[1] - 3) mine.gap = Math.min(mine.gap, l[1] - p.hi[1]);
         } else if (by > (deep[p.what]?.by ?? 0)) deep[p.what] = { by, at: [x, y, z] };

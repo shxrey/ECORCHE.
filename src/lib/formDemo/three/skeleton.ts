@@ -67,8 +67,13 @@ export interface Grip {
    * closes round the line across its palm (`fistLine`).
    */
   bar?: V3 | ((P: Pose, s: Side) => V3);
-  /** hands that hold nothing: open and at rest, flat on something with the fingers this way (see `plant`), or still a fist (the bar is in the elbows) */
-  open?: Partial<Record<Side, 'loose' | 'fist' | { fingers: V3 }>>;
+  /**
+   * hands that aren't closed round a handle: open and at rest, flat on something with the fingers this way (see `plant`),
+   * flat against the plate of a weight they carry, or still a fist (the bar is in the elbows)
+   */
+  open?: Partial<Record<Side, 'loose' | 'fist' | 'flat' | { fingers: V3 }>>;
+  /** how far an open hand's fingers curl at their knuckles and middle joints, degrees (left out: at rest if it's loose, and straight if it isn't) */
+  curl?: (P: Pose, s: Side) => readonly [number, number];
 }
 
 /** The sides whose hands are open. */
@@ -88,7 +93,7 @@ export const KNUCKLES = [
   [5.9, 2.1],
 ] as const;
 /** How far a hand at rest curls at each, degrees. */
-const CURL = [24, 38];
+const CURL = [24, 38] as const;
 
 interface Bone {
   p: Vector3;
@@ -206,13 +211,14 @@ function place(P: Pose, grip: Grip, rest: RestRel | null): Bone[] {
       const y = norm(across(neg(hd), b));
       handQ = basis(cross(y, b), y);
     } else handQ = basis(A.palm, neg(hd));
+    const curl = grip.curl?.(P, s) ?? (open === 'loose' ? CURL : null);
     let knuckle = new Vector3();
     let fingers = handQ;
     KNUCKLES.forEach(([d, n], i) => {
       const [d0, n0] = i ? KNUCKLES[i - 1] : [0, 0];
       const from = i ? knuckle : vec(A.h);
       knuckle = new Vector3(n - n0, d0 - d, 0).applyQuaternion(fingers).add(from);
-      if (open === 'loose') fingers = fingers.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (CURL[i] * Math.PI) / 180));
+      if (open && curl) fingers = fingers.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (curl[i] * Math.PI) / 180));
       out[id(i ? 'finger2' : 'finger1')] = { p: knuckle, q: fingers };
     });
     const palmX = (() => {
@@ -248,8 +254,10 @@ function place(P: Pose, grip: Grip, rest: RestRel | null): Bone[] {
     put(id('shin'), L.knee, shin);
     const footQ = basis(L.dir, L.up);
     put(id('foot'), L.ankle, footQ);
-    // on tiptoe the toes stay flat on the floor
-    const tip = L.dir[1] < -0.02 && L.ball[1] < 3 ? basis([L.dir[0], 0, L.dir[2]], [0, 1, 0]) : footQ;
+    // on tiptoe the toes stay flat on the floor, and wherever a lift has bent them they go where it says (`flatToes`)
+    const to = sub(L.toe, madd(L.ball, L.up, 0.6));
+    const bent = len(across(to, L.dir)) > 0.05;
+    const tip = bent ? basis(to, norm(across(L.up, norm(to)))) : L.dir[1] < -0.02 && L.ball[1] < 3 ? basis([L.dir[0], 0, L.dir[2]], [0, 1, 0]) : footQ;
     put(id('toe'), madd(L.ball, L.up, 1.6), tip);
   }
   return out;

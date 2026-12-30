@@ -50,6 +50,8 @@ export interface HudInfo {
   /** the bar's path in the right form */
   path: V3[][];
   mistakes: Record<string, { label: string; path: V3[][] | null }>;
+  /** the left hand's own path, in the right form and in each mistake, where it isn't the right one's mirrored (`across`) */
+  left?: { path: V3[][]; wrong: Record<string, V3[][] | null> };
   low: Pose;
   high: Pose;
 }
@@ -309,12 +311,13 @@ export class Hud {
     // it's drawn out past the near hand, clear of the body; seen from the front or behind, it comes in over the middle of the foot
     const ahead = lift.plumb ? sstep(0.5, 0.86, Math.abs(eye.x)) : 0;
     const side = (s === 'R' ? 1 : -1) * (1 - ahead);
-    const flip = (p: V3): V3 => [p[0], p[1], Math.abs(p[2]) * side];
+    const flip = (p: V3): V3 => (lift.across ? p : [p[0], p[1], Math.abs(p[2]) * side]);
     const drawn = `${rig.moves}|${s}|${f.mode}`;
     if (drawn !== this.drawn || ahead > 0.4) {
       this.drawn = drawn;
-      const way = info.path.map((l) => l.map((p) => this.at(rig, flip(p))));
-      const wrong = bad ? info.mistakes[f.mode]?.path : null;
+      const left = s === 'L' ? info.left : undefined;
+      const way = (left?.path ?? info.path).map((l) => l.map((p) => this.at(rig, flip(p))));
+      const wrong = bad ? (left ? left.wrong[f.mode] : info.mistakes[f.mode]?.path) : null;
       const put = (els: SVGPolylineElement[], l: XY[]) => {
         const [a, b] = ahead > 0.4 ? this.offFace(l) : [l, []];
         set(els[0], 'points', points(a));

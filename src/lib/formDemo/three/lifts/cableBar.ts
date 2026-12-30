@@ -1,7 +1,7 @@
 import { swingPose, type Pose } from '../../body';
 import { DEG, madd, mix, smooth, type V3 } from '../../math';
 import type { Lift3D } from '../lift';
-import { backPad } from './benches';
+import { preacher as preacherBench } from './benches';
 import { holding, onCable, onV, OVER, straightBar, UNDER, vBar } from './cables';
 import { clear } from './clear';
 import { atElbow, atHead, beside, both, elbow, elbowTag } from './parts';
@@ -36,18 +36,7 @@ const preacher: Lift3D = {
   ...onCable({
     column: AHEAD,
     handle: straightBar(30, [11, 26]),
-    on(kit, g) {
-      // the arm pad starts at the chest and runs down past the elbows
-      const at = backPad(kit, g, [0, 56, 0], -36, 9, 38, -37.8, 50);
-      kit.beam([at(25, 28)[0], 1, 0], at(25, 28), 6, 6, kit.frame, g);
-      kit.padAt([-2, 44.8, 0], 34, 32, 7, g);
-      kit.beam([-4, 1, 0], [-4, 37, 0], 7, 7, kit.frame, g);
-      kit.beam([-20, 3, 0], [54, 3, 0], 6, 6, kit.frame, g);
-      for (const x of [-20, 54]) {
-        kit.beam([x, 3, -21], [x, 3, 21], 6, 5, kit.frame, g);
-        for (const k of [-1, 1]) kit.box([x, 2.8, k * 21], [6.6, 5.6, 2.4], 0.8, kit.rubber, g);
-      }
-    },
+    on: (kit, g) => preacherBench(kit, g, -36, 9, 38, 50),
   }),
   open: { yaw: 34, pitch: 10 },
   more: [{ id: 'side', label: 'Side', yaw: 0, pitch: 4 }],

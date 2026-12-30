@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 are approved (82 lifts), and the author asked for them to go up as one draft pull request, to try on a phone before merging. Batches 6 to 11 aren't started.** No merge, and no batch 6, until the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 (82 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`). Batches 6 and 7 (47 lifts) are approved too, and go live together with the pull request from `feat/form-demo-3d-batch-6`. Batches 8 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 82 approved in 3D, **114 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 129 approved in 3D (82 from batches 0 to 5, 47 from batches 6 and 7), **67 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -27,7 +27,7 @@ The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`
 | 10 | Smith machine (8), Trap bar and kettlebell (3) | 11 | 0 | 174 |
 | 11 | Bodyweight, on a bar (9), Bodyweight, floor and pads (13) | 22 | 1 | 196 |
 
-The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D.
+The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, and batch 7 makes it 30.
 
 ## Batch 0: groundwork
 
@@ -177,6 +177,56 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - `arcs` can measure more than a joint: the woodchop's is the chest's turn from straight ahead, as its number is. That's the pattern for the side bend and the lean-away raise in batch 7.
 - Choose the thumb's direction by the forearm: between palm up and palm down is natural, and past that the wrist looks broken even when nothing collides.
 
+## Found in batch 6
+
+**In flat drawings that are live now** (none changed; added to [flat-demo-bugs.md](flat-demo-bugs.md)): the overhead extension's hands are beside its dumbbell, not on it, the Arnold press leans back through the bench, the shoulder press's "Back arched" moves the back by less than 2 cm, the wrist extension's bench runs through the knees, and five smaller ones.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `dumbbell-overhead-extension` and `dumbbell-pullover`: both palms lie flat under the top plate of one dumbbell, the wrists bent back. The overhead extension tops out at 163° (169°), about as straight as an arm measures to a hand bent back like that. In "Elbows flaring" the hands stay on the dumbbell. In the pullover's "Bending the elbows" they bend to 103° (88°), where the dumbbell still clears the head.
+- `arnold-press`: the fists start 4 cm further forward, off the chin, so "Elbow bend" starts at 34° (29°). In "Leaning back" the shoulders stay on the pad and the lower back arches off it.
+- `db-shoulder-press`, "Back arched": the arch is bigger, so it can be seen.
+- `concentration-curl`: the lifter leans 5° lower and the knee comes in, so the elbow really rests on the thigh. Starts at 178° (170°).
+- `incline-dumbbell-curl`: the hands are 8 cm further out, so the dumbbells pass the hips: 178° to 53° (177° to 49°).
+- `dumbbell-kickback`: the hand is 8 cm further out and swings past the thigh: 94° to 178° (90° to 172°).
+- `dumbbell-row`: the hand is up to 6 cm further out and 7 cm lower at the top. In "Elbow flared" the dumbbell hangs under the elbow, which is bent to 60°, not 19°.
+- `bulgarian-split-squat`: the back foot tips 27° so its top lies on the bench, and the hands are 5 cm further out from the thighs.
+- `kelso-shrug`: the hands are 2 to 8 cm further out, and the elbows stay at 178° (173°).
+- `prone-t-raise` and `prone-y-raise`: the whole arm turns the thumb up from the shoulder. A forearm alone would have to turn past what it can do.
+- `dumbbell-wrist-curl`: the shoulders and forearms are about 5 cm higher, on top of the thicker 3D thighs. `dumbbell-wrist-extension`: the forearms lie closer together, on a pad of their own between the knees.
+- Five of the six face-down lifts open from behind, where the working back shows, and the spider curl from the front. In all six the face clears the pad and the chest rests on it.
+
+**For later batches**
+
+- `lifts/dumbbells.ts` puts a dumbbell in each working hand and turns the palms by which way the thumbs point. Batch 7 needs little else for its curls, raises and lunges.
+- A hand can now be flat against a plate (`grip.open: 'flat'`). The goblet squat in batch 7 is held like that.
+- `benches.ts` builds an incline, an upright seat, a preacher bench, a bench across the lifter and one to lie on face down.
+- Three lifts first had the left palm facing the wrong way, which passes every contact check. A new check compares the two palms whenever the arms mirror each other.
+
+## Found in batch 7
+
+**Decided by the author on 30 Dec 2026, done on the same branch**
+
+- **Dashed lines mirrored at the middle of the body:** the overlay kept a path on the side nearer the camera, so where a weight crosses the middle the line bounced back instead of following it. Seven approved cable lifts had it: clearest in `cable-woodchop` (a V that missed the hands at the top) and `pallof-press` ("Turning toward the cable"), by 3 to 9 cm in `cable-hip-abduction`, `crossbody-lateral-raise`, `crossbody-cable-extension`, `cable-y-raise` and `reverse-cable-crossover`. They and batch 7's two (`cross-body-hammer-curl` and `single-leg-rdl`) now say `across: true`, and the line is drawn where the weight goes. Where each hand has its own (`cable-y-raise`, `reverse-cable-crossover`), the nearer hand's shows. `lifts.test.ts` fails a lift that needs `across` and doesn't say so.
+
+**In flat drawings that are live now** (none changed; added to [flat-demo-bugs.md](flat-demo-bugs.md)): the calf raise's step is under the heel, the goblet squat's dumbbell is inside the chest, the single-leg deadlift's free toes go under the floor, and two mistakes run a dumbbell through the hips or thigh.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- Dumbbells that hang beside the thighs: the arms swing out from the shoulders, so the hands are 2 to 11 cm further out (17 cm in the suitcase carry's "Leaning away"), and the elbows keep their bend. The front raise, the alternating curl and the Zottman curl also swing 5° to 9° forward while the hands are low.
+- `goblet-squat`: the dumbbell stands 16 cm further ahead, off the 3D chest, on both palms, with the fingers up round the plate's edge.
+- `single-leg-calf-raise`: the step is under the ball of the foot, the toes lie flat on it, and the left hand is round the post.
+- `single-leg-rdl`: the free foot tips up as it comes down beside the other, and the free hand lies open on the hip.
+- `dumbbell-side-bend`: the free hand lies open on the back of the head. In "A dumbbell in each hand" it closes round a second one beside the hip.
+
+**For later batches**
+
+- `lifts/dumbbells.ts`: `aside` and `forward` swing the arms clear of the thighs, and `byPost` puts the left hand round a post.
+- `lifts/benches.ts`: `step` (a box or a calf block, any size) and `post`. The step under the ball of the foot is what batch 8's calf raises need.
+- `lifts/cup.ts` has the palms under one dumbbell's top plate, from the pullover.
+- `turns: true` is for arms that alternate: the path is the right arm's own rep.
+- A loose or flat hand can curl its fingers (`grip.curl`), and toes a lift has bent stay bent on the 3D foot.
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -278,12 +328,16 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 6
 
+**Built and approved on 30 Dec 2026.** It ships with batch 7.
+
 **Dumbbells with a bench** (25): `dumbbell-fly`, `incline-dumbbell-fly`†, `concentration-curl`, `dumbbell-preacher-curl`, **`hammer-preacher-curl`**†, `incline-dumbbell-curl`, `spider-curl`, `prone-y-raise`, `dumbbell-bench-press`, **`incline-db-press`**, `low-incline-dumbbell-press`, `chest-supported-dumbbell-row`, `dumbbell-row`, `rear-delt-row`, `bulgarian-split-squat`, `dumbbell-pullover`†, `prone-t-raise`, `kelso-shrug`, `dumbbell-kickback`, `dumbbell-overhead-extension`†, `lying-dumbbell-extension`, `arnold-press`, **`db-shoulder-press`**, `dumbbell-wrist-curl`, `dumbbell-wrist-extension`
 
 - Equipment: Dumbbells; benches and the preacher pad come from batch 2.
 - Watch: Six lie face down on an incline: check the face and chest against the pad.
 
 ### Batch 7
+
+**Built and approved on 30 Dec 2026.** It ships with batch 6.
 
 **Dumbbells, standing** (22): `farmer-carry`, `suitcase-carry`, `cross-body-hammer-curl`, `dumbbell-curl`, `hammer-curl`, `zottman-curl`, `dumbbell-front-raise`†, **`dumbbell-rdl`**†, `kickstand-rdl`, `single-leg-rdl`, `dumbbell-lateral-raise`†, `lean-away-lateral-raise`, `deficit-reverse-lunge`, `reverse-lunge`, `split-squat`†, `step-up`, `walking-lunge`, `bent-over-reverse-fly`, **`dumbbell-shrug`**, `dumbbell-side-bend`, `goblet-squat`, `single-leg-calf-raise`
 
