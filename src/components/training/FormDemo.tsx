@@ -51,6 +51,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
   const still = useRef(false);
   /** when the words were last written, and in which phase */
   const wrote = useRef({ at: 0, phase: -1 });
+  const root = useRef<HTMLDivElement>(null);
   const views = useRef<(SVGGElement | null)[]>([]);
   const phaseName = useRef<HTMLSpanElement>(null);
   const phaseCount = useRef<HTMLSpanElement>(null);
@@ -160,9 +161,10 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
   }, [draw]);
 
   useEffect(() => {
-    if (!playing) return;
+    const el = root.current;
+    if (!playing || !el) return;
     let raf = 0;
-    let last = performance.now();
+    let last = 0;
     const loop = (now: number) => {
       // follow the real clock so the tempo stays true on a slow phone; skip big gaps (a hidden tab)
       const dt = Math.max(0, (now - last) / 1000);
@@ -171,8 +173,18 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
       draw();
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    // it waits while all of it is off the screen, and goes on from there
+    const watch = new IntersectionObserver((all) => {
+      cancelAnimationFrame(raf);
+      if (!all[all.length - 1].isIntersecting) return;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, [playing, slow, draw]);
 
   const pickStep = (i: number) => {
@@ -199,7 +211,7 @@ export default function FormDemo({ demo, draft }: { demo: Demo; draft: boolean }
     k === 'ecc' ? `${words.ecc} ${d} s` : k === 'pause' ? `${words.pause ?? 'Hold'} ${d} s` : k === 'conc' ? words.conc : words.top && d >= 0.5 ? `${words.top} ${d} s` : '';
 
   return (
-    <div className="fd-player" data-solid={solid || undefined}>
+    <div className="fd-player" ref={root} data-solid={solid || undefined}>
       <div className="fd-top">
         <div className="fd-eyebrow">How to do it</div>
         <div className={mistake ? 'fd-status bad' : 'fd-status'}>
