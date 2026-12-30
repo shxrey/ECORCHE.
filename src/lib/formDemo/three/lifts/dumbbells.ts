@@ -1,6 +1,6 @@
 import { Group } from 'three';
-import { SIDES, type Pose, type Side } from '../../body';
-import { across, cross, neg, norm, sub, type V3 } from '../../math';
+import { arm as armTo, SIDES, sign, type Arm, type Pose, type Side } from '../../body';
+import { across, add, clamp, cross, DEG, neg, norm, rot, sub, type V3 } from '../../math';
 import type { Kit } from '../gear';
 import type { Lift3D } from '../lift';
 import { fistLine } from '../skeleton';
@@ -46,7 +46,7 @@ export function dumbbells({ thumb, sides = SIDES, half = 13, r = 6.8, on: under 
   };
   const held = inHands((kit, ghost) => kit.dumbbell({ half, r, ghost }), { sides, grip: { bar: line } });
   return {
-    grip: { bar: line, ...(sides.length < 2 && { open: { L: 'loose' } }) } as Lift3D['grip'],
+    grip: { bar: line, ...(sides.length < 2 && { open: { [sides[0] === 'R' ? 'L' : 'R']: 'loose' } }) } as Lift3D['grip'],
     build: under ? on(under, held.build) : held.build,
     ghost: held.ghost,
     palms(P: Pose): Pose {
@@ -54,6 +54,49 @@ export function dumbbells({ thumb, sides = SIDES, half = 13, r = 6.8, on: under 
       const arms = { ...P.arms };
       for (const s of sides) arms[s] = { ...P.arms[s], palm: norm(cross(back(P, s), s === 'R' ? line(P, s) : neg(line(P, s)))) };
       return { ...P, arms };
+    },
+  };
+}
+
+/** An arm turned about its shoulder, bent as it is. */
+function swung(A: Arm, axis: V3, deg: number): Arm {
+  const dir = (v: V3) => rot(v, axis, deg);
+  const pt = (p: V3) => add(A.s, dir(sub(p, A.s)));
+  return { ...A, e: pt(A.e), w: pt(A.w), h: pt(A.h), ant: dir(A.ant), palm: dir(A.palm) };
+}
+/** from the shoulder to the middle of the fist, down an arm that hangs, cm */
+const HANGS = 61.5;
+/**
+ * Swings the arms out from the shoulders until a hand hanging straight down
+ * the line of its upper arm would be `z` cm from the middle: the 3D thighs are
+ * thicker than the flat drawing's, and a dumbbell beside them has to pass. An
+ * arm already farther out stays as it is.
+ */
+export function aside(P: Pose, z: number, sides: readonly Side[] = SIDES): Pose {
+  const arms = { ...P.arms };
+  for (const s of sides) {
+    const A = P.arms[s];
+    const k = sign(s);
+    const [, down, out] = sub(A.e, A.s);
+    const deg = Math.asin(clamp((z - k * A.s[2]) / HANGS, -1, 1)) / DEG - Math.atan2(k * out, -down) / DEG;
+    if (deg > 0) arms[s] = swung(A, [1, 0, 0], -k * deg);
+  }
+  return { ...P, arms };
+}
+/** Swings each arm forward from its shoulder, degrees: a dumbbell lying across has to hang in front of the thighs. */
+export const forward = (P: Pose, deg: (s: Side) => number): Pose => ({ ...P, arms: { R: swung(P.arms.R, [0, 0, 1], deg('R')), L: swung(P.arms.L, [0, 0, 1], deg('L')) } });
+
+/** One dumbbell in the right hand, the left round an upright post. */
+export function byPost(one: ReturnType<typeof dumbbells>, at: V3, elbow: V3) {
+  const bar = one.grip.bar as (P: Pose, s: Side) => V3;
+  return {
+    ...one,
+    grip: { bar: (P: Pose, s: Side): V3 => (s === 'L' ? [0, 1, 0] : bar(P, s)) } as Lift3D['grip'],
+    palms(P: Pose): Pose {
+      const left = armTo(P, 'L', { hand: at, elbow });
+      // (its thumb up the post)
+      const L = { ...left, palm: norm(cross(back({ ...P, arms: { ...P.arms, L: left } }, 'L'), [0, -1, 0])) };
+      return one.palms({ ...P, arms: { ...P.arms, L } });
     },
   };
 }

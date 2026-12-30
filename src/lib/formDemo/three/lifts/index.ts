@@ -22,6 +22,11 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'dumbbell-prone': () => import('./dumbbellProne'),
   'dumbbell-curl': () => import('./dumbbellCurl'),
   'dumbbell-braced': () => import('./dumbbellBraced'),
+  'dumbbell-arms': () => import('./dumbbellArms'),
+  'dumbbell-raises': () => import('./dumbbellRaises'),
+  'dumbbell-hinges': () => import('./dumbbellHinges'),
+  'dumbbell-legs': () => import('./dumbbellLegs'),
+  'dumbbell-carries': () => import('./dumbbellCarries'),
 };
 
 export async function loadLift(id: string): Promise<Lift3D> {
