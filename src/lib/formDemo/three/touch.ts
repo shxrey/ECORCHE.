@@ -1,4 +1,4 @@
-import { Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { Box3, Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import type { Pose, Side } from '../body';
 import type { Demo } from '../demo';
 import { SIDES } from '../body';
@@ -29,6 +29,8 @@ interface Piece {
   what: string;
   mesh: Mesh;
   round: boolean;
+  /** (a ball big enough to rest on; a small one is a knob on a handle) */
+  ball: boolean;
   along: 0 | 1 | 2;
   lo: V3;
   hi: V3;
@@ -50,6 +52,7 @@ export interface Meeting {
 }
 
 const v = new Vector3();
+const box = new Box3();
 const turn = new Matrix4();
 /** A bar is measured from its own middle line, in stretches this long (cm): a thin one right inside a leg is only its own radius from any skin. */
 const STRETCH = 2;
@@ -86,7 +89,7 @@ export class Workshop {
       const { min, max } = g.boundingBox!;
       const size = [max.x - min.x, max.y - min.y, max.z - min.z];
       const round = /Cylinder|Lathe|Sphere/.test(g.type);
-      this.pieces.push({ what: NAMES[make.getX(0)], mesh: o, round, along: round || size[1] > Math.max(size[0], size[2]) ? 1 : size[0] > size[2] ? 0 : 2, lo: [min.x, min.y, min.z], hi: [max.x, max.y, max.z], into: new Matrix4() });
+      this.pieces.push({ what: NAMES[make.getX(0)], mesh: o, round, ball: /Sphere/.test(g.type) && size[0] > 12, along: round || size[1] > Math.max(size[0], size[2]) ? 1 : size[0] > size[2] ? 0 : 2, lo: [min.x, min.y, min.z], hi: [max.x, max.y, max.z], into: new Matrix4() });
     });
     // whose hand each point of the skin belongs to: 1 right, 2 left, with the wrist
     const bones = figure.geometry.getAttribute('skinIndex').array;
@@ -108,6 +111,22 @@ export class Workshop {
     this.set.updateMatrixWorld(true);
     for (const p of this.pieces) p.into.copy(p.mesh.matrixWorld).invert();
     return { empty: SIDES.filter((s) => !this.lift.grip.open?.[s]).flatMap((s) => this.held(P, s)), ...this.skin(P) };
+  }
+
+  /** The middle of each piece of equipment that touches the floor in a pose, null for one that's off it: always the same pieces in the same order. */
+  grounded(P: Pose): (V3 | null)[] {
+    this.update(P);
+    this.set.updateMatrixWorld(true);
+    return this.pieces.map(({ mesh }) => {
+      const { min, max } = box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+      return min.y < 0.8 ? [(min.x + max.x) / 2, 0, (min.z + max.z) / 2] : null;
+    });
+  }
+
+  /** What turns as it goes: how far along the floor it is, how high its middle is, and how far it has turned (radians). */
+  turning(P: Pose): { x: number; y: number; turn: number }[] {
+    this.update(P);
+    return this.set.children.filter((o) => o instanceof Group && o.rotation.z).map(({ position: { x, y }, rotation }) => ({ x, y, turn: rotation.z }));
   }
 
   /** Whether a closed hand is round something. */
@@ -200,7 +219,9 @@ export class Workshop {
         // how far in from the nearest face; for something round, from its curved side
         const ends = Math.min(l[1] - p.lo[1], p.hi[1] - l[1]);
         const inside = Math.min(l[0] - p.lo[0], p.hi[0] - l[0], l[2] - p.lo[2], p.hi[2] - l[2]);
-        const by = p.round
+        const by = p.ball
+          ? p.hi[0] - Math.hypot(...l)
+          : p.round
           ? Math.min(ends, (p.hi[0] - p.lo[0]) / 2 - Math.hypot(l[0], l[2]))
           : p.what === 'pad' && this.trunk[i] && inside > 1 && l[1] > p.lo[1] - 8
             ? p.hi[1] - l[1]
@@ -223,7 +244,7 @@ export class Workshop {
       // the lowest of its corners or, for something round, of its two rims
       const e = p.mesh.matrixWorld.elements;
       const r = (p.hi[0] - p.lo[0]) / 2;
-      for (const y of [p.lo[1], p.hi[1]]) floor.gear = Math.max(floor.gear, -(e[13] + e[5] * y - (p.round ? r * Math.hypot(e[1], e[9]) : Math.abs(e[1]) * p.hi[0] + Math.abs(e[9]) * p.hi[2])));
+      for (const y of p.ball ? [0] : [p.lo[1], p.hi[1]]) floor.gear = Math.max(floor.gear, -(e[13] + e[5] * y - (p.ball ? r : p.round ? r * Math.hypot(e[1], e[9]) : Math.abs(e[1]) * p.hi[0] + Math.abs(e[9]) * p.hi[2])));
     }
     return { under, fists, deep, floor };
   }

@@ -82,6 +82,16 @@ const GROUPS = {
   'machine-rows': ['machine-row', 'sagittal-row', 'chest-supported-t-bar-row'],
   'machine-flyes': ['pec-deck-fly', 'reverse-pec-deck', 'machine-lateral-raise'],
   'machine-arms': ['machine-preacher-curl', 'machine-triceps-extension', 'machine-crunch'],
+  'smith-press': ['smith-machine-bench-press', 'smith-incline-press', 'smith-shoulder-press'],
+  'smith-legs': ['smith-machine-squat', 'smith-rdl', 'smith-hip-thrust', 'smith-calf-raise', 'smith-shrug'],
+  'hex-bar': ['trap-bar-deadlift', 'trap-bar-shrug'],
+  kettlebell: ['kettlebell-swing'],
+  'bar-pull': ['weighted-pull-up', 'chin-up', 'neutral-grip-pull-up', 'inverted-row'],
+  'bar-core': ['hanging-knee-raise', 'hanging-leg-raise', 'toes-to-bar'],
+  dips: ['weighted-chest-dip', 'triceps-dip', 'bench-dip'],
+  floor: ['push-up', 'diamond-push-up', 'ab-wheel-rollout', 'lying-leg-raise', 'stability-ball-leg-curl'],
+  kneeling: ['reverse-nordic', 'nordic-curl', 'sissy-squat'],
+  'body-pads': ['single-leg-hip-thrust', 'incline-reverse-crunch', 'weighted-decline-crunch', 'back-extension'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
@@ -127,6 +137,16 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['machine-rows'],
   ...GROUPS['machine-flyes'],
   ...GROUPS['machine-arms'],
+  ...GROUPS['smith-press'],
+  ...GROUPS['smith-legs'],
+  ...GROUPS['hex-bar'],
+  ...GROUPS.kettlebell,
+  ...GROUPS['bar-pull'],
+  ...GROUPS['bar-core'],
+  ...GROUPS.dips,
+  ...GROUPS.floor,
+  ...GROUPS.kneeling,
+  ...GROUPS['body-pads'],
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

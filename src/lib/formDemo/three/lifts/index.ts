@@ -37,6 +37,16 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'machine-rows': () => import('./machineRows'),
   'machine-flyes': () => import('./machineFlyes'),
   'machine-arms': () => import('./machineArms'),
+  'smith-press': () => import('./smithPress'),
+  'smith-legs': () => import('./smithLegs'),
+  'hex-bar': () => import('./hexBar'),
+  kettlebell: () => import('./kettlebell'),
+  'bar-pull': () => import('./barPull'),
+  'bar-core': () => import('./barCore'),
+  dips: () => import('./dips'),
+  floor: () => import('./floor'),
+  kneeling: () => import('./kneeling'),
+  'body-pads': () => import('./bodyPads'),
 };
 
 export async function loadLift(id: string): Promise<Lift3D> {

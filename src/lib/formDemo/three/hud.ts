@@ -169,6 +169,7 @@ export class Hud {
     this.plumb = [0, 1].map(() => svg('polyline', 'fd3-plumb', this.svg));
     this.plumbTag = svg('text', 'fd3-plumb-t', this.svg);
     this.plumbTag.textContent = 'MID-FOOT';
+    set(this.plumbTag, 'visibility', 'hidden'); // until it's put under a line, which most lifts don't have
     const g = svg('g', 'fd3-path', this.svg);
     this.paths = {
       off: false,
