@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 9 (163 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`, and [pull request 36](https://github.com/shxrey/ECORCHE./pull/36), `437bdb7`). Batch 10 (11 lifts) is built and approved on `feat/form-demo-3d-batch-10`, and isn't merged yet. Batch 11 (22 lifts), the last, is built on the same branch and waits for the author's review: with it, all 196 demos have a 3D version.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 9 (163 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`, and [pull request 36](https://github.com/shxrey/ECORCHE./pull/36), `437bdb7`). Batches 10 and 11 (33 lifts), the last two, are built and approved on `feat/form-demo-3d-batch-10`, and go live when that branch's pull request is merged: with them, all 196 demos play in 3D.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos, all built in 3D: 174 approved (163 of them live, and batch 10's 11 not merged yet), **22 waiting for review** (batch 11). (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos, **all built and approved in 3D**: batches 0 to 9 (163 lifts) are live, and batches 10 and 11 (33) go live with their pull request. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -27,7 +27,7 @@ The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`
 | 10 | Smith machine (8), Trap bar and kettlebell (3) | 11 | 0 | 174 |
 | 11 | Bodyweight, on a bar (9), Bodyweight, floor and pads (13) | 22 | 1 | 196 |
 
-The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, batch 7 makes it 30, batch 8 makes it 34, and batch 9 makes it 36.
+The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, batch 7 makes it 30, batch 8 makes it 34, batch 9 makes it 36, and batch 11 makes it all 37.
 
 ## Batch 0: groundwork
 
@@ -451,7 +451,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 10
 
-**Built and approved on 30 Dec 2026.** Not merged yet, so not live.
+**Built and approved on 30 Dec 2026.** Goes live with batch 11, in one pull request.
 
 **Smith machine** (8): `smith-calf-raise`, `smith-rdl`, `smith-hip-thrust`, `smith-incline-press`, `smith-machine-bench-press`, `smith-shrug`, `smith-machine-squat`, `smith-shoulder-press`
 
@@ -465,7 +465,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 11
 
-**Built on 30 Dec 2026, waiting for the author's review.** Not merged, so not live.
+**Built and approved on 30 Dec 2026.** Goes live with batch 10, in one pull request.
 
 **Bodyweight, on a bar** (9): `weighted-pull-up`†, `chin-up`†, `neutral-grip-pull-up`, `inverted-row`, `hanging-knee-raise`, **`hanging-leg-raise`**, `toes-to-bar`, `weighted-chest-dip`, `triceps-dip`
 
