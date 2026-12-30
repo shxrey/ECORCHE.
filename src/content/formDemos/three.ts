@@ -82,6 +82,10 @@ const GROUPS = {
   'machine-rows': ['machine-row', 'sagittal-row', 'chest-supported-t-bar-row'],
   'machine-flyes': ['pec-deck-fly', 'reverse-pec-deck', 'machine-lateral-raise'],
   'machine-arms': ['machine-preacher-curl', 'machine-triceps-extension', 'machine-crunch'],
+  'smith-press': ['smith-machine-bench-press', 'smith-incline-press', 'smith-shoulder-press'],
+  'smith-legs': ['smith-machine-squat', 'smith-rdl', 'smith-hip-thrust', 'smith-calf-raise', 'smith-shrug'],
+  'hex-bar': ['trap-bar-deadlift', 'trap-bar-shrug'],
+  kettlebell: ['kettlebell-swing'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;

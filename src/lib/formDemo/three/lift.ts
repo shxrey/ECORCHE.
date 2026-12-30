@@ -73,6 +73,8 @@ export interface Lift3D {
   ghost?: (kit: Kit, set: Group, glass: Material) => Equipment & { group: Group };
   /** what travels: the bar's path is drawn through it */
   travel: (P: Pose, s: Side) => V3;
+  /** its path is one long curve, so it's drawn in more pieces */
+  curved?: boolean;
   arcs: ArcSpec[];
   /** where each step's badge sits: at a moment's pose, or capping the end of the bar's path the lift starts from ('low', the stretch) or finishes at ('high') */
   marks: (((now: Pose, low: Pose, high: Pose, s: Side) => V3) | 'low' | 'high')[];
