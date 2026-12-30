@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batches 8 and 9 (34 machine lifts) are approved too, and go live together with the pull request from `feat/form-demo-3d-batch-8`. Batches 10 and 11 aren't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 9 (163 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`, and [pull request 36](https://github.com/shxrey/ECORCHE./pull/36), `437bdb7`). Batch 10 (11 lifts) is built on `feat/form-demo-3d-batch-10` and waits for the author's review. Batch 11 isn't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 163 approved in 3D (129 from batches 0 to 7, 34 from batches 8 and 9), **33 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 163 approved and live in 3D, 11 waiting for review (batch 10), **22 not started** (batch 11). (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -269,6 +269,27 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - **A new check:** at least one of a mistake's rings has to show from the angle the mistake turns to. The lateral raise's two mistakes had both rings hidden, because its handles were in front of the shoulders and elbows. It now turns to a view from higher up. All the earlier lifts passed.
 - A mistake whose joint is behind the hands needs a `view` from the side or from above.
 
+## Found in batch 10
+
+**In flat drawings that are live now** (none changed; four new rows in [flat-demo-bugs.md](flat-demo-bugs.md)): Smith machine rails that slide to the lifter in four mistakes, "bar at the chin" with the bar 21 cm above it, an "almost straight" that never shows, and a hip number that stays the same when the lifter leans back.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- "Bench too far down", "Bar at the neck", "Bench too far back" and the shrug's "Standing too far back": the rails stay, and the bench or the lifter is 13, 9, 14 and 10 cm out of place instead.
+- `smith-hip-thrust`: the bar is 1.5 cm nearer the belly and up to 3.8 cm higher at the bottom, or it would be 4 cm inside the 3D thighs.
+- `smith-machine-squat`, `smith-calf-raise`: the bar is 3.6 and 2.2 cm further forward, on the back of the 3D neck and shoulders.
+- `smith-shrug`: the bar is 2.9 cm further forward, clear of the thighs.
+- `kettlebell-swing`: the knees turn out 6° more, bent just as much, and the fists are side by side on the handle.
+- `trap-bar-deadlift`, "Leaning back": no angle on the picture, because the hip's hardly changes.
+
+**For later batches**
+
+- `lifts/smith.ts` is the Smith machine. Its rails are wherever the hands are in the right form, and `moved` puts a lifter somewhere else along the floor, feet and all.
+- `curved` draws a long curved path in more pieces (the kettlebell's). Batch 11's hanging and floor lifts may want it.
+- **Two new checks.** Nothing that stands on the floor may slide during a rep, for every 3D lift: the hip thrust's bench slid 11 cm in a first version, and no other check saw it. And a Smith machine's bar stays on its rails, in the mistakes too.
+- **A speck on the live 3D pictures, not fixed here:** a lift without a mid-foot line still has that line's label ("MID-FOOT") parked at the picture's top-left corner, and its lower edge shows as three tiny marks. Hiding it is a small change in `hud.ts`, but it touches every live lift, so it's the author's call.
+- **Measuring speed on this laptop:** Windows moves a test browser to the processor's slow cores while another program is in use, which halves every number. Keep the test browser on the fast ones (logical processors 0 to 7). Batch 9's lifts read 50 to 54 fps without that and 95 to 99 with it.
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -388,7 +409,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 8
 
-**Built and approved on 30 Dec 2026.** The hack squat and the pendulum squat keep the flat drawing's ankles, as built. It ships with batch 9.
+**Built and approved on 30 Dec 2026.** The hack squat and the pendulum squat keep the flat drawing's ankles, as built. Live since the same day, with batch 9 (pull request 36).
 
 **Machines, lower body** (19): **`leg-press`**, `single-leg-press`, `leg-press-calf-raise`, `hack-squat`, `pendulum-squat`, `machine-v-squat`, `belt-squat`, **`leg-extension`**, `seated-leg-curl`, `lying-leg-curl`, `standing-leg-curl`, `glute-ham-raise`, `hip-abduction-machine`, `machine-glute-kickback`, `machine-hip-thrust`, `reverse-hyperextension`, **`standing-calf-raise`**†, **`seated-calf-raise`**†, `donkey-calf-raise`
 
@@ -397,7 +418,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 9
 
-**Built and approved on 30 Dec 2026.** It ships with batch 8.
+**Built and approved on 30 Dec 2026.** Live since the same day, with batch 8 (pull request 36).
 
 **Machines, upper body** (15): `pec-deck-fly`†, `reverse-pec-deck`†, `machine-chest-press`, `incline-machine-press`, **`machine-shoulder-press`**, `machine-lateral-raise`†, `machine-row`, `chest-supported-t-bar-row`, **`sagittal-row`**, `machine-pullover`, `machine-preacher-curl`, `machine-triceps-extension`, `machine-dip`, `assisted-pull-up`, `machine-crunch`
 
@@ -405,6 +426,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Watch: The near arm of the machine must turn see-through.
 
 ### Batch 10
+
+**Built on 30 Dec 2026, waiting for the author's review.** Not on the approved list, so not live.
 
 **Smith machine** (8): `smith-calf-raise`, `smith-rdl`, `smith-hip-thrust`, `smith-incline-press`, `smith-machine-bench-press`, `smith-shrug`, `smith-machine-squat`, `smith-shoulder-press`
 

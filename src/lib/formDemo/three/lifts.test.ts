@@ -79,6 +79,24 @@ describe('every 3D lift’s hands, body and equipment', () => {
     }
   });
 
+  test('leave what stands on the floor where it is, all through the rep', async () => {
+    let compared = 0;
+    for (const { demo, lift } of lifts) {
+      const shop = new Workshop(demo, lift, await loadFigure(openHands(lift.grip)));
+      for (const mode of ['right', ...demo.mistakes.map((m) => m.id)]) {
+        const at = moments(demo, 12).filter((m) => m.mode === mode).map(({ P }) => shop.grounded(P));
+        at[0].forEach((first, i) => {
+          if (!first || at.some((pieces) => !pieces[i])) return;
+          compared++;
+          const by = Math.max(...at.map((pieces) => dist(pieces[i]!, first)));
+          assert.ok(by < 0.2, `${demo.id}, ${mode}: what's on the floor at ${first.map((v) => v.toFixed(0))} slides ${by.toFixed(1)} cm`);
+        });
+      }
+      shop.dispose();
+    }
+    assert.ok(compared > 2000, `only ${compared} compared`);
+  });
+
   test('face both palms the same way when the arms do the same thing', () => {
     const mirror = ([x, y, z]: V3): V3 => [x, y, -z];
     let compared = 0;

@@ -1,4 +1,4 @@
-import { Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { Box3, Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import type { Pose, Side } from '../body';
 import type { Demo } from '../demo';
 import { SIDES } from '../body';
@@ -50,6 +50,7 @@ export interface Meeting {
 }
 
 const v = new Vector3();
+const box = new Box3();
 const turn = new Matrix4();
 /** A bar is measured from its own middle line, in stretches this long (cm): a thin one right inside a leg is only its own radius from any skin. */
 const STRETCH = 2;
@@ -108,6 +109,16 @@ export class Workshop {
     this.set.updateMatrixWorld(true);
     for (const p of this.pieces) p.into.copy(p.mesh.matrixWorld).invert();
     return { empty: SIDES.filter((s) => !this.lift.grip.open?.[s]).flatMap((s) => this.held(P, s)), ...this.skin(P) };
+  }
+
+  /** The middle of each piece of equipment that touches the floor in a pose, null for one that's off it: always the same pieces in the same order. */
+  grounded(P: Pose): (V3 | null)[] {
+    this.update(P);
+    this.set.updateMatrixWorld(true);
+    return this.pieces.map(({ mesh }) => {
+      const { min, max } = box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+      return min.y < 0.8 ? [(min.x + max.x) / 2, 0, (min.z + max.z) / 2] : null;
+    });
   }
 
   /** Whether a closed hand is round something. */

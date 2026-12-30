@@ -60,7 +60,7 @@ export function rigOf(demo: Demo, lift: Lift3D): Rig {
 export function overlayOf(demo: Demo, lift: Lift3D): HudInfo {
   const low = demo.pose(0, 'right', 'pause');
   const high = demo.pose(1, 'right', 'top');
-  const N = 10;
+  const N = lift.curved ? 30 : 10;
   const way = (mode: string, s: Side): V3[][] =>
     lift.turns
       ? [Array.from({ length: N + 1 }, (_, i) => lift.travel(demo.pose(1 - i / N, mode, 'conc'), s))]
