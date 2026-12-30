@@ -16,6 +16,8 @@ export interface View {
 const FOV = 24;
 export const PITCH = [-3, 89] as const;
 export const ZOOM = [0.8, 3.2] as const;
+/** Nearer the camera than this nothing is ever drawn (see `near` in `aim`), cm. */
+const CLOSE = 1;
 
 /** The points that can ever be at the picture's edge: the farthest ones out in each of a few hundred directions. */
 function outermost(all: Vector3[]): Vector3[] {
@@ -76,9 +78,9 @@ export class Rig {
     return this.mid;
   }
 
-  size(w: number, h: number) {
-    this.w = w;
-    this.h = h;
+  size(width: number, height: number) {
+    const w = (this.w = Math.max(1, width));
+    const h = (this.h = Math.max(1, height));
     this.edge = w < 460 ? { x: 14, top: 22, bottom: 20 } : { x: 26, top: 28, bottom: 26 };
     this.points = w / h > 1.15 ? this.all : this.core;
     this.camera.aspect = w / h;
@@ -132,11 +134,12 @@ export class Rig {
     this.U.crossVectors(D, this.R);
     const ty = Math.tan((FOV / 2) * MathUtils.DEG2RAD);
     const tx = ty * (this.w / this.h);
-    // the edges the picture has to stay inside, as slopes from the middle
-    const l = -tx * (1 - (2 * this.edge.x) / this.w);
+    // the edges the picture has to stay inside, as slopes from the middle (in a tiny picture they give way, or they'd meet and cross over)
+    const inset = (px: number, of: number) => 1 - 2 * Math.min(px / of, 0.25);
+    const l = -tx * inset(this.edge.x, this.w);
     const r = -l;
-    const t = ty * (1 - (2 * this.edge.top) / this.h);
-    const b = -ty * (1 - (2 * this.edge.bottom) / this.h);
+    const t = ty * inset(this.edge.top, this.h);
+    const b = -ty * inset(this.edge.bottom, this.h);
     this.at.copy(this.mid);
     let far = 0;
     const v = new Vector3();
@@ -173,10 +176,10 @@ export class Rig {
   }
   private readonly toClip = new Matrix4();
 
-  /** Where a point shows in the picture, px. */
+  /** Where a point shows in the picture, px. Zoomed right in, some are beside the camera or behind it: those go far off the picture on their own side, not mirrored back into it. */
   see(p: V3): [number, number] {
     const e = this.toClip.elements;
-    const w = e[3] * p[0] + e[7] * p[1] + e[11] * p[2] + e[15];
+    const w = Math.max(CLOSE, e[3] * p[0] + e[7] * p[1] + e[11] * p[2] + e[15]);
     const x = (e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12]) / w;
     const y = (e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13]) / w;
     return [((x + 1) / 2) * this.w, ((1 - y) / 2) * this.h];
@@ -185,7 +188,7 @@ export class Rig {
   /** How many pixels a centimetre is at a point. */
   scaleAt(p: V3): number {
     const c = this.camera.position;
-    const d = Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]);
+    const d = Math.max(CLOSE, Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]));
     return this.h / (2 * Math.tan((FOV / 2) * MathUtils.DEG2RAD) * d);
   }
 }
@@ -201,7 +204,8 @@ export class Rig {
  * pointer leaves.
  */
 export function handle(stage: HTMLElement, rig: Rig, o: { moved: () => void; held: (on: boolean) => void }): () => void {
-  const down = new Map<number, { x: number; y: number; far: number }>();
+  /** the fingers (or the mouse) that are down: where each is and came down, whether it's turning the stage, and whether it came down on a step's badge */
+  const down = new Map<number, { x: number; y: number; x0: number; y0: number; turns: boolean; badge: boolean }>();
   let held = false;
   let timer = 0;
   let pinch = 0;
@@ -218,51 +222,79 @@ export function handle(stage: HTMLElement, rig: Rig, o: { moved: () => void; hel
     const [a, b] = [...down.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
+  const lift = (id: number) => {
+    pinch = 0;
+    down.delete(id);
+  };
   const onDown = (e: PointerEvent) => {
     if (e.button > 0) return;
     // (a drag may start on a step's badge too: it's a press only if it stays put)
-    down.set(e.pointerId, { x: e.clientX, y: e.clientY, far: 0 });
-    if (held || (e.pointerType === 'mouse' && !(e.target as Element).closest('button'))) hold(true);
+    const badge = !!(e.target as Element).closest('button');
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, turns: false, badge });
+    if (held || (e.pointerType === 'mouse' && !badge)) hold(true);
     if (down.size === 2) pinch = spread();
   };
   const onMove = (e: PointerEvent) => {
     const was = down.get(e.pointerId);
     if (!was) return;
+    if (!e.buttons) {
+      // a mouse that let go where the page couldn't hear it, outside the window
+      lift(e.pointerId);
+      hold(false);
+      return;
+    }
     const dx = e.clientX - was.x;
     const dy = e.clientY - was.y;
-    const still = was.far < 4;
-    was.far += Math.abs(dx) + Math.abs(dy);
-    if (still && was.far >= 4)
-      try {
-        stage.setPointerCapture(e.pointerId);
-      } catch {} // the pointer may already be gone
-    if (down.size === 1) {
-      if (was.far < 4) return; // not a drag yet
-      const k = 210 / Math.max(260, stage.clientWidth);
-      rig.turn(dx * k, held ? dy * k * 0.75 : 0);
-      if (Math.abs(dx) > 0) hold(true);
-      o.moved();
-    }
     was.x = e.clientX;
     was.y = e.clientY;
     if (down.size === 2) {
       const d = spread();
-      if (pinch > 0) rig.zoomBy(d / pinch);
+      if (pinch > 0 && d > 0) rig.zoomBy(d / pinch);
       pinch = d;
+      was.turns = true;
       hold(true);
       o.moved();
+      return;
     }
+    if (down.size > 2) return;
+    if (!was.turns) {
+      const [far, up] = [Math.abs(was.x - was.x0), Math.abs(was.y - was.y0)];
+      if (far + up < 4) return; // not a drag yet
+      // until it's picked up, a finger going more up or down than sideways is scrolling the page
+      if (!held && e.pointerType !== 'mouse' && far <= up) return;
+      was.turns = true;
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch {} // the pointer may already be gone
+    }
+    const k = 210 / Math.max(260, stage.clientWidth);
+    rig.turn(dx * k, held ? dy * k * 0.75 : 0);
+    hold(true);
+    o.moved();
   };
   const onUp = (e: PointerEvent) => {
-    if (!down.delete(e.pointerId)) return;
+    const was = down.get(e.pointerId);
+    if (!was) return;
+    lift(e.pointerId);
+    if (e.type === 'pointercancel') {
+      // the browser took it, for the page's scroll or something of the phone's own
+      if (!down.size) hold(false);
+    } else if (!stage.contains(e.target as Node)) hold(false);
+    // a tap picks it up, but not one on a badge, nor a swipe the page had nowhere left to scroll to
+    else if (was.turns || (!was.badge && Math.hypot(e.clientX - was.x0, e.clientY - was.y0) < 10)) hold(true);
+  };
+  /** Something else has the pointer now, and its end won't be heard here. (What the finger came down on loses it to the stage at the start of every drag.) */
+  const onLost = (e: PointerEvent) => {
+    if (e.target === stage) lift(e.pointerId);
+  };
+  const onBlur = () => {
+    down.clear();
     pinch = 0;
-    // a tap picks it up
-    if (e.type === 'pointerup') hold(true);
   };
   const onWheel = (e: WheelEvent) => {
     if (!held && !e.ctrlKey) return; // the page scrolls
     e.preventDefault();
-    const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientHeight : 1);
     rig.zoomBy(Math.exp(-MathUtils.clamp(px, -120, 120) * (e.ctrlKey ? 0.01 : 0.0016)));
     if (held) hold(true);
     o.moved();
@@ -274,7 +306,7 @@ export function handle(stage: HTMLElement, rig: Rig, o: { moved: () => void; hel
     if (held && !stage.contains(e.target as Node)) hold(false);
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.target !== stage) return;
+    if (e.target !== stage || e.ctrlKey || e.metaKey || e.altKey) return; // (Ctrl and + is the browser's own zoom)
     const by: Record<string, [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] };
     if (by[e.key]) rig.turn(...by[e.key]);
     else if (e.key === '+' || e.key === '=') rig.zoomBy(1.15);
@@ -285,21 +317,27 @@ export function handle(stage: HTMLElement, rig: Rig, o: { moved: () => void; hel
   };
   stage.addEventListener('pointerdown', onDown);
   stage.addEventListener('pointermove', onMove);
-  stage.addEventListener('pointerup', onUp);
-  stage.addEventListener('pointercancel', onUp);
+  stage.addEventListener('lostpointercapture', onLost);
   stage.addEventListener('pointerleave', onLeave);
   stage.addEventListener('wheel', onWheel, { passive: false });
   stage.addEventListener('keydown', onKey);
+  // (a mouse may let go off the stage before it has gone far enough to be captured)
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointercancel', onUp, true);
+  window.addEventListener('blur', onBlur);
   document.addEventListener('pointerdown', outside, true);
   return () => {
     window.clearTimeout(timer);
+    stage.style.touchAction = '';
     stage.removeEventListener('pointerdown', onDown);
     stage.removeEventListener('pointermove', onMove);
-    stage.removeEventListener('pointerup', onUp);
-    stage.removeEventListener('pointercancel', onUp);
+    stage.removeEventListener('lostpointercapture', onLost);
     stage.removeEventListener('pointerleave', onLeave);
     stage.removeEventListener('wheel', onWheel);
     stage.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('pointercancel', onUp, true);
+    window.removeEventListener('blur', onBlur);
     document.removeEventListener('pointerdown', outside, true);
   };
 }

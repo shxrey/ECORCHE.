@@ -88,6 +88,7 @@ export function WorkoutRuntime({ longPage = false }: { longPage?: boolean }) {
     let tracking = false;
     const onTouchStart = (e: TouchEvent) => {
       if (!inWorkoutMode() || e.touches.length !== 1 || !daysHere()) return;
+      if (e.target instanceof Element && e.target.closest('dialog')) return; // in a panel over the day (turning a form demo's lifter), not on it
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       tracking = true;
