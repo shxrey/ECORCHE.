@@ -62,6 +62,16 @@ const GROUPS = {
     'cable-shrug',
     'overhead-cable-curl',
   ],
+  'dumbbell-press': ['dumbbell-bench-press', 'incline-db-press', 'low-incline-dumbbell-press', 'db-shoulder-press', 'arnold-press'],
+  'dumbbell-fly': ['dumbbell-fly', 'incline-dumbbell-fly', 'lying-dumbbell-extension', 'dumbbell-pullover', 'dumbbell-overhead-extension'],
+  'dumbbell-prone': ['chest-supported-dumbbell-row', 'rear-delt-row', 'kelso-shrug', 'prone-t-raise', 'prone-y-raise', 'spider-curl'],
+  'dumbbell-curl': ['concentration-curl', 'dumbbell-preacher-curl', 'hammer-preacher-curl', 'incline-dumbbell-curl'],
+  'dumbbell-braced': ['dumbbell-row', 'dumbbell-kickback', 'bulgarian-split-squat', 'dumbbell-wrist-curl', 'dumbbell-wrist-extension'],
+  'dumbbell-arms': ['dumbbell-curl', 'hammer-curl', 'cross-body-hammer-curl', 'zottman-curl'],
+  'dumbbell-raises': ['dumbbell-front-raise', 'dumbbell-lateral-raise', 'lean-away-lateral-raise', 'bent-over-reverse-fly', 'dumbbell-shrug', 'dumbbell-side-bend'],
+  'dumbbell-hinges': ['dumbbell-rdl', 'kickstand-rdl', 'single-leg-rdl'],
+  'dumbbell-legs': ['goblet-squat', 'reverse-lunge', 'deficit-reverse-lunge', 'walking-lunge', 'split-squat', 'step-up', 'single-leg-calf-raise'],
+  'dumbbell-carries': ['farmer-carry', 'suitcase-carry'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
@@ -87,6 +97,16 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['cable-cuff'],
   ...GROUPS['cable-single'],
   ...GROUPS['cable-pair'],
+  ...GROUPS['dumbbell-press'],
+  ...GROUPS['dumbbell-fly'],
+  ...GROUPS['dumbbell-prone'],
+  ...GROUPS['dumbbell-curl'],
+  ...GROUPS['dumbbell-braced'],
+  ...GROUPS['dumbbell-arms'],
+  ...GROUPS['dumbbell-raises'],
+  ...GROUPS['dumbbell-hinges'],
+  ...GROUPS['dumbbell-legs'],
+  ...GROUPS['dumbbell-carries'],
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

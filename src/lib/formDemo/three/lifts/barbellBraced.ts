@@ -1,9 +1,9 @@
 import { Group } from 'three';
-import type { Arm, Pose, Side } from '../../body';
-import { dist, madd, mul, norm, sstep, sub, type V3 } from '../../math';
+import { mul, sstep, type V3 } from '../../math';
 import type { Lift3D } from '../lift';
-import { carried, nudge } from '../settle';
-import { flatBench } from './benches';
+import { nudge } from '../settle';
+import { crossBench, flatBench } from './benches';
+import { pastKnees } from './clear';
 import { atBack, atElbow, atHead, bar, beside, both, elbow, elbowTag, hipTag, lowBack, plates } from './parts';
 
 /** Barbell lifts braced on a bench: a row lying on it, a thrust with the back against it, and the forearms alone. */
@@ -67,15 +67,7 @@ const thrust: Lift3D = {
   hold: (P) => nudge(P, mul(P.pelvis.u, 2.4 * (1 - sstep(25, 48, P.hip[1])))),
   build(kit, set) {
     const g = new Group();
-    const mid = EDGE[0] - 15;
-    kit.padAt([mid, EDGE[1], 0], 30, 108, 7, g);
-    kit.beam([mid, EDGE[1] - 11.6, -46], [mid, EDGE[1] - 11.6, 46], 6, 6, kit.frame, g);
-    for (const k of [-1, 1]) {
-      kit.beam([mid, 1, k * 38], [mid, EDGE[1] - 11, k * 38], 6, 6, kit.frame, g);
-      kit.beam([mid - 19, 3, k * 38], [mid + 17, 3, k * 38], 6, 5, kit.frame, g);
-      for (const e of [-19, 17]) kit.box([mid + e, 2.8, k * 38], [2.4, 5.6, 6.6], 0.8, kit.rubber, g);
-    }
-    kit.beam([mid, 13, -38], [mid, 13, 38], 4, 4, kit.frame, g);
+    crossBench(kit, g, EDGE[0] - 15, EDGE[1]);
     set.add(g);
     kit.weld(g, false);
     return thrustBar.build(kit, set);
@@ -94,18 +86,6 @@ const thrust: Lift3D = {
 };
 
 /* ---------- wrist curls ---------- */
-
-/** Slides the forearms along the thighs, the wrists bent as they were: the knees are thicker in 3D, and the bar has to clear them. */
-function pastKnees(P: Pose, by: V3): Pose {
-  const Q = nudge(P, by);
-  const arm = (s: Side): Arm => {
-    const [A, B] = [P.arms[s], Q.arms[s]];
-    const [a, b] = [norm(sub(A.w, A.e)), norm(sub(B.w, B.e))];
-    const [x, y] = carried(sub(A.h, A.w), a, b);
-    return { ...B, h: madd(B.w, norm([x, y, 0]), dist(A.h, A.w)), palm: carried(A.palm, a, b) };
-  };
-  return { ...Q, arms: { R: arm('R'), L: arm('L') } };
-}
 
 /** a short bar with its weights fixed on */
 const small = bar({ half: 63, sleeve: 43, plates: [[49, 10, 4]] });

@@ -3,6 +3,7 @@ import type { Leg, Pose, Side } from '../../body';
 import { across, add, dist, madd, norm, sub, type V3 } from '../../math';
 import { lay, type Kit } from '../gear';
 import type { Lift3D } from '../lift';
+import { step } from './benches';
 import { column, leaves, pull, standing, type Column } from './cables';
 import { shift } from './clear';
 import { atHip, hipTag, knee, kneeTag } from './parts';
@@ -68,12 +69,6 @@ const grips = (kit: Kit, g: Group, P: Pose, x: number) => {
   const [, y, z] = P.arms.R.h;
   for (const k of [-1, 1]) kit.beam([x, y + 9 * k, -z - 3], [x, y + 9 * k, z + 3], 4, 4, kit.frame, g);
 };
-/** A low step for the standing foot. */
-const step = (kit: Kit, g: Group, [x, y, z]: V3, long: number, wide: number) => {
-  kit.box([x, y / 2, z], [long, y, wide], 1.2, kit.frame, g);
-  kit.box([x, y - 0.3, z], [long - 3, 0.8, wide - 3], 0.3, kit.rubber, g);
-};
-
 const STEP = 8;
 /** The whole lifter higher up, feet too. */
 const lifted = (P: Pose, by: number): Pose => {
@@ -101,6 +96,7 @@ const abduction: Lift3D = {
   more: [{ id: 'front', label: 'Front', yaw: 90, pitch: 4 }],
   one: 'R',
   grip: { ...UPRIGHT, open: { R: 'loose' } },
+  across: true,
   travel: (P) => add(ankle(P), [9, 0, 0]),
   arcs: [{ id: 'leg', label: 'Leg', at: (P) => [madd(P.legs.R.hip, [0, -1, 0], 60), P.legs.R.hip, ankle(P)], r: 52, tag: (P) => add(P.legs.R.hip, [0, -20, 24]) }],
   marks: ['low', 'high', atHip],

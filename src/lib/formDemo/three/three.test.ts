@@ -195,6 +195,13 @@ describe('settling a pose for 3D', () => {
       'face-pull': 18, // it parts the hands wider than a rope is long: here they stay on its ends, and finish beside the ears
       'overhead-cable-extension, flare': 34, // the same: the elbows flare, the hands stay on the rope
       'overhead-rope-extension, flare': 34,
+      'dumbbell-overhead-extension, flare': 54, // it lets go of the dumbbell: here both palms stay under its plate
+      'hammer-preacher-curl, lift': 19, // the elbows go down through the pad, as on the EZ bar
+      'arnold-press, arch': 18, // it tips the lifter back through the bench: here the shoulders stay on it
+      'goblet-squat': 17, // the 3D chest is deeper, and the palms go under the plate
+      'dumbbell-side-bend, both': 34, // it hangs the second dumbbell inside the hips: here it's beside them
+      'suitcase-carry, away': 18, // the same, with the only one
+      'dumbbell-row, flare': 23, // it folds the elbow shut, the dumbbell in the shoulder: here it hangs under the elbow
     };
     /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */
     const ON_A_PLATE = ['seated-cable-row', 'close-grip-row', 'flexion-row'];
