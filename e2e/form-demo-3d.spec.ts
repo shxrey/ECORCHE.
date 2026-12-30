@@ -43,6 +43,9 @@ test('the back squat plays in 3D: steps on the body, set angles, mistakes ringed
   // the joint angles, over the picture as text
   await expect(stage.locator('.fd3-angle').first()).toContainText('53° → 169°');
 
+  // the line over the middle of the foot has its name under it
+  await expect(stage.locator('.fd3-plumb-t')).toBeVisible();
+
   // a step's badge on the body does what its row in the list does
   await stage.getByRole('button', { name: 'Step 1: Set up' }).click();
   await expect(player(page).getByRole('button', { name: /^1\s*Set up/ })).toHaveAttribute('aria-current', 'step');
@@ -103,6 +106,8 @@ test('a lift with one handle on a cable plays in 3D, and rings its mistake', asy
   const stage = player(page).locator('.fd3-stage');
   await expect(stage).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
   await expect(stage.locator('.fd3-angle').first()).toContainText('178° → 49°');
+  // (no line over the middle of the foot here, so its name isn't left in the picture's corner)
+  await expect(stage.locator('.fd3-plumb-t')).toBeHidden();
   await player(page).getByRole('radio', { name: 'No stretch' }).click();
   await expect(stage.locator('.fd3-angle').first()).toContainText('Elbow');
   await expect(player(page).locator('.fd-status')).toHaveText('Mistake shown · see-through = right form');
