@@ -116,7 +116,7 @@ export class Stage {
 
     this.studio = new Studio(this.canvas, gl);
     this.studio.renderer.shadowMap.type = PCFShadowMap;
-    this.lifter = new Lifter(this.studio.set, figure, demo.muscles);
+    this.lifter = new Lifter(this.studio.set, figure, lift.lit ? demo.muscles.map((m) => ({ ...m, side: lift.lit })) : demo.muscles);
     const low = demo.pose(0, 'right', 'pause');
     this.gear = lift.build(this.kit, this.studio.set, low);
     this.ghost = lift.ghost?.(this.kit, this.studio.set, this.lifter.glass);
