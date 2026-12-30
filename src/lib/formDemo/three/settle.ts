@@ -100,9 +100,10 @@ export function settler(demo: Demo, bend = false): (P: Pose) => Pose {
 }
 
 /** The demo as the 3D plays it: the same movement, its poses settled and its hands where the lift says. */
-export function inTheRound(demo: Demo, lift: Pick<Lift3D, 'bend' | 'hold'>): Demo {
-  const settle = settler(demo, lift.bend);
-  const { hold } = lift;
+export function inTheRound(flat: Demo, lift: Pick<Lift3D, 'bend' | 'hold' | 'reads'>): Demo {
+  const settle = settler(flat, lift.bend);
+  const { hold, reads } = lift;
+  const demo = reads ? { ...flat, readouts: flat.readouts?.map((r) => ({ ...r, value: reads[r.label] ?? r.value })) } : flat;
   if (!hold) return { ...demo, pose: (p, mode, phase) => settle(demo.pose(p, mode, phase)) };
   /** (an arm that rolls by its bend keeps that roll when its hand is moved) */
   const kept = (A: Arm, was: Arm): Arm => ({ ...A, ant: norm(across(carried(was.ant, upperOf(was), upperOf(A)), upperOf(A))) });
@@ -163,8 +164,7 @@ export function plant(P: Pose, o: { sides?: readonly Side[]; surface: number; fi
       if (short(swingPose(P, o.tip, [0, 0, 1], way * m)) > 0) a = m;
       else b = m;
     }
-    Q = { ...swingPose(P, o.tip, [0, 0, 1], way * b), legs: P.legs };
-    Q = { ...Q, legs: { R: knees(Q, 'R'), L: knees(Q, 'L') } };
+    Q = swungOver(P, o.tip, way * b);
   }
   const arms = { ...Q.arms };
   let shoulder = Q.shoulder;
@@ -176,6 +176,12 @@ export function plant(P: Pose, o: { sides?: readonly Side[]; surface: number; fi
     arms[s] = armTo({ ...Q, shoulder }, s, { hand: madd(w, fingers, BODY.forearmGrip - BODY.forearm), handDir: fingers, elbow: poleOf(Q.arms[s]), palm: [0, -1, 0] });
   }
   return { ...Q, shoulder, arms };
+}
+
+/** The body tipped so many degrees about a line across the floor (+ is up, facing it), over feet that stay where they are. */
+export function swungOver(P: Pose, tip: V3, deg: number): Pose {
+  const Q = { ...swingPose(P, tip, [0, 0, 1], deg), legs: P.legs };
+  return { ...Q, legs: { R: knees(Q, 'R'), L: knees(Q, 'L') } };
 }
 
 /** The feet stay where they were when the body swings over them: the legs, straight as they were, only turn. */
