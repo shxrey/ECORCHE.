@@ -38,7 +38,7 @@ export interface FaultSpec {
   arc?: string;
   /** the angle that shows it best, when the opening one doesn't */
   view?: { yaw: number; pitch: number };
-  /** rings show the whole time (a fault of tempo, not of position) */
+  /** rings show the whole time (a fault of tempo, or one the ringed joint itself hardly moves in) */
   always?: boolean;
 }
 
@@ -67,12 +67,16 @@ export interface Lift3D {
   bend?: boolean;
   /** what the hands do that the demo's pose doesn't say: `plant` for hands flat on something (`p`: how far through the lift, 0 the stretch to 1 the finish) */
   hold?: (P: Pose, now: { p: number; mode: string }) => Pose;
+  /** numbers under the picture that are measured another way in 3D, by their labels: an elbow over a hand that's bent back flat, to the wrist */
+  reads?: Record<string, (P: Pose) => number>;
   /** `start` is the lifter in the stretch, where a cable is at its shortest or longest */
   build: (kit: Kit, set: Group, start: Pose) => Equipment;
   /** the bar's ghost, for a mistake that moves it */
   ghost?: (kit: Kit, set: Group, glass: Material) => Equipment & { group: Group };
   /** what travels: the bar's path is drawn through it */
   travel: (P: Pose, s: Side) => V3;
+  /** its path is one long curve, so it's drawn in more pieces */
+  curved?: boolean;
   arcs: ArcSpec[];
   /** where each step's badge sits: at a moment's pose, or capping the end of the bar's path the lift starts from ('low', the stretch) or finishes at ('high') */
   marks: (((now: Pose, low: Pose, high: Pose, s: Side) => V3) | 'low' | 'high')[];
@@ -83,6 +87,8 @@ export interface Lift3D {
   plumb?: { x: number; top: number };
   /** what the picture is fitted to instead of the whole lifter, for a lift seen close up */
   fit?: V3[];
+  /** what stands on the floor rolls along it (a wheel, a ball) as the lifter moves */
+  rolls?: boolean;
   /** what else has to fit in the picture besides the lifter */
   frame?: V3[];
   /** and what's nice to have in it, on a screen wide enough (a bar's plates) */
