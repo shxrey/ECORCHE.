@@ -1,6 +1,6 @@
 # Flat demos: bugs to fix later
 
-Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 to 9, after that decision. On 30 Dec 2026 the author said the same about batch 6's nine, batch 7's five, `leg-press` and batch 8's seven. The last five rows are batch 9's.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
+Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 to 9, after that decision. On 30 Dec 2026 the author said the same about batch 6's nine, batch 7's five, `leg-press`, batch 8's seven and batch 9's five.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
 
 | Demo | What's wrong | Where | In 3D |
 |---|---|---|---|

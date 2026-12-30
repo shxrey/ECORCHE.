@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batch 8 (19 lifts) is approved, and batch 9 (15 lifts) is built and waiting for the author's review; both are on `feat/form-demo-3d-batch-8` and will be merged together. Batches 10 and 11 aren't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batches 8 and 9 (34 machine lifts) are approved too, and go live together with the pull request from `feat/form-demo-3d-batch-8`. Batches 10 and 11 aren't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 129 live in 3D (batches 0 to 7), 19 approved and not merged yet (batch 8), 15 waiting for review (batch 9), **33 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 163 approved in 3D (129 from batches 0 to 7, 34 from batches 8 and 9), **33 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -388,7 +388,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 8
 
-**Built and approved on 30 Dec 2026.** The hack squat and the pendulum squat keep the flat drawing's ankles, as built. It's merged together with batch 9.
+**Built and approved on 30 Dec 2026.** The hack squat and the pendulum squat keep the flat drawing's ankles, as built. It ships with batch 9.
 
 **Machines, lower body** (19): **`leg-press`**, `single-leg-press`, `leg-press-calf-raise`, `hack-squat`, `pendulum-squat`, `machine-v-squat`, `belt-squat`, **`leg-extension`**, `seated-leg-curl`, `lying-leg-curl`, `standing-leg-curl`, `glute-ham-raise`, `hip-abduction-machine`, `machine-glute-kickback`, `machine-hip-thrust`, `reverse-hyperextension`, **`standing-calf-raise`**†, **`seated-calf-raise`**†, `donkey-calf-raise`
 
@@ -397,7 +397,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 9
 
-**Built on 30 Dec 2026, waiting for the author's review.**
+**Built and approved on 30 Dec 2026.** It ships with batch 8.
 
 **Machines, upper body** (15): `pec-deck-fly`†, `reverse-pec-deck`†, `machine-chest-press`, `incline-machine-press`, **`machine-shoulder-press`**, `machine-lateral-raise`†, `machine-row`, `chest-supported-t-bar-row`, **`sagittal-row`**, `machine-pullover`, `machine-preacher-curl`, `machine-triceps-extension`, `machine-dip`, `assisted-pull-up`, `machine-crunch`
 

@@ -27,6 +27,7 @@ for (const width of [390, 1280]) {
       test.use({ viewport: { width, height: 844 }, colorScheme });
 
       test('the picker searches the library, plays the demos and swaps a lift in', async ({ page }) => {
+        test.slow(); // both demos play in 3D where the browser can: its first drawing takes a while with other tests running
         const picker = await swapOnPushA(page, 0);
         // the library's incline presses are among the best matches for Push A's first press
         await expect(picker.locator('section').first().getByText('Incline Barbell Bench Press')).toBeVisible();
