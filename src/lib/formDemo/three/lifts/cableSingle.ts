@@ -89,6 +89,7 @@ const raise: Lift3D = {
 };
 const crossbody: Lift3D = {
   ...raise,
+  across: true,
   ...handles({ column: { x: 18, z: -76, y: 13, reach: 22, yaw: 90, swivel: true }, sides: RIGHT, thumb: () => FORWARD }),
 };
 
@@ -119,6 +120,7 @@ const extension: Lift3D = {
   ...handles({ column: { x: 22, z: -96, y: 198, reach: 22, yaw: 90, swivel: true }, sides: RIGHT, thumb: () => FORWARD }),
   open: { yaw: 66, pitch: 7 },
   one: 'R',
+  across: true,
   travel: (P) => add(hand(P), [10, 0, 0]),
   arcs: elbows,
   marks: ['low', 'high', atElbow],
@@ -143,6 +145,7 @@ const turned: Lift3D['arcs'][number] = {
 const chop: Lift3D = {
   ...sharedHandle({ x: 36, z: -116, y: 196, reach: 22, yaw: 90, swivel: true }),
   open: { yaw: 64, pitch: 9 },
+  across: true,
   travel: hands,
   arcs: [turned],
   marks: [(P) => P.legs.R.ball, 'high', 'low'],
@@ -161,6 +164,7 @@ const pallof: Lift3D = {
   hold: (P) => PRESSED.hold(nudge(P, [6 * atChest(P), 0, 0])),
   open: { yaw: 50, pitch: 10 },
   more: [{ id: 'top', label: 'Top', yaw: 90, pitch: 80 }],
+  across: true,
   travel: hands,
   arcs: elbows,
   marks: ['low', 'high', atElbow],

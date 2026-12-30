@@ -96,6 +96,7 @@ const abduction: Lift3D = {
   more: [{ id: 'front', label: 'Front', yaw: 90, pitch: 4 }],
   one: 'R',
   grip: { ...UPRIGHT, open: { R: 'loose' } },
+  across: true,
   travel: (P) => add(ankle(P), [9, 0, 0]),
   arcs: [{ id: 'leg', label: 'Leg', at: (P) => [madd(P.legs.R.hip, [0, -1, 0], 60), P.legs.R.hip, ankle(P)], r: 52, tag: (P) => add(P.legs.R.hip, [0, -20, 24]) }],
   marks: ['low', 'high', atHip],

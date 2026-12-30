@@ -102,6 +102,11 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['dumbbell-prone'],
   ...GROUPS['dumbbell-curl'],
   ...GROUPS['dumbbell-braced'],
+  ...GROUPS['dumbbell-arms'],
+  ...GROUPS['dumbbell-raises'],
+  ...GROUPS['dumbbell-hinges'],
+  ...GROUPS['dumbbell-legs'],
+  ...GROUPS['dumbbell-carries'],
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

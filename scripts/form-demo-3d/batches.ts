@@ -298,7 +298,7 @@ export const BATCHES: Batch[] = [
       { title: 'Goblet squat', text: 'The flat drawing has the dumbbell inside the chest. Here it stands in front, 16 cm further ahead, with both palms under its top plate and the fingers up round the edge.' },
       { title: 'Calf raise', text: 'The step is under the ball of the foot, so the heel can drop below it. In the flat drawing it’s under the heel. The label on the picture is the ankle’s own angle, and “Foot angle” below is the foot against the floor, so the two differ.' },
       { title: 'A dumbbell in each hand', text: 'In this side bend mistake the free hand comes down from behind the head and holds a second dumbbell. It hangs beside the hip, where the flat drawing has it inside the hips.' },
-      { title: 'One question for you: dashed lines', text: 'Where a weight crosses the middle of the body, its dashed line was mirrored back. It’s fixed in the cross-body curl and the single-leg deadlift. Seven approved, live cable lifts still have it, most clearly the woodchop. They’re unchanged until you say.' },
+      { title: 'Dashed lines', text: 'Where a weight crosses the middle of the body, its dashed line was mirrored back. It’s fixed in the cross-body curl and the single-leg deadlift, and, after you approved this batch, in the seven cable lifts that had it, most clearly the woodchop.' },
       { title: 'Flat-demo bugs to fix later', text: 'None of the flat drawings changed. Five new rows are in docs/flat-demo-bugs.md, for your cleanup pull request.' },
     ],
   },
