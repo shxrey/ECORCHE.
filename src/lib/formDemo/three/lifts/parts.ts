@@ -18,7 +18,7 @@ export const beside =
 
 /* ---------- where a step's badge sits, when it marks a part of the body ---------- */
 
-type Mark = Exclude<Lift3D['marks'][number], string>;
+export type Mark = Exclude<Lift3D['marks'][number], string>;
 export const atHip: Mark = (P, _l, _h, s) => madd(P.legs[s].hip, P.pelvis.f, -12);
 export const atBack: Mark = (P) => madd(mix3(P.base, P.waist, 0.7), P.lumbar.f, -11);
 export const atKnee: Mark = (P, _l, _h, s) => madd(P.legs[s].knee, P.legs[s].ant, 7);

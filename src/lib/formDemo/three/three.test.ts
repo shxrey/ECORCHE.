@@ -207,6 +207,10 @@ describe('settling a pose for 3D', () => {
     const ON_A_PLATE = ['seated-cable-row', 'close-grip-row', 'flexion-row'];
     /** the whole lifter up on a step, cm: the drawing's foot swings through the floor */
     const ON_A_STEP: Record<string, number> = { 'cable-glute-kickback': 8 };
+    /** it folds these ankles further than an ankle goes, or the thighs into the ribs: here the feet are elsewhere on a plate that tilts away, by no more than this, cm */
+    const ON_A_SLED: Record<string, number> = { 'leg-press': 30, 'single-leg-press': 5 };
+    /** its kick brings the hips up and the feet with them, then drops both back in one frame: here they settle on the way down, cm */
+    const KICKED: Record<string, number> = { 'leg-extension, swing': 1 };
     for (const [k, d] of flat.entries()) {
       if (!LIFTS[d.id].hold) continue;
       const played = moments(demos[k]);
@@ -215,7 +219,7 @@ describe('settling a pose for 3D', () => {
           const by = dist(played[i].P.arms[s].h, P.arms[s].h);
           assert.ok(by < (FARTHER[`${d.id}, ${mode}`] ?? FARTHER[d.id] ?? 15), `${d.id}, ${mode}: the ${s} hand is ${by.toFixed(1)} cm from where the drawing has it`);
           const stays = ON_A_PLATE.includes(d.id) ? played[0].P : P;
-          assert.ok(dist(played[i].P.legs[s].ankle, add(stays.legs[s].ankle, [0, ON_A_STEP[d.id] ?? 0, 0])) < 1e-6, `${d.id}, ${mode}: the ${s} foot moved`);
+          assert.ok(dist(played[i].P.legs[s].ankle, add(stays.legs[s].ankle, [0, ON_A_STEP[d.id] ?? 0, 0])) < (KICKED[`${d.id}, ${mode}`] ?? ON_A_SLED[d.id] ?? 1e-6), `${d.id}, ${mode}: the ${s} foot moved`);
         }
     }
   });

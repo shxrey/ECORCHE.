@@ -72,6 +72,11 @@ const GROUPS = {
   'dumbbell-hinges': ['dumbbell-rdl', 'kickstand-rdl', 'single-leg-rdl'],
   'dumbbell-legs': ['goblet-squat', 'reverse-lunge', 'deficit-reverse-lunge', 'walking-lunge', 'split-squat', 'step-up', 'single-leg-calf-raise'],
   'dumbbell-carries': ['farmer-carry', 'suitcase-carry'],
+  'machine-press': ['leg-press', 'single-leg-press', 'leg-press-calf-raise'],
+  'machine-squat': ['hack-squat', 'pendulum-squat', 'machine-v-squat', 'belt-squat'],
+  'machine-curl': ['leg-extension', 'seated-leg-curl', 'lying-leg-curl', 'standing-leg-curl'],
+  'machine-hips': ['glute-ham-raise', 'hip-abduction-machine', 'machine-glute-kickback', 'machine-hip-thrust', 'reverse-hyperextension'],
+  'machine-calves': ['standing-calf-raise', 'seated-calf-raise', 'donkey-calf-raise'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;

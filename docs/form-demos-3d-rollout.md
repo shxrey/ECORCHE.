@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 (82 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`). Batches 6 and 7 (47 lifts) are approved too, and go live together with the pull request from `feat/form-demo-3d-batch-6`. Batches 8 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batch 8 (19 lifts) is built and waiting for the author's review on `feat/form-demo-3d-batch-8`. Batches 9 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 129 approved in 3D (82 from batches 0 to 5, 47 from batches 6 and 7), **67 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 129 live in 3D (batches 0 to 7), 19 waiting for review (batch 8), **48 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -27,7 +27,7 @@ The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`
 | 10 | Smith machine (8), Trap bar and kettlebell (3) | 11 | 0 | 174 |
 | 11 | Bodyweight, on a bar (9), Bodyweight, floor and pads (13) | 22 | 1 | 196 |
 
-The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, and batch 7 makes it 30.
+The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, batch 7 makes it 30, and batch 8 makes it 34.
 
 ## Batch 0: groundwork
 
@@ -227,6 +227,27 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - `turns: true` is for arms that alternate: the path is the right arm's own rep.
 - A loose or flat hand can curl its fingers (`grip.curl`), and toes a lift has bent stay bent on the 3D foot.
 
+## Found in batch 8
+
+**In flat drawings that are live now** (none changed; seven new rows in [flat-demo-bugs.md](flat-demo-bugs.md)): ankles that fold too far, a jump in the leg extension's "Kicking it up", forearms and hands that pass through things, a pendulum that stretches, and a hip number that never says "fully extended".
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `leg-press`: the plate is tilted 20° away and the feet are 19 cm lower on it (24 cm in "Heels lifting"). The knees bend exactly as before, and the hips close to 56° instead of 38°, so the right form is no longer marked wrong.
+- `single-leg-press`: the plate is tilted 22° away, the foot 4 cm from where it was, so the ankle folds 34° instead of 61°. Only the working leg lights.
+- `glute-ham-raise`: one forearm lies over the other, the hands up to 14 cm from where they were.
+- `hip-abduction-machine`: the hands hold handles beside the seat, 13 cm further back, clear of the thighs.
+- `seated-leg-curl`: the handles are on the thigh pad, 12 cm nearer, so the hands stay on them when the lifter leans back too.
+- `leg-extension`, "Kicking it up": the hips rise 5 cm and settle again on the way down, over hands that stay on their handles.
+- `lying-leg-curl`, "Hips lifting": the hands stay on their bar.
+- The calf raises have the toes flat on the block.
+
+**For later batches**
+
+- `lifts/machines.ts` is the machines' kit: `riding` (a sled, a lever or a pad that moves with the lifter in one piece), `backrest` (rests on the hips and the shoulder blades of the 3D body), `pad`, `padFrom`, `roller`, `lever` (a roller on an arm that turns about a joint), `yoke` (shoulder pads), `footplate`, `base`, `loaded` (weight plates on pegs) and `stackBeside` (a weight stack that rises with the lever). Batch 9's machines can use all of it.
+- `lit: 'R'` lights one side only, where the flat drawing does and the demo doesn't say so.
+- The upper body's machines will want handles on levers: `riding` carries them, and `hold` keeps the hands on the lever's own arc (see `standing-calf-raise`).
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -328,7 +349,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 6
 
-**Built and approved on 30 Dec 2026.** It ships with batch 7.
+**Built and approved on 30 Dec 2026**, and live since that day.
 
 **Dumbbells with a bench** (25): `dumbbell-fly`, `incline-dumbbell-fly`†, `concentration-curl`, `dumbbell-preacher-curl`, **`hammer-preacher-curl`**†, `incline-dumbbell-curl`, `spider-curl`, `prone-y-raise`, `dumbbell-bench-press`, **`incline-db-press`**, `low-incline-dumbbell-press`, `chest-supported-dumbbell-row`, `dumbbell-row`, `rear-delt-row`, `bulgarian-split-squat`, `dumbbell-pullover`†, `prone-t-raise`, `kelso-shrug`, `dumbbell-kickback`, `dumbbell-overhead-extension`†, `lying-dumbbell-extension`, `arnold-press`, **`db-shoulder-press`**, `dumbbell-wrist-curl`, `dumbbell-wrist-extension`
 
@@ -337,7 +358,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 7
 
-**Built and approved on 30 Dec 2026.** It ships with batch 6.
+**Built and approved on 30 Dec 2026**, and live since that day.
 
 **Dumbbells, standing** (22): `farmer-carry`, `suitcase-carry`, `cross-body-hammer-curl`, `dumbbell-curl`, `hammer-curl`, `zottman-curl`, `dumbbell-front-raise`†, **`dumbbell-rdl`**†, `kickstand-rdl`, `single-leg-rdl`, `dumbbell-lateral-raise`†, `lean-away-lateral-raise`, `deficit-reverse-lunge`, `reverse-lunge`, `split-squat`†, `step-up`, `walking-lunge`, `bent-over-reverse-fly`, **`dumbbell-shrug`**, `dumbbell-side-bend`, `goblet-squat`, `single-leg-calf-raise`
 
@@ -345,6 +366,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Watch: The lunges and carries move the feet: the camera frames the whole step.
 
 ### Batch 8
+
+**Built on 30 Dec 2026, waiting for the author's review.**
 
 **Machines, lower body** (19): **`leg-press`**, `single-leg-press`, `leg-press-calf-raise`, `hack-squat`, `pendulum-squat`, `machine-v-squat`, `belt-squat`, **`leg-extension`**, `seated-leg-curl`, `lying-leg-curl`, `standing-leg-curl`, `glute-ham-raise`, `hip-abduction-machine`, `machine-glute-kickback`, `machine-hip-thrust`, `reverse-hyperextension`, **`standing-calf-raise`**†, **`seated-calf-raise`**†, `donkey-calf-raise`
 
