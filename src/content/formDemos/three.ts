@@ -131,6 +131,10 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['machine-rows'],
   ...GROUPS['machine-flyes'],
   ...GROUPS['machine-arms'],
+  ...GROUPS['smith-press'],
+  ...GROUPS['smith-legs'],
+  ...GROUPS['hex-bar'],
+  ...GROUPS.kettlebell,
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));
