@@ -57,6 +57,8 @@ export interface Lift3D {
   grip: Grip;
   /** the side that works, when only one does: what's measured, marked and drawn stays on it wherever it's seen from */
   one?: Side;
+  /** the only side whose muscles light, where the drawing leaves the resting one dark and the demo doesn't say so */
+  lit?: Side;
   /** its path crosses the body's middle, or runs down the other side, so it's drawn just where it goes: the nearer hand's own, if `travel` gives each hand one (else the right side's path is kept on the near side) */
   across?: boolean;
   /** the arms take turns, the right one first: its path is its own rep, not the wait while the other works */

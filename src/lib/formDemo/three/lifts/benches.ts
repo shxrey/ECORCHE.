@@ -10,7 +10,7 @@ import type { Kit } from '../gear';
  */
 
 /** a foot across the floor, with a rubber cap at each end */
-function foot(kit: Kit, g: Object3D, x: number, w: number) {
+export function foot(kit: Kit, g: Object3D, x: number, w: number) {
   kit.beam([x, 3, -w / 2], [x, 3, w / 2], 6, 5, kit.frame, g);
   for (const k of [-1, 1]) kit.box([x, 2.8, (k * w) / 2], [6.6, 5.6, 2.4], 0.8, kit.rubber, g);
 }
