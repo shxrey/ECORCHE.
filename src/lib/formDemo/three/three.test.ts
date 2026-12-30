@@ -208,8 +208,10 @@ describe('settling a pose for 3D', () => {
     };
     /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */
     const ON_A_PLATE = ['seated-cable-row', 'close-grip-row', 'flexion-row'];
-    /** the whole lifter up on a step, cm: the drawing's foot swings through the floor */
-    const ON_A_STEP: Record<string, number> = { 'cable-glute-kickback': 8 };
+    /** the whole lifter higher than drawn, cm: up on a step or on higher bars, where the drawing's feet go through the floor, or resting on the floor or a mat with a thicker 3D body; the sissy squat's toes come down to the floor */
+    const HIGHER: Record<string, number> = { 'cable-glute-kickback': 8, 'triceps-dip': 8, 'ab-wheel-rollout': 2.6, 'lying-leg-raise': 3, 'sissy-squat': -5 };
+    /** hanging from a bar, the feet in the air: the body swings back so the bar clears the face, or the legs stop where the toes meet it, by no more than this, cm */
+    const HANGING: Record<string, number> = { 'weighted-pull-up': 6.1, 'chin-up': 6.6, 'toes-to-bar': 10.6 };
     /** it folds these ankles further than an ankle goes, or the thighs into the ribs: here the feet are elsewhere on a plate that tilts away, by no more than this, cm */
     const ON_A_SLED: Record<string, number> = { 'leg-press': 30, 'single-leg-press': 5 };
     /** its kick brings the hips up and the feet with them, then drops both back in one frame: here they settle on the way down, cm */
@@ -225,7 +227,7 @@ describe('settling a pose for 3D', () => {
           assert.ok(by < (FARTHER[`${d.id}, ${mode}`] ?? FARTHER[d.id] ?? 15), `${d.id}, ${mode}: the ${s} hand is ${by.toFixed(1)} cm from where the drawing has it`);
           const stays = ON_A_PLATE.includes(d.id) ? played[0].P : P;
           const off = ON_RAILS[`${d.id}, ${mode}`];
-          assert.ok(dist(played[i].P.legs[s].ankle, add(stays.legs[s].ankle, [off ?? 0, ON_A_STEP[d.id] ?? 0, 0])) < (KICKED[`${d.id}, ${mode}`] ?? ON_A_SLED[d.id] ?? (off ? 0.02 : 1e-6)), `${d.id}, ${mode}: the ${s} foot moved`);
+          assert.ok(dist(played[i].P.legs[s].ankle, add(stays.legs[s].ankle, [off ?? 0, HIGHER[d.id] ?? 0, 0])) < (KICKED[`${d.id}, ${mode}`] ?? ON_A_SLED[d.id] ?? HANGING[d.id] ?? (off ? 0.02 : 1e-6)), `${d.id}, ${mode}: the ${s} foot moved`);
         }
     }
   });

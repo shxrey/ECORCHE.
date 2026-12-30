@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 9 (163 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`, and [pull request 36](https://github.com/shxrey/ECORCHE./pull/36), `437bdb7`). Batch 10 (11 lifts) is built and approved on `feat/form-demo-3d-batch-10`, and isn't merged yet. Batch 11 isn't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 9 (163 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`, and [pull request 36](https://github.com/shxrey/ECORCHE./pull/36), `437bdb7`). Batch 10 (11 lifts) is built and approved on `feat/form-demo-3d-batch-10`, and isn't merged yet. Batch 11 (22 lifts), the last, is built on the same branch and waits for the author's review: with it, all 196 demos have a 3D version.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 174 approved in 3D (163 of them live, and batch 10's 11 not merged yet), **22 not started** (batch 11). (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos, all built in 3D: 174 approved (163 of them live, and batch 10's 11 not merged yet), **22 waiting for review** (batch 11). (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -290,6 +290,30 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - **A speck on the 3D pictures, fixed:** a lift without a mid-foot line still had that line's label ("MID-FOOT") parked at the picture's top-left corner, where its lower edge showed as three tiny marks. The author asked for it to go, on every lift. `hud.ts` now hides the label until it has a line to stand under, and a browser test checks both cases. Nothing else about the live lifts changed.
 - **Measuring speed on this laptop:** Windows moves a test browser to the processor's slow cores while another program is in use, which halves every number. Keep the test browser on the fast ones (logical processors 0 to 7). Batch 9's lifts read 50 to 54 fps without that and 95 to 99 with it.
 
+## Found in batch 11
+
+**In flat drawings that are live now** (none changed; eleven new rows in [flat-demo-bugs.md](flat-demo-bugs.md)): the pull-up bar through the nose, toes that run past the bar, feet under the floor, folded arms through each other, and five numbers whose words never show or say the wrong thing.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `weighted-pull-up`, `chin-up`: the body swings back 6 to 6.5 cm as the face reaches the bar, so the bar passes in front of it. `neutral-grip-pull-up` moves exactly as drawn, but its crossbar is ahead of the face, not behind the head.
+- `toes-to-bar`: the legs stop 7° sooner and the feet flex over the bar, so the toes meet it. Not in "Knees bending", where they never get there.
+- `push-up`, `diamond-push-up`, `bench-dip`: a hand flat on something bends back at the wrist, so a straight arm ends a few cm sooner. The body comes up 3° less at the top (3.5° in the diamond push-up), and the elbow is measured to the wrist. The push-up's number reads 61 to 164° (54 to 165° in the drawing), the diamond's 68 to 163° (60 to 178°) and the bench dip's 56 to 164° (44 to 149°).
+- `triceps-dip`: the bars and the lifter are 8 cm higher, so the toes clear the floor.
+- `ab-wheel-rollout`, `lying-leg-raise`: the knees rest on the floor and the hips on a mat with the hands under them, 2.6 and 3 cm higher.
+- `stability-ball-leg-curl`: the head rests on the floor, chin tucked. The ball rolls without sliding.
+- `nordic-curl`: the hands open flat on the floor to catch the body.
+- `sissy-squat`: the balls of the feet are on the floor (5 cm above it in the drawing), one hand holds a post and the other is on the hip.
+- `back-extension`: the arms are crossed high, a hand on each shoulder. Folded lower, as drawn, the forearms would go into the pad. In "Pad too high" the pad really is higher, on the belly.
+
+**How it's built**
+
+- `lifts/bodyweight.ts` is what they share: the pull-up station, the dip bars, the belt with its plate, the mat, and `lower` (the body coming up a little less, over its feet).
+- Six new files, 3.4 to 8.5 KB each, loaded one at a time. The main 3D download is still 220 KB. All 22 run at 101 to 103 fps at 4× slowdown, the same as batch 1's front squat beside them.
+- Two new options in `lift.ts`: `rolls`, for a wheel or a ball that travels along the floor, and `reads`, for a number measured another way in 3D.
+- **Red rings that hardly showed:** a ring fades in as its joint strays from the right form. In four mistakes the ringed joint stays put while the body moves around it (the chest dip's "Shoulders rolling up", the reverse Nordic's "Folding at the hips", the incline crunch's "Dropping the legs" and the decline crunch's "Sitting up"), so those rings show the whole time (`always`).
+- **A new check:** what rolls turns exactly as far as it travels, never sliding. The check that nothing on the floor slides leaves those two lifts' wheel and ball to it.
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -441,6 +465,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 11
 
+**Built on 30 Dec 2026, waiting for the author's review.** Not merged, so not live.
+
 **Bodyweight, on a bar** (9): `weighted-pull-up`†, `chin-up`†, `neutral-grip-pull-up`, `inverted-row`, `hanging-knee-raise`, **`hanging-leg-raise`**, `toes-to-bar`, `weighted-chest-dip`, `triceps-dip`
 
 - Equipment: Pull-up bar, dip bars, belt and plate.
@@ -449,7 +475,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 **Bodyweight, floor and pads** (13): `push-up`, `diamond-push-up`, `ab-wheel-rollout`, `lying-leg-raise`, `bench-dip`, `single-leg-hip-thrust`, `incline-reverse-crunch`, `weighted-decline-crunch`, `back-extension`, `reverse-nordic`, `nordic-curl`, `sissy-squat`, `stability-ball-leg-curl`
 
 - Equipment: Mat, decline bench, back-extension pad, ball, ab wheel.
-- Watch: Open hands flat on the floor: the mannequin only makes fists today.
+- Watch: Open hands flat on the floor.
 
 ## How each batch runs
 
