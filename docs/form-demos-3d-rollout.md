@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 (82 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`). Batch 6 (25 lifts) is approved, and Batch 7 (22 lifts) is built and waits for the author's review: both are on a local branch, `feat/form-demo-3d-batch-6`, to ship together. Batches 8 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 5 (82 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`). Batches 6 and 7 (47 lifts) are approved too, and go live together with the pull request from `feat/form-demo-3d-batch-6`. Batches 8 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 82 live in 3D, 25 approved on the branch (batch 6), 22 waiting for review (batch 7), **67 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 129 approved in 3D (82 from batches 0 to 5, 47 from batches 6 and 7), **67 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -205,9 +205,9 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ## Found in batch 7
 
-**Still for the author to decide**
+**Decided by the author on 30 Dec 2026, done on the same branch**
 
-- **Dashed lines mirrored at the middle of the body (approved and live):** the overlay draws a path on the side nearer the camera, so where a weight crosses the middle the line bounces back instead of following it. Seven approved lifts have it: clearest in `cable-woodchop` (a V that misses the hands at the top) and `pallof-press` ("Turning toward the cable"), by 3 to 9 cm in `cable-hip-abduction`, `crossbody-lateral-raise`, `crossbody-cable-extension`, `cable-y-raise` and `reverse-cable-crossover`. Batch 7's two (`cross-body-hammer-curl` and `single-leg-rdl`) say `across: true` and are drawn where they go. `lifts.test.ts` now fails a new lift that has it; the seven are listed there (`MIRRORED`). For the three with `one: 'R'` the fix is that same line. The other four need the line drawn for whichever side is near.
+- **Dashed lines mirrored at the middle of the body:** the overlay kept a path on the side nearer the camera, so where a weight crosses the middle the line bounced back instead of following it. Seven approved cable lifts had it: clearest in `cable-woodchop` (a V that missed the hands at the top) and `pallof-press` ("Turning toward the cable"), by 3 to 9 cm in `cable-hip-abduction`, `crossbody-lateral-raise`, `crossbody-cable-extension`, `cable-y-raise` and `reverse-cable-crossover`. They and batch 7's two (`cross-body-hammer-curl` and `single-leg-rdl`) now say `across: true`, and the line is drawn where the weight goes. Where each hand has its own (`cable-y-raise`, `reverse-cable-crossover`), the nearer hand's shows. `lifts.test.ts` fails a lift that needs `across` and doesn't say so.
 
 **In flat drawings that are live now** (none changed; added to [flat-demo-bugs.md](flat-demo-bugs.md)): the calf raise's step is under the heel, the goblet squat's dumbbell is inside the chest, the single-leg deadlift's free toes go under the floor, and two mistakes run a dumbbell through the hips or thigh.
 
@@ -328,7 +328,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 6
 
-**Built and approved on 30 Dec 2026.** Not pushed yet: it ships with batch 7.
+**Built and approved on 30 Dec 2026.** It ships with batch 7.
 
 **Dumbbells with a bench** (25): `dumbbell-fly`, `incline-dumbbell-fly`†, `concentration-curl`, `dumbbell-preacher-curl`, **`hammer-preacher-curl`**†, `incline-dumbbell-curl`, `spider-curl`, `prone-y-raise`, `dumbbell-bench-press`, **`incline-db-press`**, `low-incline-dumbbell-press`, `chest-supported-dumbbell-row`, `dumbbell-row`, `rear-delt-row`, `bulgarian-split-squat`, `dumbbell-pullover`†, `prone-t-raise`, `kelso-shrug`, `dumbbell-kickback`, `dumbbell-overhead-extension`†, `lying-dumbbell-extension`, `arnold-press`, **`db-shoulder-press`**, `dumbbell-wrist-curl`, `dumbbell-wrist-extension`
 
@@ -337,7 +337,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 7
 
-**Built on 30 Dec 2026, waiting for the author's review.**
+**Built and approved on 30 Dec 2026.** It ships with batch 6.
 
 **Dumbbells, standing** (22): `farmer-carry`, `suitcase-carry`, `cross-body-hammer-curl`, `dumbbell-curl`, `hammer-curl`, `zottman-curl`, `dumbbell-front-raise`†, **`dumbbell-rdl`**†, `kickstand-rdl`, `single-leg-rdl`, `dumbbell-lateral-raise`†, `lean-away-lateral-raise`, `deficit-reverse-lunge`, `reverse-lunge`, `split-squat`†, `step-up`, `walking-lunge`, `bent-over-reverse-fly`, **`dumbbell-shrug`**, `dumbbell-side-bend`, `goblet-squat`, `single-leg-calf-raise`
 

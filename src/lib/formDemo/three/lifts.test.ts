@@ -301,12 +301,17 @@ describe('every 3D lift’s picture', () => {
       }
   });
 
-  /** approved with the line mirrored where it crosses the middle: they change only with the author's yes */
-  const MIRRORED = ['cable-hip-abduction', 'crossbody-lateral-raise', 'crossbody-cable-extension', 'cable-woodchop', 'pallof-press', 'cable-y-raise', 'reverse-cable-crossover'];
   test('draws a weight’s path where it goes, past the middle of the body too', () => {
-    for (const { demo, lift } of lifts)
-      if (!lift.across && !MIRRORED.includes(demo.id))
-        for (const { at, P } of moments(demo, 24)) assert.ok(lift.travel(P, 'R')[2] > -0.5, `${at}: the path crosses the middle, so the lift needs \`across\``);
+    for (const { demo, lift } of lifts) {
+      if (!lift.across) for (const { at, P } of moments(demo, 24)) assert.ok(lift.travel(P, 'R')[2] > -0.5, `${at}: the path crosses the middle, so the lift needs \`across\``);
+      // seen from the left, the line runs through what the left hand holds, or the one thing both hands do
+      const { path, left } = overlayOf(demo, lift);
+      assert.equal(!!left, !!lift.across && !lift.one, demo.id);
+      if (!left) continue;
+      const ends = [demo.pose(1, 'right', 'top'), demo.pose(0, 'right', 'pause')];
+      for (const [s, lines] of [['R', path], ['L', left.path]] as const)
+        ends.forEach((P, i) => assert.ok(dist(i ? lines[0][lines[0].length - 1] : lines[0][0], lift.travel(P, s)) < 0.5, `${demo.id}: the ${s} line misses the ${i ? 'low' : 'high'} end`));
+    }
   });
 
   test('measures a joint as the number under it does, in the right form and in every mistake', () => {
