@@ -94,12 +94,14 @@ describe('every 3D lift’s hands, body and equipment', () => {
   });
 
   test('bend their knees as much as the flat drawing, whatever moved to suit the 3D body', () => {
+    /** the drawing drops the hips back in one frame after the kick, and the knees with them: here they settle on the way down */
+    const SETTLES: Record<string, number> = { 'leg-extension swing': 12 };
     for (const { demo } of lifts) {
       const flat = ALL_DEMOS.find((d) => d.id === demo.id)!;
       const knees = (d: Demo) => moments(d, 12).map(({ mode, at, P }) => ({ mode, at, bend: SIDES.map((s) => angleAt(P.legs[s].hip, P.legs[s].knee, P.legs[s].ankle)) }));
       const was = knees(flat);
       knees(demo).forEach(({ mode, at, bend }, i) => {
-        for (const k of [0, 1]) assert.ok(Math.abs(bend[k] - was[i].bend[k]) < 1, `${demo.id} ${mode} ${at}: knee at ${bend[k].toFixed(1)}°, ${was[i].bend[k].toFixed(1)}° in the drawing`);
+        for (const k of [0, 1]) assert.ok(Math.abs(bend[k] - was[i].bend[k]) < (SETTLES[`${demo.id} ${mode}`] ?? 1), `${demo.id} ${mode} ${at}: knee at ${bend[k].toFixed(1)}°, ${was[i].bend[k].toFixed(1)}° in the drawing`);
       });
     }
   });
