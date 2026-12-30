@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, expand, openPage } from './helpers';
+import { card, expand, openPage, withoutWebGL } from './helpers';
 
 /**
  * The live 3D stage (src/lib/formDemo/three/) that some lifts' form demos
@@ -109,12 +109,7 @@ test('a lift with one handle on a cable plays in 3D, and rings its mistake', asy
 });
 
 test('without WebGL the flat drawing plays instead', async ({ page }) => {
-  await page.addInitScript(() => {
-    const own = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
-      return kind.startsWith('webgl') ? null : own.call(this, kind, o);
-    } as typeof HTMLCanvasElement.prototype.getContext;
-  });
+  await withoutWebGL(page);
   await openSquat(page);
   await expect(player(page).getByRole('img')).toHaveCount(2);
   await expect(player(page).locator('.fd-view path').first()).toBeAttached();

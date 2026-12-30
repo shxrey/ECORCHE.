@@ -201,6 +201,9 @@ describe('settling a pose for 3D', () => {
       'goblet-squat': 17, // the 3D chest is deeper, and the palms go under the plate
       'dumbbell-side-bend, both': 34, // it hangs the second dumbbell inside the hips: here it's beside them
       'suitcase-carry, away': 18, // the same, with the only one
+      'pec-deck-fly, bent': 18, // it runs the fists through each other: here they stop side by side
+      'sagittal-row': 20, // it ends the row with the fist in the belly: here it's beside the ribs
+      'sagittal-row, twist': 21, // and lets the resting hand slide off its handle: here it holds on
       'dumbbell-row, flare': 23, // it folds the elbow shut, the dumbbell in the shoulder: here it hangs under the elbow
     };
     /** it draws these feet pressed on an upright plate, the heels under the floor: here they're higher, on a sloping one, and just as still */

@@ -77,6 +77,11 @@ const GROUPS = {
   'machine-curl': ['leg-extension', 'seated-leg-curl', 'lying-leg-curl', 'standing-leg-curl'],
   'machine-hips': ['glute-ham-raise', 'hip-abduction-machine', 'machine-glute-kickback', 'machine-hip-thrust', 'reverse-hyperextension'],
   'machine-calves': ['standing-calf-raise', 'seated-calf-raise', 'donkey-calf-raise'],
+  'machine-push': ['machine-chest-press', 'incline-machine-press', 'machine-shoulder-press', 'machine-dip'],
+  'machine-pull': ['assisted-pull-up', 'machine-pullover'],
+  'machine-rows': ['machine-row', 'sagittal-row', 'chest-supported-t-bar-row'],
+  'machine-flyes': ['pec-deck-fly', 'reverse-pec-deck', 'machine-lateral-raise'],
+  'machine-arms': ['machine-preacher-curl', 'machine-triceps-extension', 'machine-crunch'],
 } as const;
 
 export type LiftGroup = keyof typeof GROUPS;
@@ -112,6 +117,11 @@ export const APPROVED_3D: ReadonlySet<string> = new Set([
   ...GROUPS['dumbbell-hinges'],
   ...GROUPS['dumbbell-legs'],
   ...GROUPS['dumbbell-carries'],
+  ...GROUPS['machine-press'],
+  ...GROUPS['machine-squat'],
+  ...GROUPS['machine-curl'],
+  ...GROUPS['machine-hips'],
+  ...GROUPS['machine-calves'],
 ]);
 const REVIEWING = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_FORM_DEMO_DRAFTS === '1';
 export const IN_3D: ReadonlySet<string> = new Set([...GROUP_3D.keys()].filter((id) => REVIEWING || APPROVED_3D.has(id)));

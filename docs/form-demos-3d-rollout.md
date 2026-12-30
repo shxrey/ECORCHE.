@@ -1,12 +1,12 @@
 # 3D form demos: rollout plan for the other 192
 
-Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batch 8 (19 lifts) is built and waiting for the author's review on `feat/form-demo-3d-batch-8`. Batches 9 to 11 aren't started.** Each batch is pushed and merged only when the author says so.
+Written 29 Dec 2026, on `feat/form-demo-3d-prototype` (`955daa6`). The author approved the order of the batches the same day. **Batches 0 to 7 (129 lifts) are approved, merged and live on ecorche.app since 30 Dec 2026 ([pull request 34](https://github.com/shxrey/ECORCHE./pull/34), `a45c439`, and [pull request 35](https://github.com/shxrey/ECORCHE./pull/35), `8f6d8b0`). Batch 8 (19 lifts) is approved, and batch 9 (15 lifts) is built and waiting for the author's review; both are on `feat/form-demo-3d-batch-8` and will be merged together. Batches 10 and 11 aren't started.** Each batch is pushed and merged only when the author says so.
 
 The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`) came back from the author's review as "Looks great", and passed on the author's phone: "smooth while playing & orbiting". The phone's model and frame rate were left blank both times, so they still need recording here: **phone: ____, ____ fps**. (Batch 0's phone test passed too, also with those two left blank.)
 
 ## In short
 
-- 196 demos: 129 live in 3D (batches 0 to 7), 19 waiting for review (batch 8), **48 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
+- 196 demos: 129 live in 3D (batches 0 to 7), 19 approved and not merged yet (batch 8), 15 waiting for review (batch 9), **33 not started**. (The whole 192 have 582 step badges to place and 420 mistakes to ring.)
 - Movements, tempo, steps, mistakes and words stay exactly as they are. Each lift only gains a 3D definition: its equipment, badge spots, angles and rings.
 - The mannequin already has all 29 muscles these lifts light, and none lights more than 5 at once (it can light 8).
 - **One groundwork batch, then 11 batches of 11 to 25 lifts, grouped by equipment**, so each piece of equipment is built once and reused straight away.
@@ -27,7 +27,7 @@ The four prototypes (`bench-press`, `back-squat`, `wide-pulldown`, `barbell-rdl`
 | 10 | Smith machine (8), Trap bar and kettlebell (3) | 11 | 0 | 174 |
 | 11 | Bodyweight, on a bar (9), Bodyweight, floor and pads (13) | 22 | 1 | 196 |
 
-The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, batch 7 makes it 30, and batch 8 makes it 34.
+The order puts the program's own lifts early: 33 of its 37 demos are still flat, and the three cable batches hold 17 of them. After batch 5, 25 of the 37 are in 3D; batch 6 makes it 28, batch 7 makes it 30, batch 8 makes it 34, and batch 9 makes it 36.
 
 ## Batch 0: groundwork
 
@@ -248,6 +248,27 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - `lit: 'R'` lights one side only, where the flat drawing does and the demo doesn't say so.
 - The upper body's machines will want handles on levers: `riding` carries them, and `hold` keeps the hands on the lever's own arc (see `standing-calf-raise`).
 
+## Found in batch 9
+
+**In flat drawings that are live now** (none changed; five new rows in [flat-demo-bugs.md](flat-demo-bugs.md)): hands that finish inside the belly in two rows, levers that stretch in three machines, fists that pass through each other in the pec deck's "Pressing it", and a resting hand that slides off its handle.
+
+**What changed from the flat drawing's own pose** (only in 3D, through each lift's `hold`)
+
+- `chest-supported-t-bar-row`: the grips are 13 cm further out, so the hands finish beside the ribs. The lever turns about an axle low behind the feet, with the plates out in front.
+- `sagittal-row`: the fist finishes beside the ribs, 19 cm further out, on a lever hung from above. The resting hand never leaves its handle.
+- `pec-deck-fly`, "Pressing it": the fists stop side by side.
+- `machine-crunch`: the hands are 9 cm further forward, clear of the chest roller's rods.
+- `machine-lateral-raise`: the handles turn with the arms, so the palms face down at the top.
+- `reverse-pec-deck`: the hands stay level, up to 5 cm from the drawing.
+- `incline-machine-press`: the hands follow the arc of one lever, up to 4 cm from the drawing.
+- `sagittal-row`'s 3D angle is called "Elbow bend", because "Elbow" under the drawing is a distance in cm.
+
+**For later batches**
+
+- `lifts/swings.ts` is for handles on levers: `axleFor` gives the axle, near a point you choose, that carries a handle from its start to its finish; `swung` keeps both hands on their handles' circle; `housing` and `stool` are the axle's bearing and the seat. `headrest` is a small pad of its own, since a back pad as high as the head would go into it.
+- **A new check:** at least one of a mistake's rings has to show from the angle the mistake turns to. The lateral raise's two mistakes had both rings hidden, because its handles were in front of the shoulders and elbows. It now turns to a view from higher up. All the earlier lifts passed.
+- A mistake whose joint is behind the hands needs a `view` from the side or from above.
+
 ## Badges that bunch up
 
 **In the four prototypes, before batch 0** (measured on the real page: every step and view, phone and desktop, 90 states): badges never overlap; the smallest gap is 5 px. Three bunch together in two places, both on a phone:
@@ -367,7 +388,7 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 
 ### Batch 8
 
-**Built on 30 Dec 2026, waiting for the author's review.**
+**Built and approved on 30 Dec 2026.** The hack squat and the pendulum squat keep the flat drawing's ankles, as built. It's merged together with batch 9.
 
 **Machines, lower body** (19): **`leg-press`**, `single-leg-press`, `leg-press-calf-raise`, `hack-squat`, `pendulum-squat`, `machine-v-squat`, `belt-squat`, **`leg-extension`**, `seated-leg-curl`, `lying-leg-curl`, `standing-leg-curl`, `glute-ham-raise`, `hip-abduction-machine`, `machine-glute-kickback`, `machine-hip-thrust`, `reverse-hyperextension`, **`standing-calf-raise`**†, **`seated-calf-raise`**†, `donkey-calf-raise`
 
@@ -375,6 +396,8 @@ No new lifts. It makes the other batches quick and keeps phones fast.
 - Watch: The longest to build. In most, the path follows the feet or hips.
 
 ### Batch 9
+
+**Built on 30 Dec 2026, waiting for the author's review.**
 
 **Machines, upper body** (15): `pec-deck-fly`†, `reverse-pec-deck`†, `machine-chest-press`, `incline-machine-press`, **`machine-shoulder-press`**, `machine-lateral-raise`†, `machine-row`, `chest-supported-t-bar-row`, **`sagittal-row`**, `machine-pullover`, `machine-preacher-curl`, `machine-triceps-extension`, `machine-dip`, `assisted-pull-up`, `machine-crunch`
 

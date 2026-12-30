@@ -135,3 +135,13 @@ export async function confirmDialog(page: Page) {
   await dialog.getByRole('button', { name: 'Confirm' }).click();
   await expect(dialog).not.toHaveClass(/open/);
 }
+
+/** A browser that can't draw 3D: every form demo then plays as its flat drawing. Call it before the page opens. */
+export async function withoutWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
+      return kind.startsWith('webgl') ? null : own.call(this, kind, o);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
