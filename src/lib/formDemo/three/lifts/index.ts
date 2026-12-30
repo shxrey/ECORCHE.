@@ -32,6 +32,11 @@ export const FILES: Record<LiftGroup, () => Promise<{ LIFTS: Record<string, Lift
   'machine-curl': () => import('./machineCurl'),
   'machine-hips': () => import('./machineHips'),
   'machine-calves': () => import('./machineCalves'),
+  'machine-push': () => import('./machinePush'),
+  'machine-pull': () => import('./machinePull'),
+  'machine-rows': () => import('./machineRows'),
+  'machine-flyes': () => import('./machineFlyes'),
+  'machine-arms': () => import('./machineArms'),
 };
 
 export async function loadLift(id: string): Promise<Lift3D> {

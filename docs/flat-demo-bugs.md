@@ -1,6 +1,6 @@
 # Flat demos: bugs to fix later
 
-Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 to 7, after that decision. On 30 Dec 2026 the author said the same about batch 6's nine, batch 7's five and `leg-press`. The last seven rows are batch 8's.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
+Mistakes in the flat (2D) form demos that are live now, found while building the 3D ones. The author decided on 29 Dec 2026 to leave them on `main` for now, and to fix them together in a cleanup pull request later. (The rows from `cable-crossover` on were found in batches 5 to 9, after that decision. On 30 Dec 2026 the author said the same about batch 6's nine, batch 7's five, `leg-press` and batch 8's seven. The last five rows are batch 9's.) A fix changes a published demo, so it goes back to a draft until it's checked again (`docs/form-demos.md`).
 
 | Demo | What's wrong | Where | In 3D |
 |---|---|---|---|
@@ -41,3 +41,8 @@ Mistakes in the flat (2D) form demos that are live now, found while building the
 | `hip-abduction-machine` | The hands hold on where the thighs open to, so the two run into each other. | `libraryBatch5Machines.ts` | The handles are beside the seat, 13 cm further back |
 | `machine-hip-thrust`, `smith-hip-thrust`, `single-leg-hip-thrust`, `machine-glute-kickback`, `reverse-hyperextension` | At a full rep the hip number reaches 154 to 167°, so its "fully extended" or "straight" (over 168°) never shows. In the hip thrusts it also falls by 2 to 5° at the very top. | `libraryBatch8Glutes.ts` | Says the same |
 | `reverse-hyperextension` | The pendulum's arm stretches from 69 to 95 cm as the legs come up. | `libraryBatch8Glutes.ts` | Two arms of one length turn in line with the hips |
+| `chest-supported-t-bar-row` | The hands finish inside the belly and the pad, and the lever stretches from 107 to 153 cm. | `libraryBack.ts` | The grips are 13 cm further out, beside the ribs, on a lever of one length |
+| `sagittal-row` | The fist finishes in the belly, the lever stretches from 36 to 79 cm, and "Elbow out" goes below zero (-12°) at the squeeze. | `rows.ts` | The fist finishes beside the ribs, on a lever of one length, and the number stays above zero in the right form |
+| `sagittal-row` | In "Twisting off the pad" the resting hand slides 18 cm away from where its handle was. | `rows.ts` | It stays on its handle, which doesn't move |
+| `pec-deck-fly` | In "Pressing it" the fists pass through each other. | `libraryChest.ts` | They stop side by side |
+| `incline-machine-press` | The levers stretch from 85 to 96 cm. | `libraryChest3.ts` | One length |

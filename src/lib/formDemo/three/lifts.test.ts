@@ -200,6 +200,7 @@ class Fake {
   }
   get offsetWidth(): number {
     if (this.classes.has('fd3-badge')) return this.classes.has('on') ? Math.round(34 + this.children[1].textContent.length * 6.4) : 24;
+    if (this.classes.has('fd3-callout')) return Math.round(28 + this.children[0].textContent.length * 7);
     // (an angle's label: its name and value, over its range)
     const [now, range] = this.children;
     const [name, over] = [now.children[0].textContent.length, range.textContent.length];
@@ -330,6 +331,35 @@ describe('every 3D lift’s picture', () => {
         }
       }
     assert.ok(compared >= 90, `only ${compared} compared`);
+  });
+
+  test('rings what goes wrong in every mistake, from the angle it turns to: never all of it behind the lifter', () => {
+    const [w, h] = SCREENS.phone;
+    for (const { demo, lift } of lifts) {
+      const rig = rigOf(demo, lift);
+      rig.size(w, h);
+      for (const m of demo.mistakes) {
+        const fault = lift.faults[m.id];
+        rig.go({ ...lift.open, ...fault.view, zoom: 1 }, true);
+        rig.aim();
+        const host = new Fake();
+        const hud = new Hud(host as unknown as HTMLElement, lift, overlayOf(demo, lift), () => {});
+        hud.size(w, h);
+        const t = tempoOf(demo, m.id);
+        // the moment it's furthest off the right form
+        const worst = Array.from({ length: 24 }, (_, i) => {
+          const ph = phaseAt((i / 24) * repLength(t), t);
+          const [P, right] = [m.id, 'right'].map((mode) => demo.pose(progressOf(ph), mode, ph.k));
+          return { P, right, by: Math.max(...fault.at(P, 'R').map((p, k) => dist(p, fault.at(right, 'R')[k]))) };
+        }).reduce((a, b) => (b.by > a.by ? b : a));
+        for (let i = 0; i < 3; i++) hud.draw(rig, { pose: worst.P, right: worst.right, mode: m.id, lit: -1, wrong: '' }, 1);
+        const rings: Fake[] = [];
+        const walk = (el: Fake) => (el.classes.has('fd3-ring') && rings.push(el), el.children.forEach(walk));
+        walk(host);
+        assert.equal(rings.length, 2, demo.id);
+        assert.ok(rings.some((r) => r.style.display !== 'none'), `${demo.id}, ${m.id}: nothing is ringed`);
+      }
+    }
   });
 
   test('shows the front squat’s face from the front, between the elbows or over them', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, expand, openPage } from './helpers';
+import { card, expand, openPage, withoutWebGL } from './helpers';
 
 /**
  * The form demos (U2 in the redesign review): at the top of an exercise's
@@ -20,6 +20,7 @@ async function openDemo(page: Page, day: string, exKey: string) {
 }
 
 test('the shoulder press demo plays at the program tempo, jumps to its steps and shows its mistakes', async ({ page }) => {
+  await withoutWebGL(page); // the flat drawing's player: this lift also plays in 3D (form-demo-3d.spec.ts)
   await openDemo(page, 'legsA', 'legs-a1');
   // two views, drawn; it waits, paused in the stretch, until Play
   await expect(demo(page).getByRole('img')).toHaveCount(2);
