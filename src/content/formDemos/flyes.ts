@@ -2,7 +2,7 @@ import { arms, footAngles, inFrame, leg, pose, sign, SIDES, STAND_HIP, trunk, ty
 import { box, CAMS, floor, label, path, warn } from '@/lib/formDemo/draw';
 import { startOf, type Demo, type PhaseKind, type Tempo } from '@/lib/formDemo/demo';
 import { cableLine, column, handle, post } from '@/lib/formDemo/kit';
-import { add, angleAt, madd, mix, mix3, mul, norm, smooth, sstep, type V3 } from '@/lib/formDemo/math';
+import { add, angleAt, madd, mix, mix3, mul, norm, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
 
 /**
  * The flyes: Slight-Incline Cable Bench Flyes (push-a4), Adjustable Cable
@@ -13,6 +13,9 @@ import { add, angleAt, madd, mix, mix3, mul, norm, smooth, sstep, type V3 } from
 
 const Z: V3 = [0, 0, 1];
 const elbowBend = (P: Pose) => angleAt(P.arms.R.s, P.arms.R.e, P.arms.R.h);
+/** Shoulder to hand with the elbows softly bent: 134° in the shared movement (which the 3D straightens by 4°), 138° as drawn. */
+const SOFT = 57;
+const DRAWN = 57.9;
 const SQUEEZE: Tempo = [
   ['ecc', 3],
   ['pause', 1],
@@ -49,14 +52,14 @@ const arc = (t: Trunk, s: Side, d0: V3, d1: V3, q: number, reach: number): V3 =>
 
 /* ---------- Slight-Incline Cable Bench Flyes ---------- */
 
-function flyPose(p: number, mode: string, phase: PhaseKind): Pose {
+function flyPose(p: number, mode: string, phase: PhaseKind, soft = SOFT): Pose {
   void phase;
   const t = trunk({ hip: [0, 50, 0], lean: -75, protract: -2.5, nod: 6 });
   const foot = (s: Side) => leg(t, s, { foot: [46, 0, sign(s) * 30], ...footAngles(s, 0, 16), knee: [0.4, 1, 0.3 * sign(s)] });
   const q = smooth(p);
   let th = mix(-10, 98, q);
   if (mode === 'short') th = mix(32, 98, q);
-  const reach = mode === 'press' ? 57 - 20 * Math.sin(Math.PI * Math.min(1, q * 1.1)) : 57;
+  const reach = mode === 'press' ? soft - 20 * Math.sin(Math.PI * Math.min(1, q * 1.1)) : soft;
   const F = t.thorax;
   const spec = (s: Side) => {
     const k = sign(s);
@@ -80,6 +83,7 @@ export const cableFly: Demo = {
     { m: 'frontDelt', act: 0.38 },
   ],
   pose: flyPose,
+  drawn: (p, mode, phase) => flyPose(p, mode, phase, DRAWN),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 95));
     const pel = trunk({ hip: [0, 50, 0], lean: -75 }).pelvis;
@@ -163,7 +167,7 @@ export const cableFly: Demo = {
 
 /* ---------- Adjustable Cable Crossovers (standing, pulleys high) ---------- */
 
-function crossoverPose(p: number, mode: string, phase: PhaseKind): Pose {
+function crossoverPose(p: number, mode: string, phase: PhaseKind, soft = SOFT): Pose {
   void phase;
   const q = smooth(p);
   const lean = mode === 'lean' ? mix(14, 38, q) : 14;
@@ -171,7 +175,7 @@ function crossoverPose(p: number, mode: string, phase: PhaseKind): Pose {
   let from: V3 = [-0.16, 0.12, 1];
   if (mode === 'short') from = [0.6, -0.3, 0.75];
   const to: V3 = [0.58, -0.8, -0.18];
-  const reach = mode === 'press' ? 57 - 19 * Math.sin(Math.PI * Math.min(1, q * 1.1)) : 57;
+  const reach = mode === 'press' ? soft - 19 * Math.sin(Math.PI * Math.min(1, q * 1.1)) : soft;
   const spec = (s: Side) => ({ hand: arc(t, s, from, to, q, reach), elbow: add(add(mul(t.thorax.r, sign(s)), mul(t.thorax.u, 0.6)), mul(t.thorax.f, -0.3)), palm: mul(t.thorax.r, -sign(s)) });
   return pose(t, arms(t, spec('R'), spec('L')), legs);
 }
@@ -190,6 +194,7 @@ export const cableCrossover: Demo = {
     { m: 'frontDelt', act: 0.32 },
   ],
   pose: crossoverPose,
+  drawn: (p, mode, phase) => crossoverPose(p, mode, phase, DRAWN),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 95));
     for (const s of SIDES) {
@@ -269,15 +274,21 @@ export const cableCrossover: Demo = {
 
 /* ---------- Reverse Cable Crossovers (rear delts) ---------- */
 
-function reversePose(p: number, mode: string, phase: PhaseKind): Pose {
+function reversePose(p: number, mode: string, phase: PhaseKind, soft = SOFT, over = 0): Pose {
   void phase;
   const q = smooth(p);
   const squeeze = mode === 'squeeze' ? sstep(0.5, 1, q) : 0;
   const { t, legs } = standing(6, { protract: mix(2.5, -1, q) - 5 * squeeze, elev: mode === 'shrug' ? 4.5 * q : 0 });
   const from: V3 = [1, -0.12, -0.42];
   const to: V3 = [-0.1, -0.05, 1];
-  const reach = mode === 'bent' ? 57 - 18 * q : 57 - 8 * squeeze;
-  const spec = (s: Side) => ({ hand: arc(t, s, from, to, q, reach), elbow: add(add(mul(t.thorax.r, sign(s)), mul(t.thorax.u, 0.5)), mul(t.thorax.f, -0.2)), palm: mul(t.thorax.u, -1) });
+  const reach = mode === 'bent' ? soft - 18 * q : soft - 8 * squeeze;
+  // the arms cross in front one over the other, not through each other
+  const handAt = (s: Side): V3 => {
+    const h = arc(t, s, from, to, q, reach);
+    const apart = sign(s) * over * (1 - sstep(0.1, 0.6, q));
+    return apart ? madd(t.shoulder[s], norm(sub(add(h, [0, apart, 0]), t.shoulder[s])), reach) : h;
+  };
+  const spec = (s: Side) => ({ hand: handAt(s), elbow: add(add(mul(t.thorax.r, sign(s)), mul(t.thorax.u, 0.5)), mul(t.thorax.f, -0.2)), palm: mul(t.thorax.u, -1) });
   return pose(t, arms(t, spec('R'), spec('L')), legs);
 }
 
@@ -294,12 +305,13 @@ export const reverseCrossover: Demo = {
     { m: 'midBack', act: 0.32 },
   ],
   pose: reversePose,
+  drawn: (p, mode, phase) => reversePose(p, mode, phase, DRAWN, 5),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 95));
     for (const s of SIDES) {
       const k = sign(s);
-      // the cables cross: each hand holds the far column's cable
-      const pulley = column(cv, 30, -k * 80, 132, [0, 0, k * 4]);
+      // the cables cross in front of the chest: each hand holds the far column's cable
+      const pulley = column(cv, 78, -k * 80, 132, [0, 0, k * 4]);
       const h = P.arms[s].h;
       cableLine(cv, pulley, h);
       handle(cv, h, [0, 1, 0], 5);

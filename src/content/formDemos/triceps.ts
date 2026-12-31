@@ -1,8 +1,9 @@
 import { arm, arms, footAngles, handOnHip, leg, pose, sign, SIDES, STAND_HIP, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
 import { angleArc, CAMS, floor, guide, warn } from '@/lib/formDemo/draw';
 import { startOf, type Demo, type PhaseKind, type Tempo } from '@/lib/formDemo/demo';
-import { cableLine, column, handle, rod, rope } from '@/lib/formDemo/kit';
+import { cableLine, column, handle, rod } from '@/lib/formDemo/kit';
 import { add, angleAt, DEG, madd, mix, mix3, mul, norm, rot, smooth, sstep, type V3 } from '@/lib/formDemo/math';
+import { apart, cableRope } from './redraw';
 
 /**
  * The triceps, push day: Overhead Cable Extensions (push-a6, facing away
@@ -63,6 +64,8 @@ function makeOverhead(kind: 'high' | 'low'): Demo {
     };
     return pose(t, arms(t, spec('R'), spec('L')), legs);
   }
+  // the rope is one length, so flared elbows can't take the hands any further apart than this
+  const drawn: Demo['pose'] = (p, mode, phase) => (mode === 'flare' ? apart(at(p, mode, phase), 17, { flare: 1.6 }) : at(p, mode, phase));
   const pulley: V3 = high ? [-62, 168, 0] : [-38, 12, 0];
   return {
     id: high ? 'overhead-cable-extension' : 'overhead-rope-extension',
@@ -78,12 +81,11 @@ function makeOverhead(kind: 'high' | 'low'): Demo {
       { m: 'tricepsLateral', act: 0.5 },
     ],
     pose: at,
+    drawn,
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [0, 0, 0], 90));
       const pl = column(cv, pulley[0] - 6, 0, pulley[1], [6, 0, 0], high ? 210 : 60);
-      const clip = madd(mix3(P.arms.R.h, P.arms.L.h, 0.5), P.thorax.f, -4);
-      cableLine(cv, pl, clip, cv.depth(clip) - 2);
-      rope(cv, clip, [P.arms.R.h, P.arms.L.h]);
+      cableRope(cv, P, pl, 23);
       if (view === 'side') {
         const A = P.arms.R;
         cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), false, 7));

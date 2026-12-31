@@ -1,6 +1,6 @@
 import type { Pose } from '@/lib/formDemo/body';
 import { floor, warn, type Cam, type Canvas } from '@/lib/formDemo/draw';
-import type { Demo, Mistake, Step } from '@/lib/formDemo/demo';
+import type { Demo, Mistake, PhaseKind, Step } from '@/lib/formDemo/demo';
 import { angleAt, type V3 } from '@/lib/formDemo/math';
 
 export const X: V3 = [1, 0, 0];
@@ -35,9 +35,13 @@ interface Fault extends Mistake {
   focus: (p: Pose) => V3;
 }
 
+/** A correction to the pose for the flat drawings only (Demo.drawn). */
+export type Redraw = (P: Pose, p: number, mode: string, phase: PhaseKind) => Pose;
+
 /** Only flag the joint while the error is visible. The player draws the correct ghost. */
-export function lesson({ mistakes, scene, ...demo }: Omit<Demo, 'mistakes'> & { mistakes: Fault[] }): Demo {
+export function lesson({ mistakes, scene, redraw, ...demo }: Omit<Demo, 'mistakes'> & { mistakes: Fault[]; redraw?: Redraw }): Demo {
   return {
+    ...(redraw && { drawn: (p, mode, phase) => redraw(demo.pose(p, mode, phase), p, mode, phase) }),
     ...demo, mistakes,
     scene(ctx) {
       scene(ctx);

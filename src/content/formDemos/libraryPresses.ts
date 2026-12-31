@@ -3,6 +3,7 @@ import { angleArc, box, CAMS, floor, label, path, track, warn } from '@/lib/form
 import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/demo';
 import { barbell, dumbbell, handle, post } from '@/lib/formDemo/kit';
 import { add, angleAt, cross, madd, mix, mix3, mul, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { archedOnPad } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 2): the Flat Dumbbell
@@ -486,6 +487,11 @@ export const arnoldPress: Demo = {
     { m: 'triceps', act: 0.55 },
   ],
   pose: (p, mode) => arnoldPose(p, mode),
+  // leaning back, the shoulders stay on the pad and the lower back arches off it
+  drawn(p, mode) {
+    const P = arnoldPose(p, mode);
+    return mode === 'arch' ? archedOnPad(P, 6, 6 + 15.4 * smooth(p)) : P;
+  },
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 75));
     cv.push(-40, path('fd-pad', box(cv, [4, AP_HIP[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 40, 6.5, 30)));

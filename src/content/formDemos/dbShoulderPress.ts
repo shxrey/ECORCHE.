@@ -3,6 +3,7 @@ import { angleArc, box, CAMS, floor, guide, label, path, warn, wbox } from '@/li
 import { PROGRAM_TEMPO, startOf, type Demo } from '@/lib/formDemo/demo';
 import { dumbbell, post } from '@/lib/formDemo/kit';
 import { angleAt, DEG, madd, mix3, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { archedOnPad } from './redraw';
 
 /**
  * Seated Dumbbell Shoulder Press (legs-b1): on an upright bench, from the
@@ -67,6 +68,8 @@ export const dbShoulderPress: Demo = {
     { m: 'triceps', act: 0.52 },
   ],
   pose: at,
+  // an arch big enough to see, the shoulders still on the pad
+  drawn: (p, mode) => (mode === 'arch' ? archedOnPad(at(p, mode), -LEAN, 15 + 7 * p) : at(p, mode)),
   scene({ cv, view, pose: P, right, mode, p }) {
     const side = view === 'side';
     cv.push(-99, floor(cv, [20, 0, 0], side ? 75 : 70));

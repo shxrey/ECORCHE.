@@ -43,7 +43,8 @@ const elbowBend = (P: Pose) => angleAt(P.arms.R.s, P.arms.R.e, P.arms.R.h);
 const flareRead = {
   label: 'Elbows from your sides',
   value: elbowFlare,
-  hint: (v: number) => (v > 78 ? { text: 'flared out', bad: true } : v < 35 ? 'tucked in' : 'about 45–70°: good'),
+  // (any arm pressed nearly straight points away from the chest: only the mistake is a flare)
+  hint: (v: number, mode: string) => (v > 78 ? (mode === 'flare' ? { text: 'flared out', bad: true } : 'arms pressed out') : v < 35 ? 'tucked in' : 'about 45–70°: good'),
 };
 
 /* ---------- Flat Barbell Bench Press ---------- */

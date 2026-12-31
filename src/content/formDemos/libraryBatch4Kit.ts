@@ -57,30 +57,30 @@ export function benchLegs(t: Trunk, hip: V3): Sides<Leg> {
   return { R: foot('R'), L: foot('L') };
 }
 
-/** A flat bench with its top under a lifter whose hips are at y = 53. */
-export function flatBench(cv: Canvas) {
+/** A flat bench with its top under a lifter whose hips are at y = 53 (and x = `at`). */
+export function flatBench(cv: Canvas, at = 0) {
   cv.push(-99, floor(cv, [0, 0, 0], 95));
-  cv.push(-35, path('fd-pad', box(cv, [-18, 42, 0], [1, 0, 0], [0, 1, 0], Z, 112, 6.5, 28)));
-  for (const x of [-60, 26]) post(cv, [x, 0, 0], [x, 39, 0], 6);
+  cv.push(-35, path('fd-pad', box(cv, [at - 18, 42, 0], [1, 0, 0], [0, 1, 0], Z, 112, 6.5, 28)));
+  for (const x of [at - 60, at + 26]) post(cv, [x, 0, 0], [x, 39, 0], 6);
 }
 
-/** An incline bench under a lifter whose hips are at `hip`: the back pad, the seat and its legs. */
-export function inclineBench(cv: Canvas, incline: number, hip: V3) {
+/** An incline bench under a lifter whose hips are at `hip`: the back pad, the seat and its legs (`at`: all of it moved along the floor). */
+export function inclineBench(cv: Canvas, incline: number, hip: V3, at = 0) {
   cv.push(-99, floor(cv, [0, 0, 0], 90));
   const pel = trunk({ hip, lean: -(90 - incline) }).pelvis;
   cv.push(-35, path('fd-pad', box(cv, madd(madd(hip, pel.u, 34), pel.f, -12.5), pel.f, pel.u, Z, 6.5, 74, 28)));
-  cv.push(-34, path('fd-pad', box(cv, [8, hip[1] - 10, 0], [1, 0, 0], [0, 1, 0], Z, 34, 6.5, 30)));
-  post(cv, [4, 0, 0], [4, hip[1] - 13, 0], 6);
-  post(cv, [-30, 0, 0], madd(madd(hip, pel.u, 30), pel.f, -16), 5);
+  cv.push(-34, path('fd-pad', box(cv, [at + 8, hip[1] - 10, 0], [1, 0, 0], [0, 1, 0], Z, 34, 6.5, 30)));
+  post(cv, [at + 4, 0, 0], [at + 4, hip[1] - 13, 0], 6);
+  post(cv, [at - 30, 0, 0], madd(madd(hip, pel.u, 30), pel.f, -16), 5);
 }
 
-/** An upright bench: the seat, and a back pad leaning back `lean`°. */
-export function uprightBench(cv: Canvas, hip: V3, lean: number) {
+/** An upright bench: the seat, and a back pad leaning back `lean`° (`at`: all of it moved along the floor). */
+export function uprightBench(cv: Canvas, hip: V3, lean: number, at = 0) {
   const pel = trunk({ hip, lean: -lean }).pelvis;
-  cv.push(-40, path('fd-pad', box(cv, [6, hip[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 40, 6.5, 32)));
+  cv.push(-40, path('fd-pad', box(cv, [at + 6, hip[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 40, 6.5, 32)));
   cv.push(-41, path('fd-pad', box(cv, madd(madd(hip, pel.u, 28), pel.f, -12.5), pel.f, pel.u, Z, 6.5, 62, 28)));
-  post(cv, [2, 0, 0], [2, hip[1] - 12, 0], 6);
-  post(cv, [-28, 0, 0], madd(madd(hip, pel.u, 14), pel.f, -16), 5);
+  post(cv, [at + 2, 0, 0], [at + 2, hip[1] - 12, 0], 6);
+  post(cv, [at - 28, 0, 0], madd(madd(hip, pel.u, 14), pel.f, -16), 5);
 }
 
 /* ---------- the Smith machine ---------- */

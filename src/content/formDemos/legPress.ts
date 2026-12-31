@@ -1,8 +1,9 @@
-import { arms, leg, pose, sign, trunk, type Pose, type Side } from '@/lib/formDemo/body';
+import { ankleOver, arms, leg, pose, sign, trunk, type Pose, type Side } from '@/lib/formDemo/body';
 import { angleArc, box, CAMS, floor, path, warn } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo, type PhaseKind } from '@/lib/formDemo/demo';
 import { post } from '@/lib/formDemo/kit';
-import { add, angleAt, madd, mix, mul, norm, rot, sstep, type V3 } from '@/lib/formDemo/math';
+import { add, angleAt, dist, madd, mix, mul, norm, rot, solve, sstep, type V3 } from '@/lib/formDemo/math';
+import { releg } from './redraw';
 
 /**
  * Leg Press, "The Widowmaker" (legs-a3, legs-b3): a 45° sled. Lower under
@@ -17,6 +18,9 @@ const LEAN = -46;
 const RAIL = norm([1, 1, 0]);
 /** across the platform, toward the toes (up and back) */
 const UPP = norm([-1, 1, 0]);
+/** the platform as drawn: tipped this far past square to the rail, the feet lower on it, so the hips can stay down at the bottom */
+const TILT = 20;
+const LOW = 3;
 const RISE = 12;
 const FOOT_HALF = 16;
 const Z: V3 = [0, 0, 1];
@@ -54,6 +58,23 @@ function at(p: number, mode: string, phase: PhaseKind): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: foot('R'), L: foot('L') });
 }
 
+/** The feet on the tilted platform: each as far out along the rail as keeps the knee bent as it was. */
+function onPlate(P: Pose, mode: string): Pose {
+  let Q = P;
+  for (const s of ['R', 'L'] as Side[]) {
+    const L = P.legs[s];
+    const dir = rot(L.dir, Z, -TILT);
+    const up = rot(L.up, Z, -TILT);
+    const ankleAt = (x: number) => {
+      const ball = madd(madd([L.hip[0], L.hip[1], L.ball[2]], RAIL, x), UPP, mode === 'heels' ? -2 : LOW);
+      return ankleOver(ball, dir, up);
+    };
+    const far = dist(L.hip, L.ankle);
+    Q = releg(Q, s, { ankle: ankleAt(solve((x) => dist(L.hip, ankleAt(x)) - far, 20, 110)), dir, up });
+  }
+  return Q;
+}
+
 const kneeAngle = (P: Pose) => angleAt(P.legs.R.hip, P.legs.R.knee, P.legs.R.ankle);
 const hipAngle = (P: Pose) => angleAt(P.neck, P.hip, P.legs.R.knee);
 const T = PROGRAM_TEMPO;
@@ -68,6 +89,7 @@ export const legPress: Demo = {
     { m: 'adductors', act: 0.3 },
   ],
   pose: at,
+  drawn: (p, mode, phase) => onPlate(at(p, mode, phase), mode),
   scene({ cv, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [40, 0, 0], 100));
     // the frame, the rail and the seat
@@ -80,8 +102,10 @@ export const legPress: Demo = {
     // the platform on its sled
     const balls = madd(P.legs.R.ball, P.legs.L.ball, 1);
     const mid: V3 = [balls[0] / 2, balls[1] / 2, 0];
-    const plate = madd(madd(mid, RAIL, 2.4), UPP, -6);
-    cv.push(cv.depth(plate) - 40, path('fd-eq', box(cv, plate, RAIL, UPP, Z, 4, 62, 72)));
+    const out = rot(RAIL, Z, -TILT);
+    const along = rot(UPP, Z, -TILT);
+    const plate = madd(madd(mid, out, 2.4), along, 0);
+    cv.push(cv.depth(plate) - 40, path('fd-eq', box(cv, plate, out, along, Z, 4, 62, 72)));
     cv.push(cv.depth(plate) - 41, path('fd-eq2', box(cv, madd(madd(plate, RAIL, 8), UPP, -6), RAIL, UPP, Z, 12, 34, 56)));
     const L = P.legs.R;
     const bend = kneeAngle(P);

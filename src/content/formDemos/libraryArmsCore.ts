@@ -4,6 +4,7 @@ import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/de
 import { barbell, dumbbell, post, rod } from '@/lib/formDemo/kit';
 import { angleAt, DEG, madd, mix, mix3, norm, rot, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
 import { armDirs, legDirs, toward } from './limbs';
+import { apart } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 2): the EZ-Bar Curl,
@@ -192,6 +193,8 @@ export const dumbbellOverheadExtension: Demo = {
     { m: 'tricepsLateral', act: 0.65 },
   ],
   pose: (p, mode) => overheadExtPose(p, mode),
+  // both hands under the one dumbbell, wherever the elbows go
+  drawn: (p, mode) => apart(overheadExtPose(p, mode), 5, { flare: mode === 'flare' ? 1.6 : 0 }),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 75));
     cv.push(-40, path('fd-pad', box(cv, [4, OE_HIP[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 40, 6.5, 30)));
