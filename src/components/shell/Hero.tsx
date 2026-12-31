@@ -1,9 +1,10 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { groupIntros, HERO_GROUPS, PROGRAM_SUMMARY } from '@/content/groups';
 import type { DayLetter } from '@/content/types';
 import { useHydrated } from '@/lib/useHydrated';
+import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useView, viewStore } from '@/lib/view';
 
 /**
@@ -17,8 +18,12 @@ import { useView, viewStore } from '@/lib/view';
  *
  * Workout Mode hides the hero by adding classes to it; React leaves those
  * alone because the section's own class never changes.
+ *
+ * `loops` is the long page's rendered lifter (HeroLoops), beside the words
+ * on a wide screen and above them on a phone. Without it, which is what
+ * verify:legacy renders, the hero is exactly the original's.
  */
-export function Hero() {
+export function Hero({ loops }: { loops?: ReactNode }) {
   const view = useView();
   const hydrated = useHydrated();
   const intro = groupIntros[view.group];
@@ -30,7 +35,7 @@ export function Hero() {
   };
 
   return (
-    <section className="hero">
+    <section className={loops ? 'hero with-loops' : 'hero'}>
       <div className="hero-bg" />
       <div className="hero-grid" />
       <HeroParticles />
@@ -73,6 +78,7 @@ export function Hero() {
           <HeroStat id="statMin" value={intro.minutes} label="Minutes" />
         </div>
       </div>
+      {loops}
       <div className="scroll-cue">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M12 5v14M5 12l7 7 7-7" />
@@ -102,17 +108,6 @@ const PARTICLES = Array.from({ length: 18 }, () => ({
   animationDelay: `${Math.random() * 8}s`,
   opacity: 0.3 + Math.random() * 0.4,
 }));
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-/** Reduced motion asked for (true on the server, so no particles are drawn there). */
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => true);
-}
 
 /** Drawn only once the page is live, and never for visitors who ask for reduced motion. */
 function HeroParticles() {
