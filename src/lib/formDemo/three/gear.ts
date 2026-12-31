@@ -159,7 +159,7 @@ export class Kit {
   readonly rubber = stuff('rubber');
   readonly cable = stuff('cable');
   private readonly screens: Screen[] = [];
-  private readonly shapes: BufferGeometry[] = [];
+  private readonly shapes = new Set<BufferGeometry>();
   private readonly all: MeshStandardMaterial[] = [];
   private readonly streaks = brushed();
   private readonly tint: IUniform<Color[]> = { value: NAMES.map(() => new Color()) };
@@ -194,7 +194,7 @@ export class Kit {
     return m;
   }
   keep<T extends BufferGeometry>(g: T): T {
-    this.shapes.push(g);
+    this.shapes.add(g);
     return g;
   }
   mesh(g: BufferGeometry, of: Stuff | Material, parent: Object3D, shadow = true): Mesh {
@@ -310,7 +310,10 @@ export class Kit {
       const one = new Mesh(g, material);
       one.castShadow = lot.some((o) => o.castShadow);
       one.receiveShadow = true;
-      for (const o of lot) o.removeFromParent();
+      for (const o of lot) {
+        o.removeFromParent();
+        this.shapes.delete(o.geometry); // never drawn, and a big machine's come to 2 MB
+      }
       root.add(one);
     }
     root.matrixAutoUpdate = moving;
@@ -352,7 +355,7 @@ export class Kit {
     const inX = l / 2 - 3.2;
     const inZ = w / 2 - 3.2;
     const every = 1.9;
-    const thread = new CapsuleGeometry(0.17, 0.95, 2, 6).rotateZ(Math.PI / 2);
+    const thread = this.keep(new CapsuleGeometry(0.17, 0.95, 2, 6).rotateZ(Math.PI / 2));
     const run = (long: number, f: (u: number) => [number, number, number]) => {
       const n = Math.round((long * 2) / every);
       for (let i = 0; i < n; i++) {
