@@ -73,3 +73,48 @@ test('on Program, an opened exercise starts with its form demo, which goes when 
   await squat.locator('.exercise-header').click();
   await expect(player).toHaveCount(0);
 });
+
+test.describe('a demo that can’t load', () => {
+  const says = "Couldn't load the demo. Check your connection and try again.";
+  const panel = (page: Page) => page.locator('dialog.science-panel');
+
+  async function openSquat(page: Page) {
+    await expand(page, 'legs-a2');
+    await card(page, 'legs-a2').getByRole('button', { name: 'Form & science' }).click();
+  }
+
+  /** It says so, with the rest of the panel still there, and trying again loads it once it can. */
+  async function saysSoThenLoads(page: Page, mend: () => Promise<void>) {
+    await expect(panel(page).getByRole('status')).toHaveText(says);
+    await expect(panel(page).locator('.body-grid')).toBeVisible();
+    const again = panel(page).getByRole('button', { name: 'Try again' });
+    await again.press('Enter'); // still can't
+    await expect(panel(page).getByRole('status')).toHaveText(says);
+    await mend();
+    await again.press('Enter');
+    await expect(panel(page).locator('.fd-player')).toBeVisible();
+    await expect(again).toHaveCount(0);
+    // the keyboard's focus stays with the demo, where the button was
+    await expect(panel(page).getByRole('region', { name: 'Form demo' })).toBeFocused();
+  }
+
+  test('offline, it says so instead of loading forever, and Try again brings it', async ({ page, context }) => {
+    await openPage(page, '/train#legsA');
+    await context.setOffline(true);
+    await openSquat(page);
+    await saysSoThenLoads(page, () => context.setOffline(false));
+  });
+
+  test('when only the player’s own code is missing, Train stays up', async ({ page }) => {
+    let missing = true;
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (missing && body.includes('fd-player')) await route.abort('internetdisconnected');
+      else await route.fulfill({ response, body });
+    });
+    await openPage(page, '/train#legsA');
+    await openSquat(page);
+    await saysSoThenLoads(page, async () => void (missing = false));
+  });
+});
