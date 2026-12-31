@@ -113,7 +113,8 @@ export const pallofPress = movement({
   },
   scene({ cv, pose: P }) {
     ground(cv);
-    handle(cv, middle(P), Z);
+    // the handle stands upright, square to the cable, in both fists
+    handle(cv, middle(P), Y);
     cableLine(cv, column(cv, 35, -104, 134, Z, 162), middle(P));
   },
 });

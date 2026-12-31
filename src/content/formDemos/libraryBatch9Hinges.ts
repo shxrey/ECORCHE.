@@ -7,6 +7,7 @@ import { barOf, smith } from './libraryBatch4Kit';
 import { dirAt, legDirs } from './limbs';
 import { cues, ground, hip, knee, lesson, view, X, Y } from './libraryBatch5Guide';
 import { hangArm, kettlebell, onBar, shinLine, timed } from './libraryBatch9Kit';
+import { toesUp } from './redraw';
 
 const torso = (P: Pose) => angleBetween(P.thorax.u, Y);
 const kneeRead = { label: 'Knee angle', value: knee };
@@ -46,6 +47,8 @@ export const singleLegRdl = lesson({
     const free = legDirs(t, 'L', dirAt(line + 3, -0.05 - open / 90), dirAt(line - mix(24, 5, d), -0.03 - open / 160));
     return pose(t, arms(t, handOnHip(t, 'R'), hangArm(t, 'L')), { R: stand, L: leg(t, 'L', free) });
   },
+  // the free toes tip up to clear the floor
+  redraw: (P) => toesUp(P, 'L', 14 * sstep(24, 12, P.legs.L.ankle[1])),
   scene({ cv, pose: P }) {
     ground(cv, -8, 96);
     dumbbell(cv, P.arms.L.h, X, { r: 7.5 });

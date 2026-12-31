@@ -2,7 +2,7 @@ import { arms, pose, stance, type ArmSpec, type Pose, type Side, type Trunk } fr
 import { orbit } from '@/lib/formDemo/draw';
 import type { Demo } from '@/lib/formDemo/demo';
 import { mix3, type V2, type V3 } from '@/lib/formDemo/math';
-import { cues, elbow, lesson, view } from './libraryBatch5Guide';
+import { cues, elbow, lesson, view, type Redraw } from './libraryBatch5Guide';
 
 export const hand = (p: Pose) => p.arms.R.h;
 export const joint = (p: Pose) => p.arms.R.e;
@@ -17,6 +17,7 @@ type Point = (p: Pose) => V3;
 type ErrorCue = [id: string, focus: Point, label: string, looks: string, why: string, fix: string];
 type Lift = Pick<Demo, 'id' | 'pose' | 'scene' | 'muscles' | 'words' | 'tempo' | 'readouts'> & {
   angle: number;
+  redraw?: Redraw;
   offsets?: [V2, V2, V2];
   instructions: [string, string, string];
   mistakes: [ErrorCue, ErrorCue];

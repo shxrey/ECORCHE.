@@ -5,6 +5,7 @@ import { barbell, post } from '@/lib/formDemo/kit';
 import { madd, mix, smooth, type V3 } from '@/lib/formDemo/math';
 import { barOf, benchLegs, drop, elbowBend, flatBench, inclineBench, lying, midShoulders, onChest, smith, TOUCH, UP, uprightBench, Z } from './libraryBatch4Kit';
 import { dirAt, legDirs } from './limbs';
+import { onRails } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 4): the Smith Machine
@@ -48,6 +49,7 @@ function makeSmithPress(kind: Bench): Demo {
   const flat = kind === 'flat';
   const c = SMITH[kind];
   const at = (p: number, mode: string) => smithPressPose(kind, p, mode);
+  const drawn = (p: number, mode: string) => onRails(at(p, mode), at(p, 'right'));
   const chestY = barOf(at(0, 'right'))[1];
   return {
     id: flat ? 'smith-machine-bench-press' : 'smith-incline-press',
@@ -69,13 +71,16 @@ function makeSmithPress(kind: Bench): Demo {
           { m: 'triceps', act: 0.45 },
         ],
     pose: at,
+    drawn,
     scene({ cv, view, pose: P, mode, p }) {
-      if (flat) flatBench(cv);
-      else inclineBench(cv, c.incline, c.hip);
+      // the bench goes where the lifter lies; the rails stay put
+      const x = P.hip[0] - c.hip[0];
+      if (flat) flatBench(cv, x);
+      else inclineBench(cv, c.incline, P.hip, x);
       const bar = barOf(P);
       smith(cv, bar, { stops: chestY - 9, top: 178 });
       if (view === 'side') {
-        cv.over.push(track(cv, [barOf(at(0, mode)), barOf(at(1, mode))]));
+        cv.over.push(track(cv, [barOf(drawn(0, mode)), barOf(drawn(1, mode))]));
         const A = P.arms.R;
         cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), mode === 'half' && p < 0.2, 8));
         const where = mode === 'half' ? 'stopped short' : mode === 'high' ? 'toward the neck' : flat ? 'mid-chest' : 'upper chest';
@@ -304,6 +309,7 @@ function shoulderPressPose(kind: Press, p: number, mode: string): Pose {
 function makeShoulderPress(kind: Press): Demo {
   const free = kind === 'barbell';
   const at = (p: number, mode: string) => shoulderPressPose(kind, p, mode);
+  const drawn = (p: number, mode: string) => (free ? at(p, mode) : onRails(at(p, mode), at(p, 'right')));
   const chinY = barOf(at(0, 'right'))[1];
   return {
     id: free ? 'seated-barbell-press' : 'smith-shoulder-press',
@@ -324,9 +330,12 @@ function makeShoulderPress(kind: Press): Demo {
           { m: 'sideDelt', act: 0.5 },
         ],
     pose: at,
+    drawn,
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [8, 0, 0], 80));
-      uprightBench(cv, SP_HIP, SP_LEAN);
+      // on the rails, it's the bench that is in the wrong place
+      const x = mode === 'far' ? P.hip[0] - SP_HIP[0] : 0;
+      uprightBench(cv, madd(SP_HIP, [1, 0, 0], x), SP_LEAN, x);
       const bar = barOf(P);
       if (free) {
         for (const k of [-1, 1]) post(cv, [-30, 0, k * 56], [-30, 168, k * 56], 6, 'fd-eq2', -80);
@@ -334,7 +343,7 @@ function makeShoulderPress(kind: Press): Demo {
       } else smith(cv, bar, { stops: chinY - 8, top: 214 });
       if (view === 'side') {
         const pts: V3[] = [];
-        for (let i = 0; i <= 16; i++) pts.push(barOf(at(i / 16, mode)));
+        for (let i = 0; i <= 16; i++) pts.push(barOf(drawn(i / 16, mode)));
         cv.over.push(track(cv, pts));
         if (p < 0.12) cv.over.push(label(cv, bar, mode === 'half' ? 'too high' : mode === 'far' ? 'too far' : 'at the chin', { dx: 22, dy: 3, bad: mode === 'half' || mode === 'far' }));
         if (mode === 'arch' && p > 0.3) cv.over.push(warn(cv, madd(P.waist, P.lumbar.u, -6), 8));
@@ -347,7 +356,7 @@ function makeShoulderPress(kind: Press): Demo {
       {
         label: 'Elbow bend',
         value: elbowBend,
-        hint: (v, mode) => (v > 160 ? (free ? 'locked out' : 'almost straight') : v < 75 ? 'bar at the chin' : mode === 'half' && v < 100 ? { text: 'too high to stretch', bad: true } : ''),
+        hint: (v, mode) => (v > (free ? 160 : 150) ? (free ? 'locked out' : 'almost straight') : mode === 'half' && v < 100 ? { text: 'too high to stretch', bad: true } : v < 75 ? 'bar at the chin' : ''),
       },
     ],
     steps: [

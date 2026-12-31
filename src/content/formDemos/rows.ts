@@ -3,6 +3,7 @@ import { box, CAMS, capsule, floor, label, path, warn, wbox } from '@/lib/formDe
 import { startOf, type Demo, type PhaseKind, type Tempo } from '@/lib/formDemo/demo';
 import { cableLine, post, rod } from '@/lib/formDemo/kit';
 import { add, DEG, madd, mix, mix3, mul, norm, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
+import { onLever, rearm, releg } from './redraw';
 
 /**
  * The rows, pull day: Seated Cable Lat Rows (pull-a2), Seated Cable Flexion
@@ -25,6 +26,11 @@ const PULLEY: V3 = [72, 22, 0];
 
 type Kind = 'lat' | 'flexion' | 'close';
 
+/** "4 cm behind", "4 cm in front", and "Level" in between. */
+const fromBack = (v: number) => {
+  const cm = Math.round(v);
+  return cm > 0 ? `${cm} cm behind` : cm < 0 ? `${-cm} cm in front` : 'Level';
+};
 const behindTorso = (P: Pose) => {
   // how far the elbow is behind the back of the trunk (cm, + behind)
   const e = P.arms.R.e;
@@ -79,6 +85,12 @@ function makeRow(kind: Kind): Demo {
       { m: 'biceps', act: kind === 'flexion' ? 0.3 : 0.45 },
     ],
     pose: at,
+    // the heels rest on the floor, not through it
+    drawn(p, mode, phase) {
+      const P = at(p, mode, phase);
+      const up = (Q: Pose, s: Side) => releg(Q, s, { ankle: add(P.legs[s].ankle, [0, 2.7, 0]), dir: P.legs[s].dir, up: P.legs[s].up });
+      return up(up(P, 'R'), 'L');
+    },
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [20, 0, 0], 90));
       cv.push(-12, path('fd-pad', wbox(cv, [0, SEAT - 3, 0], 40, 6.5, 32)));
@@ -101,14 +113,15 @@ function makeRow(kind: Kind): Demo {
       {
         label: 'Elbows',
         value: behindTorso,
-        show: (v) => (v > 1 ? `${Math.round(v)} cm behind` : `${Math.round(-v)} cm in front`),
+        show: fromBack,
         hint: (v) => (v > 3 ? 'past the torso' : 'vs your back'),
       },
       {
         label: 'Torso',
         value: (P) => Math.asin(Math.max(-1, Math.min(1, P.thorax.u[0]))) / DEG,
         show: (v) => (Math.abs(v) < 4 ? 'Upright' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'forward' : 'back'}`),
-        hint: (v) => (Math.abs(v) > 20 ? { text: 'rocking', bad: true } : 'chest tall'),
+        // (the flexion row's upper back rounds forward at the stretch, on purpose)
+        hint: (v) => (v > (kind === 'flexion' ? 26 : 20) || v < -15 ? { text: 'rocking', bad: true } : kind === 'flexion' && v > 12 ? 'reaching forward' : 'chest tall'),
       },
     ],
     steps: [
@@ -206,6 +219,16 @@ function sagittalPose(p: number, mode: string): Pose {
   return pose(t, { R, L }, { R: foot('R'), L: foot('L') });
 }
 
+/** The machine as drawn: each handle hangs from its own lever, turning about an axle up in front; the fist passes beside the ribs. */
+const SR_HUB: V3 = [98, 132, 0];
+const SR_LONG = 93.1;
+const SR_REST: V3 = [65, 45, -19];
+function drawnSagittal(p: number, mode: string): Pose {
+  const P = onLever(sagittalPose(p, mode), SR_HUB, () => SR_LONG, (h) => mix(25, 19, sstep(22, 62, h[0])), ['R']);
+  // the other hand stays on its handle, which doesn't move
+  return rearm(P, 'L', { hand: SR_REST, elbow: [0, -1, -0.5], palm: P.thorax.r });
+}
+
 export const sagittalRow: Demo = {
   id: 'sagittal-row',
   views: [
@@ -221,6 +244,7 @@ export const sagittalRow: Demo = {
     { m: 'rearDelt', act: 0.4, side: 'R' },
   ],
   pose: sagittalPose,
+  drawn: drawnSagittal,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 85));
     cv.push(-12, path('fd-pad', wbox(cv, [0, 45, 0], 36, 6.5, 32)));
@@ -230,10 +254,12 @@ export const sagittalRow: Demo = {
     cv.push(cv.depth(padC) - 10, path('fd-pad', box(cv, padC, [Math.cos(34 * DEG), -Math.sin(34 * DEG), 0], [Math.sin(34 * DEG), Math.cos(34 * DEG), 0], Z, 7, 36, 30)));
     post(cv, [44, 2, 0], madd(padC, [1, 0, 0], 4), 6, 'fd-eq2', -60);
     // the handles on their levers
+    post(cv, [SR_HUB[0], 0, 0], SR_HUB, 7, 'fd-eq2', -60);
+    rod(cv, [SR_HUB[0], SR_HUB[1], -34], [SR_HUB[0], SR_HUB[1], 34], 2.6, -59);
     for (const s of ['R', 'L'] as Side[]) {
       const h = P.arms[s].h;
       cv.push(cv.depth(h) - 0.5, path('fd-metal', capsule(cv, madd(h, [0, 1, 0], -6), 1.7, madd(h, [0, 1, 0], 6), 1.7)));
-      cv.push(cv.depth(h) - 1, path('fd-eq', capsule(cv, madd(h, [0, -1, 0], 6), 2.3, [62, 10, h[2] + sign(s) * 4], 2.3)));
+      cv.push(cv.depth(h) - 1, path('fd-eq', capsule(cv, madd(h, [0, 1, 0], 6), 2.3, [SR_HUB[0], SR_HUB[1], sign(s) * 32], 2.3)));
     }
     if (view === 'side') {
       if (mode === 'twist' && p > 0.5) cv.over.push(warn(cv, P.shoulder.R, 7));
@@ -244,7 +270,7 @@ export const sagittalRow: Demo = {
     {
       label: 'Elbow',
       value: behindTorso,
-      show: (v) => (v > 1 ? `${Math.round(v)} cm behind` : `${Math.round(-v)} cm in front`),
+      show: fromBack,
       hint: (v) => (v > 3 ? 'past the torso' : 'vs your back'),
     },
     {

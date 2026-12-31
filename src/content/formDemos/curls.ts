@@ -143,7 +143,8 @@ const PAD_ANGLE = 45;
 
 function makePreacher(grip: Grip): Demo {
   const ez = grip === 'ez';
-  function at(p: number, mode: string, phase: PhaseKind): Pose {
+  /** `off`: which way the lifting elbows go from the pad (1 = down into it, as the shared movement has it; the drawings take them up off it) */
+  function at(p: number, mode: string, phase: PhaseKind, off = 1): Pose {
     void phase;
     const q = smooth(p);
     const t = trunk({ hip: [0, 56, 0], lean: 24, nod: -10 });
@@ -151,7 +152,7 @@ function makePreacher(grip: Grip): Demo {
     const bend = mode === 'short' ? mix(124, 50, q) : mix(164, 50, q);
     const spec = (s: Side) => {
       const k = sign(s);
-      const a = (PAD_ANGLE + lift) * DEG;
+      const a = (PAD_ANGLE + off * lift) * DEG;
       const ua = norm([Math.cos(a), -Math.sin(a), -k * 0.12]);
       const { hand, elbow } = hinged(t, s, ua, bend, [0, 0, 1]);
       const handAt = madd(hand, [0, 0, 1], -k * (ez ? 4 : 1));
@@ -177,6 +178,7 @@ function makePreacher(grip: Grip): Demo {
           { m: 'brachioradialis', act: 0.35 },
         ],
     pose: at,
+    drawn: (p, mode, phase) => at(p, mode, phase, -0.7),
     scene({ cv, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [10, 0, 0], 75));
       cv.push(-12, path('fd-pad', wbox(cv, [0, 47, 0], 34, 6.5, 32)));

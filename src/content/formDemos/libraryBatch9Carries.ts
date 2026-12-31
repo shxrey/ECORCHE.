@@ -5,6 +5,7 @@ import { dumbbell } from '@/lib/formDemo/kit';
 import { angleBetween, mix, sstep, type V3 } from '@/lib/formDemo/math';
 import { bendSpine, hangArm, timed } from './libraryBatch9Kit';
 import { cues, ground, lesson, view, X, Y } from './libraryBatch5Guide';
+import { apart, toesFlat } from './redraw';
 
 /**
  * Loaded carries, walked on the spot: one rep is a step with each foot. The
@@ -81,6 +82,8 @@ export const suitcaseCarry = lesson({
     // the empty arm swings a little against the legs
     return pose(t, arms(t, hangArm(t, 'R', -1, 0.14), hangArm(t, 'L', mix(-13, 11, p), 0.3)), walk(t, p, phase, SHORT));
   },
+  // the dumbbell clears the thigh, and the toes bend as the back foot pushes off
+  redraw: (P) => toesFlat(apart(P, 33, { sides: ['R'], least: true })),
   scene({ cv, pose: P }) {
     ground(cv, 4, 74);
     dumbbell(cv, P.arms.R.h, X, { r: 9.5, half: 15 });

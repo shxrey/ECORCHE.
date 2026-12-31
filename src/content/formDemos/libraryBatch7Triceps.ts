@@ -5,6 +5,7 @@ import { madd, mix, mul, neg } from '@/lib/formDemo/math';
 import { armDirs, dirAt, legDirs } from './limbs';
 import { ground, X, Y, Z } from './libraryBatch5Guide';
 import { both, center, hand, joint, lift, shoulder } from './libraryBatch7Guide';
+import { carried } from './redraw';
 
 export const tricepsDip = lift({
   id: 'triceps-dip', angle: -28, offsets: [[20, 14], [13, -18], [-39, -9]], words: { ecc: 'Lower', conc: 'Press' },
@@ -27,11 +28,13 @@ export const tricepsDip = lift({
       hand: [0, 104, 26 * sign(s)], elbow: [-1, 0, 0.1 * sign(s)], palm: mul(Z, -sign(s)),
     }), legs(t, leg('R'), leg('L')));
   },
+  // on higher bars, so the toes clear the floor
+  redraw: (P) => carried(P, [0, 8, 0], true),
   scene({ cv }) {
     ground(cv);
     for (const k of [-1, 1]) {
-      post(cv, [30, 0, 26 * k], [30, 104, 26 * k]);
-      rod(cv, [-24, 104, 26 * k], [32, 104, 26 * k], 2);
+      post(cv, [30, 0, 26 * k], [30, 112, 26 * k]);
+      rod(cv, [-24, 112, 26 * k], [32, 112, 26 * k], 2);
     }
   },
 });
