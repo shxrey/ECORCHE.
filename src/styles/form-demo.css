@@ -208,7 +208,13 @@
 .fd-legend { margin: 10px 2px 0; font-size: 12.5px; color: var(--ink-dim); }
 .fd-draft { margin: 14px 0 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--gold-soft); color: var(--gold-bright); font-size: 12.5px; }
 :root[data-theme='light'] .fd-draft { color: #8A6410; }
-.fd-loading { min-height: 120px; display: grid; place-items: center; color: var(--ink-dim); font-family: var(--font-mono); font-size: 12px; }
+.fd:focus { outline: none; } /* only Try again puts the focus here */
+.fd-loading { min-height: 120px; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--ink-dim); font-family: var(--font-mono); font-size: 12px; text-align: center; }
+.fd-loading p { margin: 0; }
+.fd-loading button {
+  min-height: 44px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-full); cursor: pointer;
+  background: var(--bg-elevated); color: var(--ink); font: 600 13px var(--font-body);
+}
 
 @media (max-width: 560px) {
   .fd-reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
