@@ -64,7 +64,7 @@ function pull(hex: boolean) {
     ),
     mistakes: [
       { id: 'short', label: 'Stopping high', looks: 'The plates hover between reps.', why: 'The pull starts above the intended height.', fix: 'Set the plates down and reset your brace.', focus: p => p.arms.R.h },
-      { id: 'lean', label: 'Leaning back', looks: 'The shoulders finish behind the hips.', why: 'The torso keeps moving after the hips extend.', fix: 'Finish tall with ribs over hips.', focus: p => p.head },
+      { id: 'lean', label: 'Leaning back', looks: hex ? 'The shoulders finish behind the hips and the knees give.' : 'The shoulders finish behind the hips.', why: 'The torso keeps moving after the hips extend.', fix: 'Finish tall with ribs over hips.', focus: p => p.head },
     ],
   });
 }

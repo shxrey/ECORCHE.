@@ -5,6 +5,7 @@ import { add, DEG, madd, mix, neg, sstep, type V3 } from '@/lib/formDemo/math';
 import { dirAt } from './limbs';
 import { cues, ground, hip, knee, lesson, view, X, Y, Z } from './libraryBatch5Guide';
 import { block, onBack, shoulderPads, weight } from './libraryBatch8Kit';
+import { foldedOver } from './redraw';
 
 /* ---------- Safety Bar Squat ---------- */
 
@@ -294,6 +295,7 @@ export const reverseNordic = lesson({
     const shin = (s: Side) => ({ ankle: [-43, MAT + 5, 11 * sign(s)] as V3, dir: [-1, 0.06, 0] as V3, up: [0.06, 1, 0] as V3, knee: X });
     return pose(t, arms(t, hold('R'), hold('L')), legs(t, shin('R'), shin('L')));
   },
+  redraw: (P) => foldedOver(P),
   scene({ cv, pose: P }) {
     ground(cv, -26, 86);
     cv.push(-70, path('fd-pad', capsule(cv, [-66, MAT - 2.5, 0], 2.5, [14, MAT - 2.5, 0], 2.5)));
@@ -302,7 +304,7 @@ export const reverseNordic = lesson({
     cv.push(cv.depth([c[0], 0, 0]) + 16, path('fd-pad', capsule(cv, madd(c, Z, -22), 4.4, madd(c, Z, 22), 4.4)));
     for (const k of [-1, 1]) post(cv, [c[0], 0, 26 * k], [c[0], c[1] + 3, 26 * k], 4, 'fd-eq', cv.depth([c[0], 0, 26 * k]));
   },
-  readouts: [{ label: 'Knee angle', value: knee }, { label: 'Hip angle', value: hip, hint: (v) => (v < 155 ? { text: 'hips bending', bad: true } : 'straight') }],
+  readouts: [{ label: 'Knee angle', value: knee }, { label: 'Hip angle', value: hip, hint: (v, mode) => (v < 155 ? { text: mode === 'arch' ? 'lower back bending' : 'hips bending', bad: true } : 'straight') }],
   steps: cues(
     ['As far as you control', 'Stop at the lowest point you can still pull yourself out of. Use a band or go less far to start.', p => p.legs.R.knee, 16, -5],
     ['Pull up with your quads', 'Straighten your knees to bring your body back up as one piece.', p => p.head, 2, -20],

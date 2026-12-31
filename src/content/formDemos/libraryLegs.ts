@@ -4,6 +4,7 @@ import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/de
 import { barbell, dumbbell, post, rod } from '@/lib/formDemo/kit';
 import { add, angleAt, dist, madd, mix, mix3, mul, norm, rot, smooth, solve, sub, type V3 } from '@/lib/formDemo/math';
 import { armDirs, legDirs } from './limbs';
+import { releg } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 1): the Hack Squat, Bulgarian
@@ -152,6 +153,11 @@ export const bulgarianSplitSquat: Demo = {
     { m: 'rectusFemoris', act: 0.35, side: 'L' },
   ],
   pose: (p, mode) => splitPose(p, mode),
+  // the top of the back foot lies on the bench
+  drawn(p, mode) {
+    const P = splitPose(p, mode);
+    return releg(P, 'L', { ankle: add(P.legs.L.ankle, [0, 2, 0]), dir: [-1, -0.45, 0], up: [0.45, -1, 0] });
+  },
   scene({ cv, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [-15, 0, 0], 95));
     cv.push(-30, path('fd-pad', wbox(cv, [-72, BENCH_Y - 3.5, 0], 50, 7, 28)));

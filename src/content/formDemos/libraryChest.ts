@@ -4,6 +4,7 @@ import { PROGRAM_TEMPO, startOf, type Demo, type PhaseKind, type Tempo } from '@
 import { barbell, handle, post, rod } from '@/lib/formDemo/kit';
 import { add, angleAt, madd, mix, mix3, mul, smooth, type V3 } from '@/lib/formDemo/math';
 import { armDirs, handOf, legDirs, toward } from './limbs';
+import { apart } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 1): Incline Barbell Bench Press,
@@ -153,12 +154,12 @@ export const inclineBarbellPress: Demo = {
 
 const DIP_BAR_Y = 122;
 
-function dipPose(p: number, mode: string): Pose {
+function dipPose(p: number, mode: string, deep = -0.45): Pose {
   const d = mode === 'shallow' ? 0.5 * (1 - p) : 1 - p;
   const q = smooth(1 - d);
   const shrug = mode === 'shrug' ? d : 0;
   const make = (hip: V3) => trunk({ hip, lean: mix(12, 26, d), nod: -6, elev: 6 * shrug, protract: 4 * shrug });
-  const ua = (s: Side) => toward([-0.9, -0.45, 0.25 * sign(s)], [0.12, -1, 0.12 * sign(s)], q);
+  const ua = (s: Side) => toward([-0.9, deep, 0.25 * sign(s)], [0.12, -1, 0.12 * sign(s)], q);
   const fa = (s: Side) => toward([0.12, -1, 0.05 * sign(s)], [0.12, -1, 0.12 * sign(s)], q);
   const probe = make([0, 0, 0]);
   const h = handOf(probe, 'R', ua('R'), fa('R'));
@@ -183,6 +184,8 @@ export const weightedChestDip: Demo = {
     { m: 'frontDelt', act: 0.6 },
   ],
   pose: (p, mode) => dipPose(p, mode),
+  // down to where the words say: the shoulders just below the elbows
+  drawn: (p, mode) => dipPose(p, mode, 0.04),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 80));
     for (const s of SIDES) {
@@ -273,6 +276,9 @@ function pecDeckPose(p: number, mode: string, phase: PhaseKind): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: legOf('R'), L: legOf('L') });
 }
 
+/** "Pressing it": the fists stop side by side, not through each other. */
+const pecDeckDrawn: Demo['pose'] = (p, mode, phase) => apart(pecDeckPose(p, mode, phase), 5, { least: true });
+
 export const pecDeckFly: Demo = {
   id: 'pec-deck-fly',
   views: [
@@ -285,6 +291,7 @@ export const pecDeckFly: Demo = {
     { m: 'frontDelt', act: 0.45 },
   ],
   pose: pecDeckPose,
+  drawn: pecDeckDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 75));
     cv.push(-40, path('fd-pad', box(cv, [6, PD_HIP[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 40, 6.5, 36)));

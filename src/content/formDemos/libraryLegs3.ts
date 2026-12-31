@@ -1,9 +1,10 @@
 import { arms, footAngles, leg, pose, sign, SIDES, STAND_HIP, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
-import { angleArc, CAMS, floor, guide, label, track, warn } from '@/lib/formDemo/draw';
+import { angleArc, box, CAMS, floor, guide, label, path, track, warn } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/demo';
 import { barbell, cableLine, column, dumbbell, post } from '@/lib/formDemo/kit';
 import { angleAt, DEG, madd, mix, mix3, smooth, solve, sstep, sub, type V3 } from '@/lib/formDemo/math';
 import { legDirs, toward } from './limbs';
+import { carried, handsBy, toesFlat } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 3): the Goblet Squat,
@@ -25,6 +26,8 @@ const GS_MID_X = 3.5;
 
 /** The dumbbell held upright against the chest, just under the chin. */
 const bellOf = (t: Trunk): V3 => madd(madd(t.neck, t.thorax.u, -16), t.thorax.f, 17);
+/** As drawn: standing in front of the chest, in line with it. */
+const bellAt = (t: Trunk): V3 => madd(madd(t.neck, t.thorax.u, -14), t.thorax.f, 26);
 
 function gobletPose(p: number, mode: string): Pose {
   const d = 1 - p;
@@ -46,6 +49,11 @@ function gobletPose(p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: foot('R'), L: foot('L') });
 }
 
+const drawnGoblet = (p: number, mode: string): Pose => {
+  const P = gobletPose(p, mode);
+  return handsBy(toesFlat(P), sub(madd(bellAt(P), P.thorax.u, 8), madd(bellOf(P), [0, 1, 0], 6)));
+};
+
 export const gobletSquat: Demo = {
   id: 'goblet-squat',
   views: [
@@ -60,9 +68,10 @@ export const gobletSquat: Demo = {
     { m: 'abs', act: 0.3 },
   ],
   pose: (p, mode) => gobletPose(p, mode),
+  drawn: drawnGoblet,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 80));
-    dumbbell(cv, bellOf(P), [0, 1, 0], { half: 15, r: 9 });
+    dumbbell(cv, bellAt(P), P.thorax.u, { half: 15, r: 9 });
     if (view === 'side') {
       cv.over.push(guide(cv, [GS_MID_X, 0, 0], [GS_MID_X, 160, 0], mode === 'heels' && p < 0.4));
       const L = P.legs.R;
@@ -80,7 +89,7 @@ export const gobletSquat: Demo = {
       text: 'Hold one dumbbell or kettlebell upright at your chest, feet a little wider than your hips, toes turned out.',
       at: 0.01,
       mark: ({ cv, pose: P }) => {
-        const q = cv.P(bellOf(P));
+        const q = cv.P(bellAt(P));
         return [q[0] + 12, q[1] - 4];
       },
     },
@@ -229,10 +238,10 @@ const GB_TEMPO: Tempo = [
   ['top', 1],
 ];
 
-function bridgePose(p: number, mode: string): Pose {
+function bridgePose(p: number, mode: string, full = 31): Pose {
   const q = smooth(p);
   // the hips rise until the body is a straight line from the knees to the shoulders
-  const a = mix(0, mode === 'half' ? 15 : 31, q);
+  const a = mix(0, mode === 'half' ? 15 : full, q);
   const arch = mode === 'arch' ? sstep(0.5, 1, q) : 0;
   const make = (hip: V3) => trunk({ hip, lean: -90 - a, lumbar: -22 * arch, nod: 4 + a * 0.6 });
   const probe = make([0, 0, 0]);
@@ -263,6 +272,8 @@ export const barbellGluteBridge: Demo = {
     { m: 'adductors', act: 0.3 },
   ],
   pose: (p, mode) => bridgePose(p, mode),
+  // (as drawn, the hips stop where the line from the knees to the shoulders is straight)
+  drawn: (p, mode) => bridgePose(p, mode, 23),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [-10, 0, 0], 85));
     barbell(cv, madd(P.hip, P.pelvis.f, 13), Z, BAR);
@@ -328,15 +339,19 @@ export const barbellGluteBridge: Demo = {
 
 const CK_HIP: V3 = [-6, 90, 0];
 const CK_LEAN = 42;
-const CK_PULLEY: V3 = [-62, 10, 10];
+/** The pulley is in front, on the frame: the cable has to pull the leg forward for the kick to work against it. */
+const CK_PULLEY: V3 = [44, 10, 0];
+/** The standing foot is on a low step, so the other can swing through without touching the floor. */
+const CK_STEP = 8;
 
-function kickbackPose(p: number, mode: string): Pose {
+function kickbackPose(p: number, mode: string, eased = false): Pose {
   const q = smooth(p);
   const arch = mode === 'arch' ? sstep(0.4, 1, q) : 0;
   const t = trunk({ hip: CK_HIP, lean: CK_LEAN - 14 * arch, lumbar: -18 * arch, nod: -10 });
-  // the working leg from just in front of the hip to fully extended behind (past the line, for the mistake)
-  const thigh = toward([0.3, -1, 0.05], arch ? [-0.92, -0.4, 0.08] : [-0.72, -0.7, 0.08], q);
-  const shin = toward([0.05, -1, 0], arch ? [-0.85, -0.5, 0.05] : [-0.66, -0.75, 0.05], q);
+  // the working leg from just in front of the hip to fully extended behind (past the line, for the mistake: `eased`, it goes there little by little)
+  const past = eased ? arch : arch ? 1 : 0;
+  const thigh = toward([0.3, -1, 0.05], mix3([-0.72, -0.7, 0.08], [-0.92, -0.4, 0.08], past), q);
+  const shin = toward([0.05, -1, 0], mix3([-0.66, -0.75, 0.05], [-0.85, -0.5, 0.05], past), q);
   const legs = {
     R: leg(t, 'R', legDirs(t, 'R', thigh, shin)),
     L: leg(t, 'L', { foot: [10, 0, -11], ...footAngles('L', 0, 6), knee: [1, 0, -0.05] }),
@@ -345,6 +360,8 @@ function kickbackPose(p: number, mode: string): Pose {
   const spec = (s: Side) => ({ hand: grip(s), elbow: [0, -1, 0.5 * sign(s)] as V3, palm: [0, 0, -sign(s)] as V3 });
   return pose(t, arms(t, spec('R'), spec('L')), legs);
 }
+
+const drawnKickback = (p: number, mode: string): Pose => carried(kickbackPose(p, mode, true), [0, CK_STEP, 0], true);
 
 export const cableGluteKickback: Demo = {
   id: 'cable-glute-kickback',
@@ -358,15 +375,17 @@ export const cableGluteKickback: Demo = {
     { m: 'hamstrings', act: 0.45 },
   ],
   pose: (p, mode) => kickbackPose(p, mode),
+  drawn: drawnKickback,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [-10, 0, 0], 90));
     // the machine's frame in front, held with both hands
     for (const s of SIDES) post(cv, [38, 0, sign(s) * 22], [38, 150, sign(s) * 22], 6, 'fd-eq2', -60);
-    const pl = column(cv, CK_PULLEY[0], CK_PULLEY[2], CK_PULLEY[1], [1, 0, 0]);
+    const pl = column(cv, CK_PULLEY[0], CK_PULLEY[2], CK_PULLEY[1], [-4, 0, 0], 150);
+    cv.push(-30, path('fd-eq', box(cv, [3, CK_STEP / 2, -11], [1, 0, 0], [0, 1, 0], Z, 34, CK_STEP, 18)));
     cableLine(cv, pl, P.legs.R.ankle);
     if (view === 'side') {
       const pts: V3[] = [];
-      for (let i = 0; i <= 12; i++) pts.push(kickbackPose(i / 12, mode).legs.R.ankle);
+      for (let i = 0; i <= 12; i++) pts.push(drawnKickback(i / 12, mode).legs.R.ankle);
       cv.over.push(track(cv, pts));
       if (mode === 'arch' && p > 0.6) cv.over.push(warn(cv, P.waist, 8));
       if (p > 0.95 && mode !== 'arch') cv.over.push(label(cv, P.legs.R.knee, 'hip fully extended', { dx: -8, dy: -12, anchor: 'end' }));
@@ -376,7 +395,8 @@ export const cableGluteKickback: Demo = {
     {
       label: 'Hip from straight',
       value: (P) => angleAt(P.neck, P.hip, P.legs.R.knee),
-      hint: (v) => (v > 170 ? 'fully extended' : v < 140 ? 'start' : ''),
+      // (arched past straight, the angle falls again: that isn't the start)
+      hint: (v, mode) => (v > 160 ? 'fully extended' : v < 140 && mode !== 'arch' ? 'start' : ''),
     },
   ],
   steps: [

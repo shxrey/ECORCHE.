@@ -7,6 +7,7 @@ import { smith } from './libraryBatch4Kit';
 import { dirAt } from './limbs';
 import { cues, ground, hip, knee, lesson, view, X, Y, Z } from './libraryBatch5Guide';
 import { block, onBack, roller, timed } from './libraryBatch8Kit';
+import { foldedOver } from './redraw';
 
 /* ---------- Smith Machine Calf Raise and Donkey Calf Raise ---------- */
 
@@ -153,6 +154,7 @@ export const backExtension = lesson({
     const foot = (s: Side) => ({ ankle: add(madd(BX_HIP, down45, 85.4), [0, 0, 12 * sign(s)]), dir: front45, up: neg(down45), knee: front45 });
     return pose(t, crossed(t), legs(t, foot('R'), foot('L')));
   },
+  redraw: (P) => foldedOver(P),
   scene({ cv, pose: P, mode }) {
     ground(cv, -14, 92);
     const up = neg(front45);
@@ -172,7 +174,7 @@ export const backExtension = lesson({
     const back: V3 = [P.legs.R.ankle[0], P.legs.R.ankle[1], 0];
     roller(cv, madd(madd(back, front45, -8), down45, -5), 22, 4.4, cv.depth(back) + 14);
   },
-  readouts: [{ label: 'Hip angle', value: hip, hint: (v, mode) => (mode === 'over' && v < 172 ? '' : v > 168 ? 'straight' : '') }],
+  readouts: [{ label: 'Hip angle', value: hip, hint: (v, mode) => (v > 160 && mode !== 'pad' ? 'straight' : '') }],
   steps: cues(
     ['Hinge to the stretch', 'Lower your chest with a flat back until your hamstrings stretch. For more glutes, round your upper back and turn your feet out.', p => p.legs.R.knee, -15, -13],
     ['Raise to straight', 'Squeeze your glutes and lift until your body is one straight line, no further.', p => p.hip, -15, -19],

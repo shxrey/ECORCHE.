@@ -6,6 +6,7 @@ import { add, dist, madd, mix, mix3, neg, norm, sstep, sub, type V3 } from '@/li
 import { dirAt, legDirs } from './limbs';
 import { cues, ground, hip, knee, lesson, view, X, Y, Z } from './libraryBatch5Guide';
 import { folded, roller } from './libraryBatch9Kit';
+import { foldedOver } from './redraw';
 
 /** Hamstring curls: two with the body as the weight, one on a ball and one on a cable. */
 
@@ -78,6 +79,7 @@ export const gluteHamRaise = lesson({
     const plant = (s: Side) => ({ ankle: [-43, GHD, 11 * sign(s)] as V3, dir: [0, -1, 0] as V3, up: [1, 0, 0] as V3, knee: [0.6, -1, 0] as V3 });
     return pose(t, folded(t), legs(t, plant('R'), plant('L')));
   },
+  redraw: (P) => foldedOver(P),
   scene({ cv }) {
     ground(cv, 4, 92);
     // the round pad sits in front of the knees, under the thighs once they're level

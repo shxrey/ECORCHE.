@@ -130,6 +130,11 @@ export interface Demo {
   muscles: readonly MuscleUse[];
   /** the lifter at p (0 = stretch, 1 = top) in a mode ('right' or a mistake's id); phase tells lowering from lifting */
   pose: (p: number, mode: string, phase: PhaseKind) => Pose;
+  /**
+   * The lifter as the flat drawings show them, where they need a correction to `pose` (a foot off the floor, a rope of
+   * one length). The 3D plays `pose` and corrects it its own way (`hold`), so a fix here leaves it as it was checked.
+   */
+  drawn?: Demo['pose'];
   /** the equipment, guides and labels for a view */
   scene: (ctx: Ctx) => void;
   readouts?: Readout[];
@@ -163,9 +168,10 @@ export function renderView(demo: Demo, vi: number, t: number, mode: string, opts
   const tempo = tempoOf(demo, mode);
   const ph = phaseAt(t, tempo);
   const p = progressOf(ph);
-  const P = demo.pose(p, mode, ph.k);
+  const at = demo.drawn ?? demo.pose;
+  const P = at(p, mode, ph.k);
   const rph = phaseAt(t, tempoOf(demo, 'right'));
-  const right = mode === 'right' ? P : demo.pose(progressOf(rph), 'right', rph.k);
+  const right = mode === 'right' ? P : at(progressOf(rph), 'right', rph.k);
   const cv = new Canvas(view.cam);
   if (view.crop) cv.ui = Math.min(1, view.crop[2] / 170);
   drawFigure(cv, P, { muscles: demo.muscles, glow: opts.still ? 0.85 : GLOW[ph.k] });

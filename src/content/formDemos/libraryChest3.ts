@@ -2,8 +2,9 @@ import { ankleOver, arms, footAngles, leg, pose, sign, SIDES, trunk, type Pose, 
 import { angleArc, box, CAMS, floor, label, path, warn, type Canvas } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/demo';
 import { cableLine, column, dumbbell, handle, post } from '@/lib/formDemo/kit';
-import { add, angleAt, madd, mix, mix3, mul, norm, smooth, solve, type V3 } from '@/lib/formDemo/math';
+import { add, angleAt, dist, madd, mix, mix3, mul, norm, smooth, solve, sstep, type V3 } from '@/lib/formDemo/math';
 import { dirAt, toward } from './limbs';
+import { handsBy, onLever, rearm, toesFlat } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 3): the Low-to-High
@@ -44,6 +45,17 @@ function lowHighPose(p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), legs);
 }
 
+/** Behind the hips the elbows point back, not down and out: the arms bend the way arms do. */
+function lowHighDrawn(p: number, mode: string): Pose {
+  let P = toesFlat(lowHighPose(p, mode));
+  for (const s of SIDES) {
+    const A = P.arms[s];
+    const k = sign(s);
+    P = rearm(P, s, { hand: A.h, elbow: mix3([-1, 0, 0.35 * k], [0, -1, 0.7 * k], sstep(-14, 34, A.h[0])), palm: A.palm });
+  }
+  return P;
+}
+
 export const lowToHighCableFly: Demo = {
   id: 'low-to-high-cable-fly',
   views: [
@@ -58,6 +70,7 @@ export const lowToHighCableFly: Demo = {
     { m: 'chest', act: 0.5 },
   ],
   pose: (p, mode) => lowHighPose(p, mode),
+  drawn: lowHighDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 85));
     for (const s of SIDES) {
@@ -148,6 +161,19 @@ function inclineMachinePose(p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: legOf('R'), L: legOf('L') });
 }
 
+/** The levers' hubs, high behind the head and as far from the handles at the bottom as at the top. */
+const IM_HUB = { y: 190, z: 40 };
+/** a lever's end is this far above the middle of its handle */
+const IM_DROP = 7;
+const imLever = (hub: number, h: V3) => dist([hub, IM_HUB.y, IM_HUB.z], [h[0], h[1] + IM_DROP, Math.abs(h[2])]);
+const [IM_LOW, IM_HIGH] = [0, 1].map((p) => inclineMachinePose(p, 'right').arms.R.h);
+const IM_X = solve((x) => imLever(x, IM_LOW) - imLever(x, IM_HIGH), -120, 0);
+const IM_LEVER = imLever(IM_X, IM_LOW);
+
+/** The hands kept on levers of one length. */
+const inclineMachineDrawn = (p: number, mode: string) =>
+  onLever(inclineMachinePose(p, mode), [IM_X, IM_HUB.y - IM_DROP, 0], (h) => Math.sqrt(IM_LEVER ** 2 - (IM_HUB.z - Math.abs(h[2])) ** 2), (h) => Math.abs(h[2]));
+
 export const inclineMachinePress: Demo = {
   id: 'incline-machine-press',
   views: [
@@ -161,6 +187,7 @@ export const inclineMachinePress: Demo = {
     { m: 'triceps', act: 0.5 },
   ],
   pose: (p, mode) => inclineMachinePose(p, mode),
+  drawn: inclineMachineDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 80));
     const back = trunk({ hip: IM_HIP, lean: IM_LEAN });
@@ -172,8 +199,8 @@ export const inclineMachinePress: Demo = {
       const h = P.arms[s].h;
       const k = sign(s);
       // each handle hangs from a lever that swings about a pivot high behind the head, on the machine's frame
-      post(cv, [-34, 0, k * 42], [-34, 196, k * 42], 5, 'fd-eq2', -80);
-      post(cv, [-32, 190, k * 40], madd(h, [0, 1, 0], 7), 3.2, 'fd-eq2', cv.depth(h) + 3);
+      post(cv, [IM_X - 2, 0, k * 42], [IM_X - 2, 196, k * 42], 5, 'fd-eq2', -80);
+      post(cv, [IM_X, IM_HUB.y, k * IM_HUB.z], madd(h, [0, 1, 0], IM_DROP), 3.2, 'fd-eq2', cv.depth(h) + 3);
       handle(cv, h, [0, 1, 0], 7);
     }
     if (view === 'side') {
@@ -268,6 +295,13 @@ function pushUpPose(grip: Grip, p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: foot('R'), L: foot('L') });
 }
 
+/** The toes bent flat on the floor, and the hands where the right form has them, whatever the hips do. */
+function pushUpDrawn(grip: Grip, p: number, mode: string): Pose {
+  const P = toesFlat(pushUpPose(grip, p, mode));
+  const x = pushUpPose(grip, 1, 'right').arms.R.h[0];
+  return handsBy(P, [x - P.arms.R.h[0], 0, 0]);
+}
+
 function makePushUp(grip: Grip): Demo {
   const diamond = grip === 'diamond';
   const at = (p: number, mode: string) => pushUpPose(grip, p, mode);
@@ -292,6 +326,7 @@ function makePushUp(grip: Grip): Demo {
           { m: 'abs', act: 0.35 },
         ],
     pose: at,
+    drawn: (p, mode) => pushUpDrawn(grip, p, mode),
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [-30, 0, 0], 95));
       if (view === 'side') {
