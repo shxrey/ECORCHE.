@@ -12,6 +12,7 @@ import { readPalette } from './palette';
 import { HOME, overlayOf, presetsOf, rigOf, type Preset } from './plan';
 import { handle, type Rig } from './rig';
 import { inTheRound } from './settle';
+import { Sharpness } from './sharpness';
 import { openHands } from './skeleton';
 import { Studio } from './studio';
 
@@ -64,6 +65,7 @@ export class Stage {
   private readonly hud: Hud;
   private readonly gear: Equipment;
   private readonly ghost;
+  /** how to take down each thing it has made, in the order it made them */
   private readonly undo: (() => void)[] = [];
   private state: StageState = { t: 0, mode: 'right', lit: -1, playing: false };
   private raf = 0;
@@ -71,8 +73,7 @@ export class Stage {
   private ready = false;
   private seen = true;
   private gone = false;
-  private dpr = 1;
-  private readonly slow = { n: 0, ms: 0, busy: 0 };
+  private readonly sharp = new Sharpness();
   /** a message to itself, which arrives once the browser is done with the frame */
   private readonly after = new MessageChannel();
   private began = 0;
@@ -84,8 +85,10 @@ export class Stage {
 
   /** Sets one up, unless it's no longer wanted by the time the mannequin is ready. Fails when the browser can't draw it (no WebGL 2, or only a slow software one). */
   static async open(host: HTMLElement, demo: Demo, on: StageEvents, wanted: () => boolean, lift?: Lift3D): Promise<Stage | null> {
+    if (!wanted()) return null;
     warmFigure();
     lift ??= await loadLift(demo.id);
+    if (!wanted()) return null;
     const figure = await loadFigure(openHands(lift.grip));
     return wanted() ? new Stage(host, inTheRound(demo, lift), on, figure, lift) : null;
   }
@@ -114,50 +117,75 @@ export class Stage {
     });
     if (!gl) throw new Error('no WebGL 2');
 
-    this.studio = new Studio(this.canvas, gl);
-    this.studio.renderer.shadowMap.type = PCFShadowMap;
-    this.lifter = new Lifter(this.studio.set, figure, lift.lit ? demo.muscles.map((m) => ({ ...m, side: lift.lit })) : demo.muscles);
-    const low = demo.pose(0, 'right', 'pause');
-    this.gear = lift.build(this.kit, this.studio.set, low);
-    this.ghost = lift.ghost?.(this.kit, this.studio.set, this.lifter.glass);
-    if (this.ghost) {
-      this.ghost.group.visible = false;
-      this.ghost.group.traverse((o) => {
-        o.castShadow = o.receiveShadow = false;
-        o.renderOrder = 7;
-      });
+    // what's made from here on is taken down by `dispose`, also when something fails half-way
+    this.undo.push(() => {
+      // give the browser its WebGL slot back now, not when the page is collected
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    });
+    try {
+      const studio = (this.studio = new Studio(this.canvas, gl));
+      this.undo.push(() => studio.dispose());
+      studio.renderer.shadowMap.type = PCFShadowMap;
+      this.undo.push(() => this.kit.dispose());
+      const lifter = (this.lifter = new Lifter(studio.set, figure, lift.lit ? demo.muscles.map((m) => ({ ...m, side: lift.lit })) : demo.muscles));
+      this.undo.push(() => lifter.dispose());
+      const low = demo.pose(0, 'right', 'pause');
+      this.gear = lift.build(this.kit, studio.set, low);
+      this.ghost = lift.ghost?.(this.kit, studio.set, lifter.glass);
+      if (this.ghost) {
+        this.ghost.group.visible = false;
+        this.ghost.group.traverse((o) => {
+          o.castShadow = o.receiveShadow = false;
+          o.renderOrder = 7;
+        });
+      }
+
+      this.presets = presetsOf(demo, lift);
+      this.rig = rigOf(demo, lift);
+      studio.cover(this.rig.middle, this.rig.radius * 1.12);
+      const hud = (this.hud = new Hud(host, lift, overlayOf(demo, lift), on.onStep));
+      this.undo.push(() => hud.dispose());
+
+      host.prepend(this.canvas);
+      this.undo.push(() => this.canvas.remove());
+      this.paint();
+      this.undo.push(
+        handle(host, this.rig, {
+          moved: () => {
+            this.faced = false;
+            this.setView(null);
+            this.redraw();
+          },
+          held: on.onHeld,
+        }),
+      );
+      this.listen();
+      this.resize();
+      this.pose();
+      this.rig.aim();
+      // shaders compile in the background; the first frame waits for them
+      const start = () => {
+        if (this.gone) return;
+        this.ready = true;
+        this.frame(0);
+        host.dataset.ready = 'true';
+        this.redraw();
+      };
+      studio.renderer
+        .compileAsync(studio.scene, this.rig.camera)
+        .then(start, start)
+        .catch(() => this.fail());
+    } catch (e) {
+      this.dispose();
+      throw e;
     }
+  }
 
-    this.presets = presetsOf(demo, lift);
-    this.rig = rigOf(demo, lift);
-    this.studio.cover(this.rig.middle, this.rig.radius * 1.12);
-    this.hud = new Hud(host, lift, overlayOf(demo, lift), on.onStep);
-
-    host.prepend(this.canvas);
-    this.paint();
-    this.undo.push(
-      handle(host, this.rig, {
-        moved: () => {
-          this.faced = false;
-          this.setView(null);
-          this.redraw();
-        },
-        held: on.onHeld,
-      }),
-    );
-    this.listen();
-    this.resize();
-    this.pose();
-    this.rig.aim();
-    // shaders compile in the background; the first frame waits for them
-    const start = () => {
-      if (this.gone) return;
-      this.ready = true;
-      this.frame(0);
-      host.dataset.ready = 'true';
-      this.redraw();
-    };
-    this.studio.renderer.compileAsync(this.studio.scene, this.rig.camera).then(start, start);
+  /** It can't go on: takes itself down, and the player draws it flat. */
+  private fail() {
+    if (this.gone) return;
+    this.dispose();
+    this.on.onLost();
   }
 
   private listen() {
@@ -167,8 +195,8 @@ export class Stage {
       this.redraw();
     });
     sized.observe(host);
-    const looked = new IntersectionObserver(([e]) => {
-      this.seen = e.isIntersecting;
+    const looked = new IntersectionObserver((all) => {
+      this.seen = all[all.length - 1].isIntersecting; // (a busy page hears of several changes at once, oldest first)
       if (this.seen) this.redraw();
     });
     looked.observe(host);
@@ -177,21 +205,23 @@ export class Stage {
       this.redraw();
     });
     themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const lost = (e: Event) => {
-      e.preventDefault();
-      if (!this.gone) this.on.onLost();
-    };
-    this.canvas.addEventListener('webglcontextlost', lost);
+    // Lost is lost: the flat drawing takes over, and opening the demo again starts afresh. So this comes before
+    // three.js's own listener (and takes it down), which would ask the browser to bring the context back for nobody.
+    const lost = () => this.fail();
+    this.canvas.addEventListener('webglcontextlost', lost, true);
     this.undo.push(
       () => sized.disconnect(),
       () => looked.disconnect(),
       () => themed.disconnect(),
-      () => this.canvas.removeEventListener('webglcontextlost', lost),
+      () => this.canvas.removeEventListener('webglcontextlost', lost, true),
     );
     this.after.port1.onmessage = () => {
-      this.slow.busy += performance.now() - this.began;
+      this.sharp.worked(performance.now() - this.began);
     };
-    this.undo.push(() => this.after.port1.close());
+    this.undo.push(() => {
+      this.after.port1.close();
+      this.after.port2.close();
+    });
     void document.fonts?.ready.then(() => {
       if (this.gone) return;
       this.hud.remeasure();
@@ -207,10 +237,10 @@ export class Stage {
   }
 
   private resize() {
-    const w = Math.max(1, this.host.clientWidth);
-    const h = Math.max(1, this.host.clientHeight);
-    this.dpr = Math.min(this.dpr === 1 ? 2 : this.dpr, window.devicePixelRatio || 1, 2);
-    this.studio.renderer.setPixelRatio(this.dpr);
+    const w = this.host.clientWidth;
+    const h = this.host.clientHeight;
+    if (!w || !h) return; // hidden: it keeps its size for when it's back
+    this.studio.renderer.setPixelRatio(this.sharp.fit(window.devicePixelRatio));
     this.studio.renderer.setSize(w, h, false);
     this.rig.size(w, h);
     this.hud.size(w, h);
@@ -261,7 +291,7 @@ export class Stage {
     this.raf = 0;
     if (this.gone || !this.seen) return;
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
-    if (this.last) this.pace(now - this.last);
+    if (this.last && this.sharp.frame(now - this.last)) this.studio.renderer.setPixelRatio(this.sharp.now);
     this.began = performance.now();
     this.after.port2.postMessage(0);
     const moving = this.frame(dt);
@@ -271,21 +301,6 @@ export class Stage {
       this.raf = requestAnimationFrame(this.tick);
     } else this.last = 0;
   };
-
-  /** A graphics chip that can't keep up gets fewer pixels, a step at a time. */
-  private pace(ms: number) {
-    const s = this.slow;
-    if (ms > 250) return; // the tab was away
-    s.ms += ms;
-    if (++s.n < 45) return;
-    const mean = s.ms / s.n;
-    const busy = s.busy / s.n;
-    s.n = s.ms = s.busy = 0;
-    // (when it's the processor that's behind, fewer pixels would only blur the picture)
-    if (mean < 21.5 || busy > 10 || this.dpr <= 1) return;
-    this.dpr = Math.max(1, this.dpr * 0.8);
-    this.studio.renderer.setPixelRatio(this.dpr);
-  }
 
   private now!: { pose: Pose; right: Pose; wrong: string };
 
@@ -343,19 +358,14 @@ export class Stage {
   /** What the graphics card is holding, for the tests. */
   get held() {
     const { geometries, textures } = this.studio.renderer.info.memory;
-    return { geometries, textures, calls: this.studio.renderer.info.render.calls, triangles: this.studio.renderer.info.render.triangles, dpr: this.dpr };
+    return { geometries, textures, calls: this.studio.renderer.info.render.calls, triangles: this.studio.renderer.info.render.triangles, dpr: this.sharp.now };
   }
 
   dispose() {
     if (this.gone) return;
     this.gone = true;
     cancelAnimationFrame(this.raf);
-    for (const f of this.undo) f();
-    this.hud.dispose();
-    this.lifter.dispose();
-    this.kit.dispose();
-    this.studio.dispose();
-    this.canvas.remove();
+    while (this.undo.length) this.undo.pop()!();
     delete this.host.dataset.ready;
   }
 }

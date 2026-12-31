@@ -188,7 +188,5 @@ export class Studio {
     this.shade.dispose();
     this.key.shadow.map?.dispose();
     this.renderer.dispose();
-    // give the browser its WebGL slot back now, not when the page is collected
-    this.renderer.forceContextLoss();
   }
 }

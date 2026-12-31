@@ -24,7 +24,6 @@ export interface Palette {
   pad: string;
   stitch: string;
   frame: string;
-  floor: string;
   grid: string;
   gridPower: number;
   shadow: number;
@@ -53,7 +52,6 @@ const DARK: Omit<Palette, 'tone'> = {
   pad: '#1C1F1A',
   stitch: '#8B937F',
   frame: '#2A2E27',
-  floor: '#0B0D09',
   grid: '#8D967F',
   gridPower: 0.2,
   shadow: 0.62,
@@ -81,7 +79,6 @@ const LIGHT: Omit<Palette, 'tone'> = {
   pad: '#34382F',
   stitch: '#C9CEBE',
   frame: '#4A4F45',
-  floor: '#ECEBE5',
   grid: '#3A3F33',
   gridPower: 0.16,
   shadow: 0.34,

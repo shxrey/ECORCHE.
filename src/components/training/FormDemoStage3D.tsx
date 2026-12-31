@@ -74,6 +74,9 @@ export function FormDemoStage3D({
         mine = opened;
         stage.current = mine;
         setPresets(mine.presets.map(({ id, label }) => ({ id, label })));
+        // (a page that's come back to keeps what its buttons said, but this is a new stage)
+        setView('reset');
+        setHeld(false);
         act.current.onReady();
       })
       .catch(() => {
