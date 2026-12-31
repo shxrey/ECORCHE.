@@ -1,9 +1,10 @@
-import { arms, footAngles, leg, pose, sign, SIDES, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
+import { arms, footAngles, leg, pose, SIDES, sign, swingPose, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
 import { angleArc, box, CAMS, disc, floor, label, path, warn } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/demo';
 import { dumbbell, post, rod } from '@/lib/formDemo/kit';
-import { angleAt, DEG, madd, mix, neg, norm, rot, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { angleAt, DEG, madd, mix, neg, norm, rot, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
 import { armDirs, toward } from './limbs';
+import { elbowPole, handsBy, rearm, releg } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 3): the Spider Curl,
@@ -146,6 +147,19 @@ function concentrationPose(p: number, mode: string): Pose {
   return pose(t, arms(t, right, left), legsOf);
 }
 
+/** The lifter leans a little lower and the knee comes in, so the elbow rests on the thigh; the foot stays put. */
+function concentrationDrawn(p: number, mode: string): Pose {
+  const P = concentrationPose(p, mode);
+  const { R, L } = P.legs;
+  const Q = swingPose(P, P.hip, Z, -5);
+  const { knee, ant } = swingPose(P, R.hip, norm(sub(R.hip, R.ankle)), 16).legs.R;
+  const free = P.arms.L;
+  const met = rearm({ ...Q, legs: { R: { ...R, knee, ant }, L } }, 'L', { hand: free.h, elbow: elbowPole(free), palm: free.palm });
+  // the dumbbell hangs clear of the shin
+  const clear = sstep(60, 34, Q.arms.R.h[1]);
+  return handsBy(met, [1.5 * clear, 0, -2.5 * clear], ['R']);
+}
+
 export const concentrationCurl: Demo = {
   id: 'concentration-curl',
   views: [
@@ -159,6 +173,7 @@ export const concentrationCurl: Demo = {
     { m: 'brachialis', act: 0.62 },
   ],
   pose: (p, mode) => concentrationPose(p, mode),
+  drawn: concentrationDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 80));
     cv.push(-40, path('fd-pad', box(cv, [-2, CC_HIP[1] - 9, 0], [1, 0, 0], [0, 1, 0], Z, 34, 6.5, 70)));
@@ -343,6 +358,13 @@ function rolloutPose(p: number, mode: string): Pose {
 
 const hipOpen = (P: Pose) => angleAt(P.neck, P.hip, P.legs.R.knee);
 
+/** The feet lying on the floor, not through it. */
+function rolloutDrawn(p: number, mode: string): Pose {
+  const P = rolloutPose(p, mode);
+  const lie = (Q: Pose, s: Side) => releg(Q, s, { ankle: P.legs[s].ankle, dir: [-0.85, -0.527, 0], up: [0.527, -0.85, 0] });
+  return lie(lie(P, 'R'), 'L');
+}
+
 export const abWheelRollout: Demo = {
   id: 'ab-wheel-rollout',
   views: [
@@ -357,6 +379,7 @@ export const abWheelRollout: Demo = {
     { m: 'lats', act: 0.45 },
   ],
   pose: (p, mode) => rolloutPose(p, mode),
+  drawn: rolloutDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 95));
     const w: V3 = [P.arms.R.h[0], WHEEL_R, 0];
@@ -367,7 +390,7 @@ export const abWheelRollout: Demo = {
       if (p < 0.06) cv.over.push(label(cv, P.waist, mode === 'short' ? 'barely out' : mode === 'sag' ? 'back sagging' : 'back flat, abs braced', { dy: -32, anchor: 'middle', bad: mode !== 'right' }));
     }
   },
-  readouts: [{ label: 'Hips open', value: hipOpen, hint: (v) => (v > 160 ? 'stretched out' : v < 120 ? 'back over the knees' : '') }],
+  readouts: [{ label: 'Hips open', value: hipOpen, hint: (v, mode) => (mode === 'sag' && v > 148 ? { text: 'lower back sagging', bad: true } : v > 140 ? 'stretched out' : v < 133 ? 'back over the knees' : '') }],
   steps: [
     {
       title: 'Kneel',

@@ -4,6 +4,7 @@ import { angleAt, madd, mix, neg, type V3 } from '@/lib/formDemo/math';
 import { armDirs, dirAt } from './limbs';
 import { ground, X, Y, Z } from './libraryBatch5Guide';
 import { both, center, hand, joint, lift } from './libraryBatch7Guide';
+import { swingArm } from './redraw';
 
 type Station = 'machine-preacher-curl' | 'dumbbell-preacher-curl' | 'cable-preacher-curl' | 'machine-triceps-extension';
 
@@ -105,12 +106,14 @@ export const dumbbellWristExtension = lift({
       return { hand: madd(wrist, handDir, BODY.forearmGrip - BODY.forearm), elbow: neg(X), palm: neg(Y), handDir };
     }, stance(t, 52, 33, 19));
   },
+  redraw: (P) => swingArm(swingArm(P, 'R', X, 10), 'L', X, -10),
   scene({ cv, pose: P }) {
     ground(cv, 20);
     benchPad(cv, [0, 44, 0], X, Y, 32);
     post(cv, [0, 0, 0], [0, 39, 0]);
-    benchPad(cv, [42, 56, 0], X, Y, 25, 47);
-    post(cv, [42, 0, 0], [42, 51, 0]);
+    // the forearms' own pad stands between the knees
+    benchPad(cv, [41, 56, 0], X, Y, 28, 29);
+    post(cv, [41, 0, 0], [41, 51, 0]);
     for (const s of SIDES) dumbbell(cv, P.arms[s].h, Z, { half: 10, r: 5 });
   },
 });

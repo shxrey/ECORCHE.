@@ -1,12 +1,13 @@
 import { arms, footAngles, handOnHip, legs, pose, sign, SIDES, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
 import { ball, capsule, orbit, path } from '@/lib/formDemo/draw';
 import { benchPad, cableLine, column, handle, post, rod } from '@/lib/formDemo/kit';
-import { add, angleBetween, DEG, madd, mix, mul, neg, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
+import { add, angleBetween, DEG, madd, mix, mul, neg, norm, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
 import type { Tempo } from '@/lib/formDemo/demo';
 import { smith } from './libraryBatch4Kit';
 import { armDirs, dirAt, legDirs } from './limbs';
 import { cues, ground, hip, lesson, view, X, Y, Z } from './libraryBatch5Guide';
 import { block, roller, timed, weight } from './libraryBatch8Kit';
+import { toesFlat } from './redraw';
 
 /* ---------- the three hip thrusts ---------- */
 
@@ -44,11 +45,25 @@ function thrustTrunk({ lean, arch = 0, rail }: Thrust): Trunk {
   return make([x, EDGE[1] - c[1] - slide * o.thorax.u[1], 0]);
 }
 
+/** The flat drawings stop the trunk here, with the hips straight: at -90 they're a little past it, and their angle falls again. */
+const LEVEL = -86;
+
+/** The hip number counts the knee's distance out to the side too, so it says straight below 180. */
+const straight = (from: number, text = 'fully extended') => (v: number) => (v > from ? text : '');
+
 const planted = (x: number, half: number, pitch = 0) => (s: Side) => {
   const { dir, up } = footAngles(s, pitch, 8);
   // the ball of the foot stays put when the heel comes up
   return { foot: [x + 14, 0, half * sign(s)] as V3, dir, up, knee: [0.3, 1, 0.12 * sign(s)] as V3 };
 };
+
+function machineThrust(p: number, mode: string, full = -90): Pose {
+  const t = thrustTrunk({ lean: mix(-50, mode === 'half' ? -72 : full, smooth(p)) });
+  const pad = crease(t);
+  const hold = (s: Side) => ({ hand: madd(madd(pad, Z, 25 * sign(s)), t.pelvis.u, 3), elbow: add(mul(t.thorax.f, 0.2), [0, 0, sign(s)]), palm: neg(t.pelvis.f) });
+  const foot = planted(mode === 'feet' ? 64 : 40, 18);
+  return pose(t, arms(t, hold('R'), hold('L')), legs(t, foot('R'), foot('L')));
+}
 
 export const machineHipThrust = lesson({
   id: 'machine-hip-thrust',
@@ -56,13 +71,8 @@ export const machineHipThrust = lesson({
   tempo: HOLD,
   words: { ecc: 'Lower', conc: 'Drive', top: 'Squeeze' },
   muscles: [{ m: 'glutes', act: 0.92 }, { m: 'hamstrings', act: 0.46 }, { m: 'quads', act: 0.4 }],
-  pose(p, mode) {
-    const t = thrustTrunk({ lean: mix(-50, mode === 'half' ? -72 : -90, smooth(p)) });
-    const pad = crease(t);
-    const hold = (s: Side) => ({ hand: madd(madd(pad, Z, 25 * sign(s)), t.pelvis.u, 3), elbow: add(mul(t.thorax.f, 0.2), [0, 0, sign(s)]), palm: neg(t.pelvis.f) });
-    const foot = planted(mode === 'feet' ? 64 : 40, 18);
-    return pose(t, arms(t, hold('R'), hold('L')), legs(t, foot('R'), foot('L')));
-  },
+  pose: (p, mode) => machineThrust(p, mode),
+  drawn: (p, mode) => machineThrust(p, mode, LEVEL),
   scene({ cv, pose: P }) {
     ground(cv, 4, 94);
     benchPad(cv, [EDGE[0] - 13, EDGE[1], 0], X, Y, 26, 50, 8, -60);
@@ -83,7 +93,7 @@ export const machineHipThrust = lesson({
     post(cv, pivot, stack, 5, 'fd-eq', -64);
     weight(cv, madd(stack, Z, -10), 13);
   },
-  readouts: [{ label: 'Hip angle', value: hip, hint: (v) => (v > 168 ? 'fully extended' : '') }],
+  readouts: [{ label: 'Hip angle', value: hip, hint: straight(150) }],
   steps: timed(cues(
     ['Set the pad', 'Rest your upper back on the backrest and set the pad across your hips, feet flat.', p => p.head, 17, -9],
     ['Drive and squeeze', 'Drive your hips up to full extension and squeeze your glutes for a beat.', p => crease(p), 6, -17],
@@ -95,20 +105,23 @@ export const machineHipThrust = lesson({
   ],
 });
 
+function smithThrust(p: number, mode: string, full = -90): Pose {
+  const q = smooth(p);
+  const t = thrustTrunk({ lean: mix(mode === 'short' ? -72 : -46, full, q), arch: mode === 'arch' ? 17 * q : 0, rail: 5 });
+  const bar = crease(t);
+  const hold = (s: Side) => ({ hand: madd(bar, Z, 31 * sign(s)), elbow: add(mul(t.thorax.f, 0.2), [0, 0, sign(s)]), palm: neg(t.pelvis.f) });
+  const foot = planted(42, 19);
+  return pose(t, arms(t, hold('R'), hold('L')), legs(t, foot('R'), foot('L')));
+}
+
 export const smithHipThrust = lesson({
   id: 'smith-hip-thrust',
   views: [view('side', 'Side', orbit(-25, -10))],
   tempo: HOLD,
   words: { ecc: 'Lower', conc: 'Drive', top: 'Pause' },
   muscles: [{ m: 'glutes', act: 0.92 }, { m: 'hamstrings', act: 0.48 }, { m: 'quads', act: 0.42 }],
-  pose(p, mode) {
-    const q = smooth(p);
-    const t = thrustTrunk({ lean: mix(mode === 'short' ? -72 : -46, -90, q), arch: mode === 'arch' ? 17 * q : 0, rail: 5 });
-    const bar = crease(t);
-    const hold = (s: Side) => ({ hand: madd(bar, Z, 31 * sign(s)), elbow: add(mul(t.thorax.f, 0.2), [0, 0, sign(s)]), palm: neg(t.pelvis.f) });
-    const foot = planted(42, 19);
-    return pose(t, arms(t, hold('R'), hold('L')), legs(t, foot('R'), foot('L')));
-  },
+  pose: (p, mode) => smithThrust(p, mode),
+  drawn: (p, mode) => smithThrust(p, mode, LEVEL),
   scene({ cv, pose: P }) {
     ground(cv, -4, 94);
     benchPad(cv, [EDGE[0] - 15, EDGE[1], 0], X, Y, 30, 108, 7, -60);
@@ -118,7 +131,7 @@ export const smithHipThrust = lesson({
     // the pad between the bar and the hips
     roller(cv, bar, 17, 4.6, cv.depth(bar) + 8);
   },
-  readouts: [{ label: 'Hip angle', value: hip, hint: (v) => (v > 168 ? 'fully extended' : '') }],
+  readouts: [{ label: 'Hip angle', value: hip, hint: straight(149) }],
   steps: timed(cues(
     ['Hips almost to the floor', 'Lower until your hips nearly touch the floor, with your upper back still on the bench.', p => p.hip, -2, 21],
     ['Full extension, then pause', 'Drive the bar up until your shoulders, hips and knees line up, and hold it there.', p => p.legs.R.knee, 25, 7],
@@ -130,30 +143,33 @@ export const smithHipThrust = lesson({
   ],
 });
 
+function singleThrust(p: number, mode: string, full = -90): Pose {
+  const lean = mix(-48, mode === 'half' ? -71 : full, smooth(p));
+  const t = thrustTrunk({ lean });
+  const tip = lean + 90;
+  const rest = (s: Side) => {
+    const k = sign(s);
+    return { hand: madd(madd(madd(t.waist, t.thorax.u, 6), t.thorax.f, 19), Z, 6 * k), elbow: add(neg(t.thorax.f), [0, 0, 1.2 * k]), palm: neg(t.thorax.f) };
+  };
+  const rise = mode === 'toes' ? 34 : 0;
+  // the free thigh keeps its angle to the trunk, knee toward the chest
+  const free = legDirs(t, 'L', dirAt(103 - tip), dirAt(-8 - tip));
+  return pose(t, arms(t, rest('R'), rest('L')), legs(t, planted(40, 8, rise)('R'), free));
+}
+
 export const singleLegHipThrust = lesson({
   id: 'single-leg-hip-thrust',
   views: [view('side', 'Side', orbit(-25, -10))],
   words: { ecc: 'Lower', conc: 'Drive', top: 'Squeeze' },
   muscles: [{ m: 'glutes', act: 0.9, side: 'R' }, { m: 'hamstrings', act: 0.52, side: 'R' }],
-  pose(p, mode) {
-    const lean = mix(-48, mode === 'half' ? -71 : -90, smooth(p));
-    const t = thrustTrunk({ lean });
-    const tip = lean + 90;
-    const rest = (s: Side) => {
-      const k = sign(s);
-      return { hand: madd(madd(madd(t.waist, t.thorax.u, 6), t.thorax.f, 19), Z, 6 * k), elbow: add(neg(t.thorax.f), [0, 0, 1.2 * k]), palm: neg(t.thorax.f) };
-    };
-    const rise = mode === 'toes' ? 34 : 0;
-    // the free thigh keeps its angle to the trunk, knee toward the chest
-    const free = legDirs(t, 'L', dirAt(103 - tip), dirAt(-8 - tip));
-    return pose(t, arms(t, rest('R'), rest('L')), legs(t, planted(40, 8, rise)('R'), free));
-  },
+  pose: (p, mode) => singleThrust(p, mode),
+  drawn: (p, mode) => toesFlat(singleThrust(p, mode, LEVEL)),
   scene({ cv }) {
     ground(cv, -2, 88);
     benchPad(cv, [EDGE[0] - 15, EDGE[1], 0], X, Y, 30, 108, 7, -60);
     for (const k of [-1, 1]) post(cv, [EDGE[0] - 15, 0, 44 * k], [EDGE[0] - 15, EDGE[1] - 7, 44 * k], 6, 'fd-eq2', -62);
   },
-  readouts: [{ label: 'Working hip', value: hip, hint: (v) => (v > 168 ? 'fully extended' : '') }],
+  readouts: [{ label: 'Working hip', value: hip, hint: straight(158) }],
   steps: cues(
     ['Lower slowly', 'Drop your hips toward the floor under control, with your shoulders still on the bench.', p => p.hip, -2, 21],
     ['Drive through the heel', 'Push through the planted heel until your hip is fully extended.', p => p.legs.R.knee, 17, -5],
@@ -193,16 +209,24 @@ export const reverseHyperextension = lesson({
       rod(cv, [62, 84, 18 * k], [72, 82, 23 * k], 1.6);
       handle(cv, P.arms[k > 0 ? 'R' : 'L'].h, Y, 6);
     }
-    // a pendulum hangs from the hips' own axis, between the legs, and lifts the ankles
-    const pivot: V3 = [6, PAD_HIP[1] - 17, 0];
-    const heel = madd(P.legs.R.ankle, P.legs.R.ant, -7);
-    const strap: V3 = [heel[0], heel[1], 0];
-    post(cv, [40, 84, 0], pivot, 5, 'fd-eq2', -51);
-    post(cv, pivot, strap, 4, 'fd-eq', cv.depth([0, 90, 0]) - 6);
-    weight(cv, madd(pivot, sub(strap, pivot), 0.62), 12, 9);
-    roller(cv, strap, 18, 4.2);
+    // a pendulum turns in line with the hips on two arms, one each side of the legs, and lifts the ankles
+    const heel = madd(P.legs.R.ankle, P.legs.R.ant, -8.5);
+    const strap = madd(PAD_HIP, norm(sub([heel[0], heel[1], 0], PAD_HIP)), 86);
+    const half = madd(PAD_HIP, sub(strap, PAD_HIP), 0.55);
+    const bar = madd(half, P.legs.R.ant, 24);
+    for (const k of [-1, 1]) {
+      const z = 27 * k;
+      const near = k < 0 ? -56 : 40;
+      post(cv, [PAD_HIP[0], 2, z], madd(PAD_HIP, Z, z), 4, 'fd-eq2', near - 2);
+      rod(cv, madd(PAD_HIP, Z, z), madd(strap, Z, z), 1.9, near);
+      rod(cv, madd(half, Z, z), madd(bar, Z, z), 1.6, near);
+      cv.push(near + 1, path('fd-eq', ball(cv, madd(PAD_HIP, Z, z), 3.4)));
+    }
+    rod(cv, madd(bar, Z, -27), madd(bar, Z, 27), 1.5);
+    weight(cv, bar, 12, 9);
+    roller(cv, strap, 27, 4.2);
   },
-  readouts: [{ label: 'Hip angle', value: hip, hint: (v) => (v > 168 ? 'straight' : '') }],
+  readouts: [{ label: 'Hip angle', value: hip, hint: straight(160, 'straight') }],
   steps: cues(
     ['Hips at the edge', 'Lie face down with your hips at the edge of the pad and let your legs hang.', p => p.hip, 2, -24],
     ['Raise to straight', 'Lift your legs behind you until your hips are straight, and squeeze your glutes.', p => p.legs.R.ankle, -4, 19],
@@ -305,7 +329,7 @@ export const machineGluteKickback = lesson({
     rod(cv, far, madd(behind, Z, 0), 2, -20);
     roller(cv, behind, 9, 4.6, cv.depth(behind) - 6);
   },
-  readouts: [{ label: 'Working hip', value: hip, hint: (v) => (v > 168 ? 'fully extended' : '') }],
+  readouts: [{ label: 'Working hip', value: hip, hint: straight(160) }],
   steps: cues(
     ['Pad behind the knee', 'Brace on the pads with the roller behind your knee, or your foot on the platform if that’s your machine.', p => p.legs.R.knee, 15, 8],
     ['Drive back', 'Push the leg back until your hip is fully extended, and squeeze your glute.', p => p.hip, -24, -4],

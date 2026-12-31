@@ -22,13 +22,15 @@ const shinDir = (k: number): V3 => {
   return [Math.cos(a), -Math.sin(a), 0];
 };
 
-function at(p: number, mode: string, phase: PhaseKind): Pose {
+function at(p: number, mode: string, phase: PhaseKind, settles = false): Pose {
   let k = mix(76, 172, p);
   let lean = LEAN;
   let lift = 0;
   if (mode === 'upright') lean = -4;
   if (mode === 'short') k = mix(112, 172, p);
   if (mode === 'swing' && phase !== 'ecc') lift = 7 * sstep(0.55, 1, p);
+  // as drawn, the hips settle back early on the way down instead of dropping in one frame
+  if (mode === 'swing' && phase === 'ecc' && settles) lift = 7 * sstep(0.7, 1, p);
   const hip: V3 = [HIP[0], HIP[1] + lift, HIP[2]];
   const t = trunk({ hip, lean, nod: -lean * 0.45 });
   const foot = (s: Side) => {
@@ -62,6 +64,7 @@ export const legExtension: Demo = {
     { m: 'rectusFemoris', act: 0.8 },
   ],
   pose: at,
+  drawn: (p, mode, phase) => at(p, mode, phase, true),
   scene({ cv, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [20, 0, 0], 70));
     // the seat, the reclined back pad and the frame

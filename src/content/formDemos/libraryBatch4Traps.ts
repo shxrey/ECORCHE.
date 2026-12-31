@@ -4,6 +4,7 @@ import { startOf, type Demo, type PhaseKind, type Tempo } from '@/lib/formDemo/d
 import { barbell, post, rod } from '@/lib/formDemo/kit';
 import { madd, mix, smooth, sstep, type V3 } from '@/lib/formDemo/math';
 import { barOf, drop, midShoulders, smith, SQUEEZE, torsoAngle, UP, Z } from './libraryBatch4Kit';
+import { onRails } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 4): the Trap Bar Shrug,
@@ -53,6 +54,8 @@ function makeShrug(kind: Kind): Demo {
       { m: 'forearmFlexors', act: trap ? 0.45 : 0.4 },
     ],
     pose: at,
+    // the rails stay put: standing too far back moves the lifter
+    drawn: (p, mode, phase) => (trap ? at(p, mode, phase) : onRails(at(p, mode, phase), at(p, 'right', phase))),
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [0, 0, 0], 75));
       if (trap) {

@@ -76,7 +76,7 @@ export const cableCrunch: Demo = {
   steps: [
     {
       title: 'Set up',
-      text: 'Kneel facing the cable stack with the rope behind your neck, hands by your ears. Hips over your knees.',
+      text: 'Kneel facing the cable stack and hold the rope just in front of your head, hands by your ears. Hips over your knees.',
       at: startOf(TEMPO, 'pause') + 0.01,
       mark: ({ cv, pose: P }) => {
         const q = cv.P(P.head);

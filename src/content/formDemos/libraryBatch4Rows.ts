@@ -86,7 +86,7 @@ export const landmineTBarRow: Demo = {
     }
   },
   readouts: [
-    { label: 'Torso from upright', value: torsoAngle, hint: (v) => (v < 34 ? { text: 'too upright', bad: true } : 'about 45°: good') },
+    { label: 'Torso from upright', value: torsoAngle, hint: (v) => (v < 34 ? { text: 'too upright', bad: true } : v > 60 ? { text: 'chest dropping', bad: true } : 'about 45°: good') },
     { label: 'Elbow bend', value: elbowBend },
   ],
   steps: [

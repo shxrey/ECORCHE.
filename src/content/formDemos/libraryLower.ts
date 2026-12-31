@@ -361,7 +361,8 @@ export const singleLegCalfRaise: Demo = {
   pose: (p, mode) => calfPose(p, mode),
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 70));
-    cv.push(-30, path('fd-pad', box(cv, [-12, STEP_Y / 2, 9], [1, 0, 0], [0, 1, 0], Z, 26, STEP_Y, 30)));
+    // the ball of the foot on the step's back edge, the heel off it
+    cv.push(-30, path('fd-pad', box(cv, [9, STEP_Y / 2, 9], [1, 0, 0], [0, 1, 0], Z, 26, STEP_Y, 30)));
     const h = P.arms.L.h;
     post(cv, [h[0], 0, h[2]], [h[0], h[1] + 2, h[2]], 4, 'fd-eq2', cv.depth(h) - 4);
     dumbbell(cv, P.arms.R.h, [1, 0, 0], { half: 14, r: 7.5 });

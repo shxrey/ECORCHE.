@@ -2,10 +2,11 @@ import { arms, leg, legs, pose, sign, stance, swingPose, trunk, type ArmSpec, ty
 import { box, orbit, path } from '@/lib/formDemo/draw';
 import type { PhaseKind } from '@/lib/formDemo/demo';
 import { cableLine, column, dumbbell, handle, post, rod, rope } from '@/lib/formDemo/kit';
-import { add, angleBetween, madd, mix, mix3, neg, norm, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
+import { add, angleBetween, madd, mix, mix3, neg, norm, rot, smooth, sstep, sub, type V3 } from '@/lib/formDemo/math';
 import { dirAt, legDirs, toward } from './limbs';
 import { cues, ground, hip, lesson, view, X, Y, Z } from './libraryBatch5Guide';
 import { bendSpine, hangArm, plate, roller } from './libraryBatch9Kit';
+import { apart, releg } from './redraw';
 
 /** Abs and obliques: curls of the spine on a bench, a bar and a cable, then turning and side bending. */
 
@@ -68,6 +69,17 @@ export const inclineReverseCrunch = lesson({
 const BAR: V3 = [0, 224, 0];
 const HANG = 59.5;
 
+/** The legs stop a little sooner and the feet flex over the bar, so it's the toes that meet it, not the ankles. */
+function toesOver(P: Pose, by: number): Pose {
+  let Q = P;
+  for (const s of ['R', 'L'] as const) {
+    const L = P.legs[s];
+    const flex = (v: V3) => rot(v, Z, 45 * by);
+    Q = releg(Q, s, { ankle: add(L.hip, rot(sub(L.ankle, L.hip), Z, -7 * by)), dir: flex(L.dir), up: flex(L.up) });
+  }
+  return Q;
+}
+
 export const toesToBar = lesson({
   id: 'toes-to-bar',
   views: [view('angle', 'Three-quarter', orbit(24, 4))],
@@ -94,6 +106,7 @@ export const toesToBar = lesson({
     if (mode !== 'swing') return P;
     return swingPose(P, BAR, Z, (phase === 'ecc' ? -15 : 17) * Math.sin(Math.PI * Math.min(1, p * 1.05)) - 9 * (1 - q));
   },
+  redraw: (P, p, mode) => (mode === 'bent' ? P : toesOver(P, sstep(0.45, 1, p))),
   scene({ cv }) {
     ground(cv, 0, 70);
     rod(cv, madd(BAR, Z, -58), madd(BAR, Z, 58), 1.7);
@@ -261,6 +274,8 @@ export const dumbbellSideBend = lesson({
     const other = mode === 'both' ? hangArm(t, 'L', 0, 0.16) : behind;
     return pose(t, arms(t, hangArm(t, 'R', 0, 0.16), other), stance(t, 9, 13, 10));
   },
+  // the second dumbbell hangs beside the hips, not in them
+  redraw: (P, _p, mode) => (mode === 'both' ? apart(P, 31, { sides: ['L'], least: true }) : P),
   scene({ cv, pose: P, mode }) {
     ground(cv, 0, 70);
     dumbbell(cv, P.arms.R.h, X, { r: 8.5 });

@@ -211,7 +211,7 @@ const PO_HIP: V3 = [0, 53, 0];
 /** The arms' angle from straight up over the shoulders back toward the floor behind the head, 0–100°. */
 const overhead = (P: Pose) => Math.max(0, 90 - angleBetween(sub(barOf(P), midShoulders(P)), [-1, 0, 0]));
 
-function pulloverPose(p: number, mode: string): Pose {
+function pulloverPose(p: number, mode: string, tucked = 41): Pose {
   const q = smooth(p);
   const arch = mode === 'arch' ? 1 - q : 0;
   // ribs flaring: the shoulders and hips stay on the bench and the lower back lifts off it
@@ -222,7 +222,7 @@ function pulloverPose(p: number, mode: string): Pose {
   const bent = mode === 'bent';
   // over the chest, back in an arc to about level with the bench behind the head
   const d = dirAt(mix(176, 82, q));
-  const reach = bent ? mix(41, 57, q) : 57;
+  const reach = bent ? mix(tucked, 57, q) : 57;
   const hc = madd(S, d, reach);
   const spec = (s: Side) => {
     const k = sign(s);
@@ -231,6 +231,9 @@ function pulloverPose(p: number, mode: string): Pose {
   };
   return pose(t, arms(t, spec('R'), spec('L')), benchLegs(t, PO_HIP));
 }
+
+/** The elbows bend a little less, so the dumbbell clears the head. */
+const pulloverDrawn = (p: number, mode: string) => pulloverPose(p, mode, 48.5);
 
 export const dumbbellPullover: Demo = {
   id: 'dumbbell-pullover',
@@ -246,6 +249,7 @@ export const dumbbellPullover: Demo = {
     { m: 'tricepsLong', act: 0.35 },
   ],
   pose: (p, mode) => pulloverPose(p, mode),
+  drawn: pulloverDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     flatBench(cv);
     const h = barOf(P);
@@ -254,7 +258,7 @@ export const dumbbellPullover: Demo = {
     dumbbell(cv, madd(h, d, -7 / Math.hypot(d[0], d[1], d[2])), d, { half: 15, r: 8.5 });
     if (view === 'side') {
       const pts: V3[] = [];
-      for (let i = 0; i <= 16; i++) pts.push(barOf(pulloverPose(i / 16, mode)));
+      for (let i = 0; i <= 16; i++) pts.push(barOf(pulloverDrawn(i / 16, mode)));
       cv.over.push(track(cv, pts));
       const A = P.arms.R;
       cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), mode === 'bent' && p < 0.4, 8));
@@ -263,7 +267,7 @@ export const dumbbellPullover: Demo = {
     }
   },
   readouts: [
-    { ...bendRead, hint: (v, mode) => (mode === 'bent' && v < 110 ? { text: 'elbows doing the work', bad: true } : 'fixed: good') },
+    { ...bendRead, hint: (v, mode) => (mode === 'bent' && v < 130 ? { text: 'elbows doing the work', bad: true } : 'fixed: good') },
     { label: 'Arms back', value: overhead, hint: (v) => (v > 75 ? 'full stretch' : v < 15 ? 'over the chest' : '') },
   ],
   steps: [

@@ -1,9 +1,11 @@
 import { arms, footAngles, leg, pose, sign, SIDES, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
 import { angleArc, box, CAMS, disc, floor, label, path, warn } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo, type Tempo } from '@/lib/formDemo/demo';
-import { barbell, cableLine, column, handle, post, rod, rope } from '@/lib/formDemo/kit';
-import { add, angleAt, madd, mix, mix3, mul, norm, smooth, type V3 } from '@/lib/formDemo/math';
-import { armDirs, legDirs, toward } from './limbs';
+import { column, handle, post, rod } from '@/lib/formDemo/kit';
+import { add, angleAt, dist, madd, mix, mix3, mul, norm, rot, smooth, solve, sstep, sub, type V3 } from '@/lib/formDemo/math';
+import { drop } from './libraryBatch4Kit';
+import { armDirs, dirAt, legDirs, toward } from './limbs';
+import { apart, cableRope, elbowPole, rearm } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 1): Weighted Pull-Ups, Chin-Ups,
@@ -20,18 +22,22 @@ const BAR_Y = 232;
 
 type Hang = 'pull-up' | 'chin-up' | 'neutral';
 
-function hangPose(kind: Hang, p: number, mode: string): Pose {
+/** The shoulder this far from the hand: a full hang, the elbows just off straight. */
+const FULL = 61.4;
+
+/** `flat`: as drawn, hanging to straight arms and swinging back a little as the face passes the bar. */
+function hangPose(kind: Hang, p: number, mode: string, flat = false): Pose {
   const chin = kind === 'chin-up';
   const neutral = kind === 'neutral';
   const grip = chin ? 20 : neutral ? 24 : 36;
   const q = smooth(p);
-  const low = mode === 'half' ? -38 : -57;
   const high = mode === 'short' ? -30 : -13;
-  const rel = mix(low, high, q);
   const lean = mix(-3, chin || neutral ? -10 : -14, q);
   const make = (hip: V3) => trunk({ hip, lean, nod: mix(0, -10, q), elev: mix(2.5, -1.5, q), protract: mix(1.5, -2.5, q) });
   const probe = make([0, 0, 0]).shoulder.R;
-  const t = make([-probe[0] - mix(0, 6, q), BAR_Y + rel - probe[1], 0]);
+  const low = mode === 'half' ? -38 : flat ? -drop(FULL, 0, grip - probe[2]) : -57;
+  const rel = mix(low, high, q);
+  const t = make([-probe[0] - mix(0, 6, q) - (flat && !neutral ? 6 * sstep(0.35, 0.9, q) : 0), BAR_Y + rel - probe[1], 0]);
   const spec = (s: Side) => {
     const k = sign(s);
     const pole: V3 = chin ? [1, -0.4, 0.25 * k] : neutral ? [0.8, -0.4, 0.45 * k] : [0.15, -0.3, k];
@@ -72,15 +78,16 @@ function makeHang(kind: Hang): Demo {
           { m: 'biceps', act: 0.55 },
         ],
     pose: at,
+    drawn: (p, mode) => hangPose(kind, p, mode, true),
     scene({ cv, view, pose: P, mode, p }) {
       cv.push(-99, floor(cv, [0, 0, 0], 80));
       if (neutral) {
-        // two parallel handles, front to back, off a crossbar
-        rod(cv, [-18, BAR_Y + 10, -62], [-18, BAR_Y + 10, 62], 1.8, cv.depth([-18, BAR_Y + 10, 0]) - 2);
+        // two parallel handles, front to back, off a crossbar in front of the face
+        rod(cv, [18, BAR_Y + 10, -62], [18, BAR_Y + 10, 62], 1.8, cv.depth([18, BAR_Y + 10, 0]) - 2);
         for (const s of SIDES) {
           const z = P.arms[s].h[2];
           rod(cv, [-14, BAR_Y, z], [14, BAR_Y, z], 1.8, cv.depth([0, BAR_Y, z]) + (view === 'side' ? -1 : 1));
-          rod(cv, [-18, BAR_Y + 10, z], [-14, BAR_Y, z], 1.2);
+          rod(cv, [18, BAR_Y + 10, z], [14, BAR_Y, z], 1.2);
         }
       } else rod(cv, [0, BAR_Y, -62], [0, BAR_Y, 62], 1.8, cv.depth([0, BAR_Y, 0]) + (view === 'side' ? -1 : 1));
       for (const k of [-1, 1]) post(cv, [0, 0, k * 64], [0, BAR_Y + 4, k * 64], 6, 'fd-eq2', -80);
@@ -183,6 +190,21 @@ function tBarPose(p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: foot('R'), L: foot('L') });
 }
 
+/** The machine as drawn: the lever turns about an axle low behind the feet, a grip on it beside each side of the ribs, the plates on its far end. */
+const TB_HUB: V3 = [-75, 14, 0];
+const TB_LONG = 114.5;
+const TB_OUT = 25;
+const onTBar = (deg: number, z = 0): V3 => madd([TB_HUB[0], TB_HUB[1], z], dirAt(deg), TB_LONG);
+/** where the lever is with the arms straight, and at the top, degrees */
+const TB_LOW = solve((a) => dist(onTBar(a, TB_OUT), rowTrunk('right', 0).shoulder.R) - 61.3, 10, 45);
+const TB_HIGH = 48.5;
+function drawnTBar(p: number, mode: string): Pose {
+  let P = tBarPose(p, mode);
+  const a = mix(TB_LOW, TB_HIGH, smooth(mode === 'short' ? 0.55 * p : p));
+  for (const s of SIDES) P = rearm(P, s, { hand: onTBar(a, sign(s) * TB_OUT), elbow: [-1, 0.3, 0.35 * sign(s)], palm: [0, 0, -sign(s)] });
+  return P;
+}
+
 export const chestSupportedTBarRow: Demo = {
   id: 'chest-supported-t-bar-row',
   views: [{ id: 'side', label: 'Side', cam: CAMS.side }],
@@ -194,6 +216,7 @@ export const chestSupportedTBarRow: Demo = {
     { m: 'biceps', act: 0.45 },
   ],
   pose: (p, mode) => tBarPose(p, mode),
+  drawn: drawnTBar,
   scene({ cv, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 95));
     const ref = rowTrunk('right', 0);
@@ -202,12 +225,20 @@ export const chestSupportedTBarRow: Demo = {
     post(cv, [padC[0] + 10, 0, 0], madd(padC, ref.thorax.f, 4), 7, 'fd-eq2', -60);
     post(cv, [-10, 2, 0], [40, 2, 0], 6, 'fd-eq2', -60);
     const grip = mix3(P.arms.R.h, P.arms.L.h, 0.5);
-    const pivot: V3 = [120, 14, 0];
-    rod(cv, pivot, grip, 2.2, cv.depth(grip) - 2);
-    rod(cv, P.arms.R.h, P.arms.L.h, 1.7, cv.depth(grip) - 1);
-    for (const s of SIDES) handle(cv, P.arms[s].h, [0, 1, 0], 5);
-    const horn = madd(grip, norm([pivot[0] - grip[0], pivot[1] - grip[1], 0]), 18);
-    barbell(cv, horn, norm([pivot[0] - grip[0], pivot[1] - grip[1], 0]), { half: 10, sleeve: 0, plates: [[6, 22.5, 4.6]] });
+    const to = norm(sub(grip, TB_HUB));
+    const along = rot(to, Z, 4 - TB_LOW);
+    const end = madd(TB_HUB, along, 150);
+    post(cv, [TB_HUB[0], 0, 0], TB_HUB, 7, 'fd-eq2', -60);
+    for (const s of SIDES) {
+      const z = sign(s) * 30;
+      const h = P.arms[s].h;
+      const back = cv.depth([0, 0, z]) - 6;
+      const foot = madd([TB_HUB[0], TB_HUB[1], z], along, 106);
+      rod(cv, [TB_HUB[0], TB_HUB[1], z], [end[0], end[1], z], 2.4, back);
+      rod(cv, foot, madd([h[0], h[1], z], rot(to, Z, -90), 6), 2, back);
+      handle(cv, h, rot(to, Z, -90), 7);
+      cv.push(back + 1, path('fd-plate', disc(cv, [end[0], end[1], sign(s) * 38], Z, 22.5, 4.6)));
+    }
     const A = P.arms.R;
     cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), false, 8));
     if (mode === 'chest' && p > 0.4) cv.over.push(warn(cv, padC, 9));
@@ -289,6 +320,20 @@ function facePullPose(p: number, mode: string): Pose {
   return pose(t, arms(t, spec('R'), spec('L')), { R: foot('R'), L: foot('L') });
 }
 
+/** The rope is one length, so the hands part only as far as beside the ears. */
+const BY_THE_EAR = 26;
+function drawnFacePull(p: number, mode: string): Pose {
+  const q = smooth(p);
+  let P = apart(facePullPose(p, mode), mix(12, BY_THE_EAR, sstep(0, 0.7, q)));
+  if (mode === 'low') return P;
+  for (const s of SIDES) {
+    const A = P.arms[s];
+    const ear = madd(madd(P.head, P.headF.f, 3), P.headF.r, sign(s) * BY_THE_EAR);
+    P = rearm(P, s, { hand: mix3(A.h, ear, sstep(0.25, 1, q)), elbow: elbowPole(A), palm: A.palm });
+  }
+  return P;
+}
+
 export const facePull: Demo = {
   id: 'face-pull',
   views: [
@@ -303,12 +348,11 @@ export const facePull: Demo = {
     { m: 'upperTraps', act: 0.4 },
   ],
   pose: (p, mode) => facePullPose(p, mode),
+  drawn: drawnFacePull,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [10, 0, 0], 90));
     const pl = column(cv, PULLEY[0] + 4, 0, PULLEY[1], [-4, 0, 0]);
-    const clip = mix3(mix3(P.arms.R.h, P.arms.L.h, 0.5), pl, 0.18);
-    cableLine(cv, pl, clip);
-    rope(cv, clip, [P.arms.R.h, P.arms.L.h]);
+    cableRope(cv, P, pl, 30);
     if (view === 'side') {
       if (mode === 'low' && p > 0.6) cv.over.push(warn(cv, P.arms.R.e, 6));
       if (mode === 'lean' && p > 0.4) cv.over.push(warn(cv, P.waist, 8));

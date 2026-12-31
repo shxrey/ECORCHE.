@@ -1,9 +1,10 @@
-import { arms, BODY, legs, pose, sign, SIDES, trunk, type Side, type Trunk } from '@/lib/formDemo/body';
+import { arms, BODY, legs, pose, SIDES, sign, trunk, type Pose, type Side, type Trunk } from '@/lib/formDemo/body';
 import { ball, capsule, orbit, path } from '@/lib/formDemo/draw';
 import { benchPad, handle, post, rod } from '@/lib/formDemo/kit';
-import { add, angleBetween, dot, madd, mix, mul, neg, norm, sub, type V3 } from '@/lib/formDemo/math';
+import { add, angleBetween, dot, madd, mix, mul, neg, norm, rot, sub, type V3 } from '@/lib/formDemo/math';
 import { armDirs, dirAt, legDirs } from './limbs';
 import { ankle, cues, ground, knee, lesson, view, X, Y, Z } from './libraryBatch5Guide';
+import { rearm } from './redraw';
 
 function grips(t: Trunk) {
   const hold = (s: Side) => ({ hand: add(t.hip, [12, -4, 25 * sign(s)]), elbow: [-1, 0, 0] as V3 });
@@ -17,29 +18,38 @@ const rail = dirAt(35);
 const across = dirAt(125);
 const seat: V3 = [0, 50, 0];
 
+/** The flat drawings tilt the single-leg plate away from the lifter, so the ankle folds no further than one goes. */
+const TILT = 22;
+
+function sledPose(calf: boolean, p: number, mode: string, tilt = 0): Pose {
+  const q = mode === 'short' ? mix(0.5, 1, p) : p;
+  const t = trunk({ hip: seat, lean: -48, nod: 16 });
+  const reach = calf ? (mode === 'knees' ? mix(67, 84, p) : 84) : mix(42, mode === 'lock' ? 85.98 : 83, q);
+  const pitch = calf ? mix(148, 94, q) : 125 - tilt;
+  const dir = dirAt(pitch), up = dirAt(pitch + 90);
+  const offset = madd(mul(dir, BODY.ballAhead), up, -BODY.ankleUp);
+  const normal = 14 - dot(offset, across);
+  const press = (s: Side) => {
+    const z = calf ? 13 * sign(s) : 0;
+    const distance = Math.sqrt(reach ** 2 - normal ** 2 - (z - sign(s) * BODY.hipHalf) ** 2);
+    const ankle = madd(madd([0, 50, z], rail, distance), across, normal);
+    return { ankle, knee: across, dir, up };
+  };
+  return pose(t, grips(t), legs(t, press('R'), calf ? press('L') : { foot: [51, 6, -23], knee: [1, 0, -0.5] }));
+}
+
 function sled(calf: boolean) {
+  const tilt = calf ? 0 : TILT;
+  // along the plate, the way the sole lies on it
+  const plate = rot(across, Z, -tilt);
   return lesson({
     id: calf ? 'leg-press-calf-raise' : 'single-leg-press',
     views: [view('side', 'Side', orbit(13, 3))],
     words: { ecc: calf ? 'Stretch' : 'Lower', conc: 'Press' },
     muscles: calf ? [{ m: 'gastrocnemius', act: 0.92 }, { m: 'soleus', act: 0.69 }]
       : [{ m: 'quads', act: 0.9 }, { m: 'glutes', act: 0.72 }],
-    pose(p, mode) {
-      const q = mode === 'short' ? mix(0.5, 1, p) : p;
-      const t = trunk({ hip: seat, lean: -48, nod: 16 });
-      const reach = calf ? (mode === 'knees' ? mix(67, 84, p) : 84) : mix(42, mode === 'lock' ? 85.98 : 83, q);
-      const pitch = calf ? mix(148, 94, q) : 125;
-      const dir = dirAt(pitch), up = dirAt(pitch + 90);
-      const offset = madd(mul(dir, BODY.ballAhead), up, -BODY.ankleUp);
-      const normal = 14 - dot(offset, across);
-      const press = (s: Side) => {
-        const z = calf ? 13 * sign(s) : 0;
-        const distance = Math.sqrt(reach ** 2 - normal ** 2 - (z - sign(s) * BODY.hipHalf) ** 2);
-        const ankle = madd(madd([0, 50, z], rail, distance), across, normal);
-        return { ankle, knee: across, dir, up };
-      };
-      return pose(t, grips(t), legs(t, press('R'), calf ? press('L') : { foot: [51, 6, -23], knee: [1, 0, -0.5] }));
-    },
+    pose: (p, mode) => sledPose(calf, p, mode),
+    drawn: (p, mode) => sledPose(calf, p, mode, tilt),
     scene({ cv, pose: P }) {
       ground(cv, 20, 110);
       benchPad(cv, [-8, 42, 0], P.thorax.u, P.thorax.f, 22, 40);
@@ -49,8 +59,8 @@ function sled(calf: boolean) {
       if (!calf) post(cv, [24, 3, -23], [60, 3, -23], 6);
       const foot = P.legs.R.ball;
       const contact: V3 = [foot[0], foot[1], 0];
-      const center = madd(contact, across, calf ? 18 : -6);
-      benchPad(cv, center, across, neg(rail), calf ? 42 : 48, 54, 5, 0);
+      const center = madd(contact, plate, calf ? 18 : -6);
+      benchPad(cv, center, plate, rot(plate, Z, 90), calf ? 42 : 48, 54, 5, 0);
       const carriage = madd(madd(contact, rail, 6), across, -14);
       const origin = madd(seat, across, -27);
       for (const s of SIDES) {
@@ -160,6 +170,11 @@ export const hipAbductionMachine = lesson({
       return legDirs(t, s, dir, neg(Y), { dir, up: Y });
     };
     return pose(t, grips(t), legs(t, legOf('R'), legOf('L')));
+  },
+  // the hands hold on beside the seat, behind where the thighs open to
+  redraw(P) {
+    const hold = (Q: Pose, s: Side) => rearm(Q, s, { hand: [0, 53, 27 * sign(s)], elbow: [-1, 0, 0.3 * sign(s)] });
+    return hold(hold(P, 'R'), 'L');
   },
   scene({ cv, pose: P }) {
     ground(cv, 0, 73);

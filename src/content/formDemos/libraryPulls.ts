@@ -2,7 +2,8 @@ import { arms, footAngles, leg, pose, sign, trunk, type Pose, type Side, type Tr
 import { angleArc, box, CAMS, floor, label, path, track, warn } from '@/lib/formDemo/draw';
 import { PROGRAM_TEMPO, startOf, type Demo } from '@/lib/formDemo/demo';
 import { barbell, dumbbell } from '@/lib/formDemo/kit';
-import { angleAt, DEG, madd, mix, mix3, norm, rot, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { add, angleAt, DEG, madd, mix, mix3, norm, rot, smooth, sub, type V3 } from '@/lib/formDemo/math';
+import { rearm } from './redraw';
 
 /**
  * Library demos (Phase 2, batch 2): the Barbell
@@ -151,6 +152,16 @@ function dbRowPose(p: number, mode: string): Pose {
   return pose(t, arms(t, right, left), legs);
 }
 
+/** "Elbow flared": the upper arm goes out to the side and the dumbbell hangs under the elbow. */
+function dbRowDrawn(p: number, mode: string): Pose {
+  const P = dbRowPose(p, mode);
+  if (mode !== 'flare') return P;
+  const q = smooth(p);
+  const low = dbRowPose(0, mode).arms.R.h;
+  const hand = mix3(low, add(P.shoulder.R, [-4, -20, 23]), q);
+  return rearm(P, 'R', { hand, elbow: mix3([-0.6, 0.2, 1], [0, 0.35, 1], q), palm: P.arms.R.palm });
+}
+
 export const dumbbellRow: Demo = {
   id: 'dumbbell-row',
   views: [
@@ -165,6 +176,7 @@ export const dumbbellRow: Demo = {
     { m: 'biceps', act: 0.45 },
   ],
   pose: (p, mode) => dbRowPose(p, mode),
+  drawn: dbRowDrawn,
   scene({ cv, view, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 85));
     cv.push(-35, path('fd-pad', box(cv, [0, BENCH_Y - 3.5, -12], [1, 0, 0], [0, 1, 0], Z, 112, 6.5, 28)));
@@ -173,13 +185,13 @@ export const dumbbellRow: Demo = {
     dumbbell(cv, A.h, rot(norm(sub(A.h, A.e)), Z, 90), { half: 14, r: 7.5 });
     if (view === 'side') {
       const pts: V3[] = [];
-      for (let i = 0; i <= 16; i++) pts.push(dbRowPose(i / 16, mode).arms.R.h);
+      for (let i = 0; i <= 16; i++) pts.push(dbRowDrawn(i / 16, mode).arms.R.h);
       cv.over.push(track(cv, pts));
       cv.over.push(angleArc(cv, A.s, A.e, A.h, elbowBend(P), false, 8));
       if (p < 0.12) cv.over.push(label(cv, A.h, mode === 'short' ? 'no stretch' : 'shoulder blade stretched', { dx: 12, dy: 18, bad: mode === 'short' }));
     } else if (mode === 'flare' && p > 0.6) cv.over.push(warn(cv, A.e, 6.5));
   },
-  readouts: [{ label: 'Elbow bend', value: elbowBend, hint: (v) => (v > 160 ? 'arm straight' : v < 85 ? 'at the hip' : '') }],
+  readouts: [{ label: 'Elbow bend', value: elbowBend, hint: (v, mode) => (v > 160 ? 'arm straight' : v >= 85 ? '' : mode === 'flare' ? { text: 'elbow out to the side', bad: true } : 'at the hip') }],
   steps: [
     {
       title: 'Set up',

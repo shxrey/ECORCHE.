@@ -169,10 +169,12 @@ export const closeGripPulldown = makePulldown('close');
 
 const PULL_PULLEY: V3 = [58, 205, 0];
 
-function pulloverPose(p: number, mode: string, phase: PhaseKind): Pose {
+function pulloverPose(p: number, mode: string, phase: PhaseKind, even = false): Pose {
   const q = smooth(p);
   let lean = 24;
   if (mode === 'swing') lean = phase === 'conc' ? mix(24, 46, Math.sin(Math.PI * q * 0.5)) : mix(10, 24, q);
+  // as drawn, the hinge deepens and eases off the same way, so the lifter never jumps between the two
+  if (mode === 'swing' && even) lean = mix(10, 46, Math.sin(Math.PI * q * 0.5));
   const t = trunk({ hip: [-6, STAND_HIP - 4, 0], lean, nod: -lean * 0.6 });
   const F = t.thorax;
   const from = mode === 'short' ? 102 : 156;
@@ -198,6 +200,7 @@ export const straightArmPullover: Demo = {
     { m: 'tricepsLong', act: 0.3 },
   ],
   pose: pulloverPose,
+  drawn: (p, mode, phase) => pulloverPose(p, mode, phase, true),
   scene({ cv, pose: P, mode, p }) {
     cv.push(-99, floor(cv, [0, 0, 0], 80));
     const pl = column(cv, PULL_PULLEY[0] + 6, 0, PULL_PULLEY[1], [-6, 0, 0]);
