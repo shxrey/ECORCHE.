@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '@/styles/auth.css';
+import '@/styles/hero-loops.css';
 import { AccountNudge } from '@/components/app/AccountNudge';
 import { AccountNav } from '@/components/auth/AccountNav';
 import { Overlays } from '@/components/overlays/Overlays';
@@ -12,6 +13,7 @@ import { Standards } from '@/components/sections/Standards';
 import { Volume } from '@/components/sections/Volume';
 import { AccountDeletedNote } from '@/components/shell/AccountDeletedNote';
 import { Hero } from '@/components/shell/Hero';
+import { HeroLoops } from '@/components/shell/HeroLoops';
 import { PageEffects } from '@/components/shell/PageEffects';
 import { TopNav } from '@/components/shell/TopNav';
 import { CloudSync } from '@/components/sync/CloudSync';
@@ -38,7 +40,7 @@ export default function Home() {
     <>
       <TopNav />
       <TrainingMinibar />
-      <Hero />
+      <Hero loops={<HeroLoops />} />
       <Tracker />
       <Protocol />
       <Standards />
